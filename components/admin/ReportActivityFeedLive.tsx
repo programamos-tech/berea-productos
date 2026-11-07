@@ -71,6 +71,7 @@ function actionIcon(action: AdminActivityAction): LucideIcon {
     case "cash_session_opened":
       return Wallet;
     case "cash_session_closed":
+    case "cash_session_late_expense":
       return Landmark;
     default:
       return BadgeDollarSign;
@@ -99,6 +100,7 @@ function actionShortLabel(action: AdminActivityAction): string {
       return "Abono";
     case "cash_session_opened":
     case "cash_session_closed":
+    case "cash_session_late_expense":
       return "Caja";
     default:
       return "Actividad";
@@ -120,6 +122,7 @@ function dotClass(action: AdminActivityAction): string {
       return "bg-amber-500";
     case "cash_session_opened":
     case "cash_session_closed":
+    case "cash_session_late_expense":
       return "bg-[var(--admin-coral)]";
     case "product_created":
     case "product_updated":

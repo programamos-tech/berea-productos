@@ -91,6 +91,7 @@ function actionIcon(action: AdminActivityAction): typeof IconUser {
       return IconCancel;
     case "cash_session_opened":
     case "cash_session_closed":
+    case "cash_session_late_expense":
       return IconCash;
     default:
       return IconPackage;

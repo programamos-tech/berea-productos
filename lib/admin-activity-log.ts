@@ -13,6 +13,7 @@ export const ADMIN_ACTIVITY_ACTIONS = [
   "credit_payment_cancelled",
   "cash_session_opened",
   "cash_session_closed",
+  "cash_session_late_expense",
 ] as const;
 
 export type AdminActivityAction = (typeof ADMIN_ACTIVITY_ACTIONS)[number];
@@ -133,6 +134,8 @@ export function actionTypeLabel(action: AdminActivityAction): string {
       return "Apertura de caja";
     case "cash_session_closed":
       return "Cierre de caja";
+    case "cash_session_late_expense":
+      return "Gasto posterior al cierre";
     default:
       return action;
   }

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ExpenseDateEditForm } from "@/components/admin/ExpenseDateEditForm";
 import { ExpenseDetailHeaderActions } from "@/components/admin/ExpenseDetailHeaderActions";
 import { StaticCopCents } from "@/components/admin/ReportsAnimatedFigures";
+import { jobRoleSkipsCashRegister } from "@/lib/admin-permissions";
 import {
   expenseKindLabel,
   expensePaymentMethodLabel,
@@ -43,7 +44,7 @@ export default async function AdminEgresoDetailPage({ params }: Props) {
     supabase
       .from("store_expenses")
       .select(
-        "id,concept,category,amount_cents,payment_method,notes,expense_date,created_at,is_cancelled,cancelled_at,cancellation_reason,supplier_invoice_payment_id,expense_kind,expense_scope",
+        "id,concept,category,amount_cents,payment_method,notes,expense_date,created_at,is_cancelled,cancelled_at,cancellation_reason,supplier_invoice_payment_id,expense_kind,expense_scope,recorded_after_close,after_close_reason,after_close_at,cash_register_session_id",
       )
       .eq("id", id)
       .maybeSingle(),
@@ -96,6 +97,11 @@ export default async function AdminEgresoDetailPage({ params }: Props) {
 
   const canEdit = Boolean(perm?.permissions.egresos_crear);
   const isCancelled = row.is_cancelled === true;
+  const recordedAfterClose = row.recorded_after_close === true;
+  const canCancel =
+    canEdit &&
+    (!recordedAfterClose ||
+      (perm ? jobRoleSkipsCashRegister(perm.jobRole) : false));
   const expenseKind = parseExpenseKind(
     (row as { expense_kind?: unknown }).expense_kind,
   );
@@ -192,6 +198,28 @@ export default async function AdminEgresoDetailPage({ params }: Props) {
               </>
             ) : null}
           </p>
+          {recordedAfterClose ? (
+            <p className="mt-2 max-w-2xl text-sm text-zinc-600 dark:text-zinc-400">
+              Anotado después del cierre
+              {row.cash_register_session_id ? (
+                <>
+                  {" · "}
+                  <Link
+                    href={`/admin/caja/${row.cash_register_session_id}`}
+                    className="font-medium text-zinc-800 underline-offset-2 hover:underline dark:text-zinc-200"
+                  >
+                    ver la caja
+                  </Link>
+                </>
+              ) : null}
+              {row.after_close_reason
+                ? `. ${String(row.after_close_reason).trim()}`
+                : ""}
+              {row.after_close_at
+                ? ` · ${prettyDateTime(String(row.after_close_at))}`
+                : ""}
+            </p>
+          ) : null}
           {isCancelled && row.cancellation_reason?.trim() ? (
             <p className="mt-2 max-w-2xl text-sm text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">
               Motivo: {String(row.cancellation_reason).trim()}
@@ -205,7 +233,7 @@ export default async function AdminEgresoDetailPage({ params }: Props) {
           expenseId={String(row.id)}
           conceptLabel={concept}
           isCancelled={isCancelled}
-          canCancel={canEdit}
+          canCancel={canCancel}
         />
       </header>
 
@@ -298,7 +326,7 @@ export default async function AdminEgresoDetailPage({ params }: Props) {
           <div>
             <p className={labelClass}>Fecha del gasto</p>
             <div className="mt-1.5">
-              {isCancelled || !canEdit ? (
+              {isCancelled || !canEdit || recordedAfterClose ? (
                 <p className="text-sm font-medium tabular-nums text-zinc-800 dark:text-zinc-200">
                   {expenseDate}
                 </p>

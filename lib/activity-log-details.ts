@@ -1,4 +1,5 @@
 import type { AdminActivityAction } from "@/lib/admin-activity-log";
+import { expensePaymentMethodLabel } from "@/lib/expenses-constants";
 import {
   parseActivityStockTrace,
   stockTraceSummaryLabel,
@@ -244,6 +245,31 @@ export function getActivityDetailRows(
       }
       const units = num(m.units_sold);
       if (units != null) rows.push({ label: "Unidades vendidas", value: String(units) });
+    }
+  }
+
+  if (action === "cash_session_late_expense") {
+    const day = str(m.business_day);
+    if (day) rows.push({ label: "Día", value: day });
+    const concept = str(m.concept);
+    if (concept) rows.push({ label: "Concepto", value: concept });
+    const amount = num(m.amount_cents);
+    if (amount != null) rows.push({ label: "Monto", value: formatMoneyCOP(amount) });
+    const pm = str(m.payment_method);
+    if (pm) rows.push({ label: "Medio", value: expensePaymentMethodLabel(pm) });
+    const reason = str(m.reason);
+    if (reason) rows.push({ label: "Motivo", value: reason });
+    const adjusted = num(m.adjusted_difference_after_cents);
+    if (adjusted != null) {
+      rows.push({
+        label: "Diferencia ajustada",
+        value:
+          adjusted === 0
+            ? "Cuadra"
+            : adjusted > 0
+              ? `Sobrante ${formatMoneyCOP(adjusted)}`
+              : `Faltante ${formatMoneyCOP(Math.abs(adjusted))}`,
+      });
     }
   }
 

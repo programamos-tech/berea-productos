@@ -14,6 +14,7 @@ import {
   isConceptAllowedForKind,
 } from "@/lib/store-expense-concepts";
 import { fetchOpenCashSession } from "@/lib/cash-register";
+import { jobRoleSkipsCashRegister } from "@/lib/admin-permissions";
 import { loadAdminPermissions } from "@/lib/load-admin-permissions";
 import {
   assertCashRegisterOpenForStaff,
@@ -171,13 +172,19 @@ export async function cancelStoreExpense(
 
   const { data: row } = await supabase
     .from("store_expenses")
-    .select("id,is_cancelled")
+    .select("id,is_cancelled,recorded_after_close")
     .eq("id", id)
     .maybeSingle();
 
   if (!row) return { ok: false, error: "not_found" };
   if (row.is_cancelled === true) {
     return { ok: false, error: "already_cancelled" };
+  }
+  if (
+    row.recorded_after_close === true &&
+    !jobRoleSkipsCashRegister(perm.jobRole)
+  ) {
+    return { ok: false, error: "forbidden" };
   }
 
   const { error } = await supabase
@@ -230,12 +237,13 @@ export async function updateStoreExpenseDate(
 
   const { data: row } = await supabase
     .from("store_expenses")
-    .select("id,is_cancelled")
+    .select("id,is_cancelled,recorded_after_close")
     .eq("id", id)
     .maybeSingle();
 
   if (!row) return { ok: false, error: "not_found" };
   if (row.is_cancelled === true) return { ok: false, error: "cancelled" };
+  if (row.recorded_after_close === true) return { ok: false, error: "date_invalid" };
 
   const { error } = await supabase
     .from("store_expenses")

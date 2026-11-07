@@ -407,6 +407,7 @@ export async function fetchCashDayLiveTotals(
       .eq("expense_date", businessDayYmd)
       .eq("expense_scope", "diario")
       .eq("is_cancelled", false)
+      .eq("recorded_after_close", false)
       .order("created_at", { ascending: true }),
     supabase
       .from("order_payments")
