@@ -167,6 +167,7 @@ const ACCOUNT_FULL_COLOR_LOGO = new Set([
   "aleya",
   "berea-tech",
   "toro-technology",
+  "toro-cell-store",
   "audio-mundial",
 ]);
 
