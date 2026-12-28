@@ -58,13 +58,16 @@ export type PosPricePolicy = {
   allowHigher: boolean;
   /** Cobrar menos que el precio de lista (hasta $0), con Cobrar o descuentos. */
   allowBelow: boolean;
+  /** Cobrar menos que el costo de adquisición. Apagado salvo que la cuenta lo pida. */
+  allowBelowCost: boolean;
 };
 
-/** Ambos apagados si la cuenta no guardó los flags. */
+/** Todos apagados si la cuenta no guardó los flags. */
 export function posPricePolicyFromConfig(storefrontConfig: unknown): PosPricePolicy {
   return {
     allowHigher: storefrontFlag(storefrontConfig, "pos_allow_higher_price"),
     allowBelow: storefrontFlag(storefrontConfig, "pos_allow_below_price"),
+    allowBelowCost: storefrontFlag(storefrontConfig, "pos_allow_below_cost"),
   };
 }
 
@@ -78,6 +81,27 @@ export function posUnitViolatesPricePolicy(
   if (unit < catalog) return !policy.allowBelow;
   if (unit > catalog) return !policy.allowHigher;
   return false;
+}
+
+/**
+ * ¿El unitario cobrado (con IVA si aplica) queda por debajo del costo?
+ * `cost_cents` es la base **sin IVA**, igual que `price_cents`, así que se le suma
+ * el IVA para comparar. Se toma el menor entre el valor exacto y el redondeado a la
+ * centena para no rechazar una venta hecha justo al costo.
+ * Sin costo registrado (0 o null) no hay contra qué comparar.
+ */
+export function posUnitBelowCost(
+  unitFinalGross: number,
+  costCents: number | null | undefined,
+  hasVat: boolean | null | undefined,
+): boolean {
+  const cost = unitPriceNetCents(costCents ?? 0);
+  if (cost <= 0) return false;
+  const floor = Math.min(
+    unitPriceGrossExactCents(cost, hasVat),
+    unitPriceGrossCents(cost, hasVat, null),
+  );
+  return Math.max(0, Math.round(Number(unitFinalGross ?? 0))) < floor;
 }
 
 /**

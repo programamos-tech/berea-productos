@@ -14,6 +14,7 @@ export type QuotationEditDraftLine = {
   name: string;
   reference: string | null;
   price_cents: number;
+  cost_cents: number | null;
   stock_local: number;
   has_vat: boolean;
   vat_percent: number | null;
@@ -118,7 +119,7 @@ export async function loadQuotationEditDraft(
       ? supabase
           .from("products")
           .select(
-            "id,name,reference,price_cents,stock_local,has_vat,vat_percent",
+            "id,name,reference,price_cents,cost_cents,stock_local,has_vat,vat_percent",
           )
           .in("id", productIds)
       : Promise.resolve({ data: [] as Record<string, unknown>[] }),
@@ -159,6 +160,7 @@ export async function loadQuotationEditDraft(
             ? String(p.reference).trim()
             : null,
         price_cents: Math.max(0, Math.floor(Number(p.price_cents ?? 0))),
+        cost_cents: p.cost_cents != null ? Number(p.cost_cents) : null,
         stock_local: inventory.get(String(p.id)) ?? 0,
         has_vat: Boolean(p.has_vat),
         vat_percent:

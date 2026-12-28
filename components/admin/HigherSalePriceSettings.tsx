@@ -11,7 +11,7 @@ const COPY: Record<PosPriceFlag, { title: string; detail: string }> = {
   below: {
     title: "Vender por debajo del precio de venta",
     detail:
-      "Permite cobrar menos que el precio de lista, incluso $0, con el campo Cobrar o con descuentos. Apagado, nunca se vende por menos del precio de venta.",
+      "Permite cobrar menos que el precio de lista, con el campo Cobrar o con descuentos. El límite es el costo de adquisición, salvo en cuentas autorizadas. Apagado, nunca se vende por menos del precio de venta.",
   },
   higher: {
     title: "Vender por encima del precio de venta",

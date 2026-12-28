@@ -1,5 +1,8 @@
 import { storefrontListGrossUnitCents } from "@/lib/storefront-gross-price";
-import { unitPriceGrossCents } from "@/lib/product-vat-price";
+import {
+  unitPriceGrossCents,
+  unitPriceGrossExactCents,
+} from "@/lib/product-vat-price";
 
 export type KitPricingMode = "sum_discount" | "fixed";
 
@@ -118,6 +121,26 @@ export function kitComponentsCostSumCents(items: KitComponentRow[]): number {
     sum += Math.max(0, Math.floor(Number(p.cost_cents ?? 0))) * qty;
   }
   return sum;
+}
+
+/** ¿El kit se vende por menos de lo que costaron sus componentes (costo + IVA)? */
+export function kitSaleBelowCost(
+  saleCents: number,
+  items: KitComponentRow[],
+): boolean {
+  let floor = 0;
+  for (const row of items) {
+    const p = row.products;
+    if (!p) continue;
+    const qty = Math.max(1, Math.floor(Number(row.quantity ?? 0)));
+    const cost = Math.max(0, Math.floor(Number(p.cost_cents ?? 0)));
+    floor +=
+      Math.min(
+        unitPriceGrossExactCents(cost, p.has_vat),
+        unitPriceGrossCents(cost, p.has_vat, null),
+      ) * qty;
+  }
+  return saleCents < floor;
 }
 
 /** Precio final del kit en centavos COP. */

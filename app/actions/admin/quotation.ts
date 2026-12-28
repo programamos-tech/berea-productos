@@ -7,6 +7,10 @@ import {
   buildPosSaleStockTrace,
 } from "@/lib/activity-log-stock";
 import { formatCop } from "@/lib/money";
+import {
+  posPricePolicyFromConfig,
+  posUnitBelowCost,
+} from "@/lib/product-vat-price";
 import { buildQuotationEmailHtml } from "@/lib/quotation-email";
 import {
   assertCashRegisterOpenForStaff,
@@ -18,6 +22,7 @@ import { isDefaultPosCustomerName } from "@/lib/pos-default-customer";
 import { POS_CREDIT_REF } from "@/lib/order-credit";
 import {
   expandKitLinesToProductQty,
+  kitSaleBelowCost,
   type KitComponentDeduction,
   type ProductKitRow,
 } from "@/lib/product-kits";
@@ -117,7 +122,7 @@ export async function convertQuotationToSaleAction(formData: FormData) {
   const { data: items, error: iErr } = await supabase
     .from("order_items")
     .select(
-      "id,product_id,kit_id,quantity,product_name_snapshot,stock_deducted_local",
+      "id,product_id,kit_id,quantity,unit_price_cents,product_name_snapshot,stock_deducted_local",
     )
     .eq("order_id", orderId);
 
@@ -148,6 +153,22 @@ export async function convertQuotationToSaleAction(formData: FormData) {
       : ([] as ProductKitRow[]);
   const kitsById = new Map(kitsLoaded.map((k) => [k.id, k]));
 
+  const { data: tenantCfg, error: tenantErr } = await supabase
+    .from("tenants")
+    .select("storefront_config")
+    .eq("id", perm.tenantId)
+    .maybeSingle();
+  if (tenantErr) redirectOrder(orderId, "db");
+  const pricePolicy = posPricePolicyFromConfig(tenantCfg?.storefront_config);
+  if (!pricePolicy.allowBelowCost) {
+    for (const row of items) {
+      const kit = row.kit_id ? kitsById.get(String(row.kit_id)) : undefined;
+      if (kit && kitSaleBelowCost(Number(row.unit_price_cents ?? 0), kit.items ?? [])) {
+        redirectOrder(orderId, "below_cost");
+      }
+    }
+  }
+
   const qtyByProduct = new Map<string, number>();
   for (const l of productLines) {
     qtyByProduct.set(l.productId, (qtyByProduct.get(l.productId) ?? 0) + l.quantity);
@@ -168,9 +189,23 @@ export async function convertQuotationToSaleAction(formData: FormData) {
   if (productIds.length > 0) {
     const { data: products, error: pErr } = await supabase
       .from("products")
-      .select("id,name,stock_local,stock_warehouse")
+      .select("id,name,cost_cents,has_vat,stock_local,stock_warehouse")
       .in("id", productIds);
     if (pErr || !products) redirectOrder(orderId, "db");
+    // El costo pudo subir desde que se guardó la cotización.
+    if (!pricePolicy.allowBelowCost) {
+      const byId = new Map(products.map((p) => [String(p.id), p]));
+      for (const row of items) {
+        const p = row.product_id ? byId.get(String(row.product_id)) : undefined;
+        if (
+          p &&
+          Number(row.quantity ?? 0) > 0 &&
+          posUnitBelowCost(Number(row.unit_price_cents ?? 0), p.cost_cents, p.has_vat)
+        ) {
+          redirectOrder(orderId, "below_cost");
+        }
+      }
+    }
     const inventory = await fetchCurrentBranchInventoryMap(
       supabase,
       products.map((product) => String(product.id)),

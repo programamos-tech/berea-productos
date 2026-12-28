@@ -8,6 +8,7 @@ import {
 } from "@/lib/pos-line-discount";
 import {
   posCustomSaleUnits,
+  posUnitBelowCost,
   posUnitViolatesPricePolicy,
   unitPriceGrossCents,
   type PosPricePolicy,
@@ -16,8 +17,13 @@ import {
 export const POS_PRICE_NOT_ALLOWED_MESSAGE =
   "No se puede vender a ese precio.";
 
+export const POS_BELOW_COST_MESSAGE =
+  "No se puede vender por menos del costo de adquisición.";
+
 export function computePosProductLineAmounts(opts: {
   priceCatalog: number;
+  /** Costo de adquisición sin IVA (`products.cost_cents`). */
+  costCents: number | null | undefined;
   hasVat: boolean;
   wholesalePct: number;
   quantity: number;
@@ -33,6 +39,7 @@ export function computePosProductLineAmounts(opts: {
   unitFinal: number;
   discountInvalid: boolean;
   violatesPolicy: boolean;
+  belowCost: boolean;
 } {
   const quantity = Math.max(1, Math.floor(Number(opts.quantity ?? 1)));
   const catalogNet = unitPriceAfterWholesaleCents(
@@ -86,5 +93,8 @@ export function computePosProductLineAmounts(opts: {
       catalogGross,
       opts.policy,
     ),
+    belowCost:
+      !opts.policy.allowBelowCost &&
+      posUnitBelowCost(unitFinal, opts.costCents, opts.hasVat),
   };
 }

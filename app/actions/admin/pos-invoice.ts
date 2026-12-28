@@ -23,6 +23,7 @@ import {
   buildKitPosComponentDeductions,
   expandKitLinesToProductQty,
   kitIsAvailable,
+  kitSaleBelowCost,
   maxKitsAvailableFromItems,
   resolveKitSalePriceCents,
   type ProductKitRow,
@@ -333,6 +334,7 @@ export async function createPosInvoiceAction(formData: FormData) {
       id: string;
       name: string;
       price_cents: number;
+      cost_cents: number | null;
       stock_local: number | null;
       stock_warehouse: number | null;
       has_vat: boolean | null;
@@ -345,7 +347,7 @@ export async function createPosInvoiceAction(formData: FormData) {
       supabase
         .from("products")
         .select(
-          "id,name,price_cents,stock_local,stock_warehouse,has_vat,vat_percent",
+          "id,name,price_cents,cost_cents,stock_local,stock_warehouse,has_vat,vat_percent",
         )
         .in("id", stockProductIds),
       fetchCurrentBranchInventoryMap(supabase, stockProductIds),
@@ -378,6 +380,7 @@ export async function createPosInvoiceAction(formData: FormData) {
   function saleLineAmounts(
     p: {
       price_cents: number;
+      cost_cents: number | null;
       has_vat: boolean | null;
     },
     quantity: number,
@@ -387,6 +390,7 @@ export async function createPosInvoiceAction(formData: FormData) {
   ): { lineNetAfter: number; unitFinal: number } {
     const priced = computePosProductLineAmounts({
       priceCatalog: Math.max(0, Math.floor(Number(p.price_cents ?? 0))),
+      costCents: p.cost_cents,
       hasVat: Boolean(p.has_vat),
       wholesalePct,
       quantity,
@@ -397,6 +401,7 @@ export async function createPosInvoiceAction(formData: FormData) {
     });
     if (priced.discountInvalid) redirectFail("validation");
     if (priced.violatesPolicy) redirectFail("price_floor");
+    if (priced.belowCost) redirectFail("below_cost");
     return { lineNetAfter: priced.lineNetAfter, unitFinal: priced.unitFinal };
   }
 
@@ -421,6 +426,9 @@ export async function createPosInvoiceAction(formData: FormData) {
     const kit = kitsById.get(kl.kitId)!;
     const items = kit.items ?? [];
     const unitKit = resolveKitSalePriceCents(kit, items, "pos");
+    if (!pricePolicy.allowBelowCost && kitSaleBelowCost(unitKit, items)) {
+      redirectFail("below_cost");
+    }
     const lineGross = unitKit * kl.quantity;
     subtotalCents += lineGross;
     totalCents += lineGross;

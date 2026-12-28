@@ -47,6 +47,7 @@ import {
 } from "@/lib/product-vat-price";
 import {
   computePosProductLineAmounts,
+  POS_BELOW_COST_MESSAGE,
   POS_PRICE_NOT_ALLOWED_MESSAGE,
 } from "@/lib/pos-line-price";
 
@@ -70,6 +71,7 @@ type ProductHit = {
   name: string;
   reference: string | null;
   price_cents: number;
+  cost_cents?: number | null;
   stock_quantity?: number | null;
   stock_local?: number | null;
   has_vat?: boolean | null;
@@ -136,6 +138,7 @@ function unitFinalCents(product: ProductHit, wholesalePct: number): number {
 const LIST_PRICE_ONLY_POLICY: PosPricePolicy = {
   allowHigher: false,
   allowBelow: false,
+  allowBelowCost: false,
 };
 
 function catalogLineNetCents(line: CartLine, wholesalePct: number): number {
@@ -166,6 +169,7 @@ function linePricing(
 ) {
   return computePosProductLineAmounts({
     priceCatalog: Number(line.product.price_cents ?? 0),
+    costCents: line.product.cost_cents,
     hasVat: Boolean(line.product.has_vat),
     wholesalePct,
     quantity: line.quantity,
@@ -373,6 +377,8 @@ function errorMessage(code: string | undefined): string | null {
       return "Kits está apagado en Configuración. Quitá los combos de la factura.";
     case "price_floor":
       return POS_PRICE_NOT_ALLOWED_MESSAGE;
+    case "below_cost":
+      return POS_BELOW_COST_MESSAGE;
     case "db":
       return adminCreateFailedMessage("sale");
     default:
@@ -524,6 +530,7 @@ export function NewInvoiceForm({
           name: l.name,
           reference: l.reference,
           price_cents: l.price_cents,
+          cost_cents: l.cost_cents,
           stock_local: l.stock_local,
           stock_quantity: l.stock_local,
           has_vat: l.has_vat,
@@ -965,10 +972,13 @@ export function NewInvoiceForm({
     return s;
   }, [lines, pricingByKey]);
 
-  const priceBlocked = useMemo(
-    () => [...pricingByKey.values()].some((p) => p.violatesPolicy),
-    [pricingByKey],
-  );
+  const priceBlockedMessage = useMemo(() => {
+    const priced = [...pricingByKey.values()];
+    if (priced.some((p) => p.belowCost)) return POS_BELOW_COST_MESSAGE;
+    if (priced.some((p) => p.violatesPolicy)) return POS_PRICE_NOT_ALLOWED_MESSAGE;
+    return null;
+  }, [pricingByKey]);
+  const priceBlocked = priceBlockedMessage != null;
 
   const totalCents = subtotalCents + vatCents;
 
@@ -1436,7 +1446,7 @@ export function NewInvoiceForm({
                   const unitLineGross = priced.unitFinal;
                   const hasLineDiscount = priced.lineNetAfter < priced.lineNetBefore;
                   const maxDiscNet = priced.lineNetBefore;
-                  const lineBlocked = priced.violatesPolicy;
+                  const lineBlocked = priced.violatesPolicy || priced.belowCost;
                   const showChargedInput =
                     canEditLinePrice || line.chargedGrossRaw !== "";
                   const showDiscountControls =
@@ -1503,7 +1513,9 @@ export function NewInvoiceForm({
                           ) : null}
                           {lineBlocked ? (
                             <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">
-                              {POS_PRICE_NOT_ALLOWED_MESSAGE}
+                              {priced.belowCost
+                                ? POS_BELOW_COST_MESSAGE
+                                : POS_PRICE_NOT_ALLOWED_MESSAGE}
                             </p>
                           ) : null}
                         </div>
@@ -2142,7 +2154,7 @@ export function NewInvoiceForm({
                       : shipChoice == null || shipChoice === ""
                         ? "Elegí cómo se entrega."
                         : priceBlocked
-                          ? POS_PRICE_NOT_ALLOWED_MESSAGE
+                          ? priceBlockedMessage
                           : documentKind !== "quotation" && cartStockExceeded
                             ? "Hay líneas sin stock. Ajustá cantidades o guardá como cotización."
                             : !paymentOk
