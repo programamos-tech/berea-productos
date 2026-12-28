@@ -148,6 +148,17 @@ function catalogLineNetCents(line: CartLine, wholesalePct: number): number {
   );
 }
 
+function productStock(p: ProductHit): number {
+  return Math.max(0, Math.floor(Number(p.stock_local ?? p.stock_quantity ?? 0)));
+}
+
+function stockLimitMessage(name: string, stock: number): string {
+  if (stock < 1) return `${name} está agotado en el inventario.`;
+  return stock === 1
+    ? `Solo hay 1 unidad de ${name} en el inventario y ya está en la factura.`
+    : `Solo hay ${stock} unidades de ${name} en el inventario y ya están en la factura.`;
+}
+
 /** Cobrar vacío o igual al de lista → `null` (precio de catálogo). */
 function lineChargedUnitCents(line: CartLine, wholesalePct: number): number | null {
   const typed = parseCopChargedPesosOrNull(line.chargedGrossRaw);
@@ -468,6 +479,7 @@ export function NewInvoiceForm({
   const [productQuery, setProductQuery] = useState("");
   const debouncedProductQ = useDebounced(productQuery, 280);
   const [productHits, setProductHits] = useState<ProductHit[]>([]);
+  const [stockNotice, setStockNotice] = useState<string | null>(null);
   const [productLoading, setProductLoading] = useState(false);
 
   const [kitQuery, setKitQuery] = useState("");
@@ -1078,9 +1090,7 @@ export function NewInvoiceForm({
     if (e.key !== "Enter") return;
     e.preventDefault();
     if (productLoading) return;
-    const first = productHits.find(
-      (p) => Number(p.stock_local ?? p.stock_quantity ?? 0) >= 1,
-    );
+    const first = productHits.find((p) => productStock(p) >= 1) ?? productHits[0];
     if (first) addProduct(first);
   }
 
@@ -1101,16 +1111,42 @@ export function NewInvoiceForm({
   }
 
   function addProduct(p: ProductHit) {
+    const stock = productStock(p);
+    const inCart = lines.reduce(
+      (sum, l) => (l.product.id === p.id ? sum + l.quantity : sum),
+      0,
+    );
+    const canAdd = inCart + 1 <= stock;
+    setStockNotice(canAdd ? null : stockLimitMessage(p.name, stock));
     setLines((prev) => {
-      const stock = Number(p.stock_local ?? p.stock_quantity ?? 0);
-      if (stock < 1) return prev;
-      let sum = 0;
-      for (const l of prev) {
-        if (l.product.id === p.id) sum += l.quantity;
+      // La búsqueda trae el inventario de ahora: se lo pasamos a las líneas ya cargadas.
+      const next = prev.map((l) =>
+        l.product.id === p.id
+          ? {
+              ...l,
+              product: {
+                ...l.product,
+                stock_local: p.stock_local,
+                stock_quantity: p.stock_quantity,
+              },
+            }
+          : l,
+      );
+      if (!canAdd) return next;
+      // Suma en la misma línea, salvo que tenga precio o descuento propio.
+      const idx = next.findIndex(
+        (l) =>
+          l.product.id === p.id &&
+          l.discountMode === "none" &&
+          l.chargedGrossRaw.trim() === "",
+      );
+      if (idx >= 0) {
+        return next.map((l, i) =>
+          i === idx ? { ...l, quantity: l.quantity + 1 } : l,
+        );
       }
-      if (sum + 1 > stock) return prev;
       return [
-        ...prev,
+        ...next,
         {
           key: crypto.randomUUID(),
           product: p,
@@ -1127,6 +1163,7 @@ export function NewInvoiceForm({
   }
 
   function setQty(key: string, q: number) {
+    setStockNotice(null);
     setLines((prev) => {
       const line = prev.find((l) => l.key === key);
       if (!line) return prev;
@@ -1142,6 +1179,7 @@ export function NewInvoiceForm({
   }
 
   function removeLine(key: string) {
+    setStockNotice(null);
     setLines((prev) => prev.filter((l) => l.key !== key));
   }
 
@@ -1355,7 +1393,11 @@ export function NewInvoiceForm({
                           <span className="text-xs text-zinc-500 dark:text-zinc-400">
                             {p.reference ? `${p.reference} · ` : null}
                             {formatCop(unitFinalCents(p, customerWholesalePct))}
-                            {stock < 6 ? ` · Stock tienda: ${stock}` : null}
+                            {stock < 1
+                              ? " · Agotado"
+                              : stock < 6
+                                ? ` · Stock tienda: ${stock}`
+                                : null}
                           </span>
                         </button>
                       );
@@ -1364,6 +1406,14 @@ export function NewInvoiceForm({
                 </div>
               ) : null}
             </div>
+            {stockNotice ? (
+              <p
+                role="alert"
+                className="mt-2 text-sm font-medium text-amber-700 dark:text-amber-300"
+              >
+                {stockNotice}
+              </p>
+            ) : null}
             {canUseKits ? (
             <div className="relative mt-4">
               <input
@@ -1516,6 +1566,15 @@ export function NewInvoiceForm({
                               {priced.belowCost
                                 ? POS_BELOW_COST_MESSAGE
                                 : POS_PRICE_NOT_ALLOWED_MESSAGE}
+                            </p>
+                          ) : null}
+                          {line.quantity >= maxQtyThisLine ? (
+                            <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
+                              {stock < 1
+                                ? "Agotado en inventario"
+                                : stock === 1
+                                  ? "Solo hay 1 unidad en inventario"
+                                  : `Solo hay ${stock} unidades en inventario`}
                             </p>
                           ) : null}
                         </div>
