@@ -1,4 +1,5 @@
 import { isPosCreditSale } from "@/lib/order-credit";
+import { isPosCardPayment } from "@/lib/pos-card-payment";
 import { formatStoreVentaFecha } from "@/lib/store-datetime-format";
 
 /** Ventas POS marcan método en `wompi_reference` con prefijo `POS:`. */
@@ -28,6 +29,9 @@ export function ventaFormaPagoLabel(
 ): string {
   const r = wompiReference?.trim() ?? "";
   if (r === "POS:cash") return "Efectivo";
+  if (r === "POS:transfer" && isPosCardPayment(r, opts?.checkoutPaymentMethod)) {
+    return "Datáfono";
+  }
   if (r === "POS:transfer") return "Transferencia";
   if (r === "POS:mixed") return "Mixto";
   if (r === "POS:credit") return "Crédito";
@@ -52,7 +56,9 @@ export function ventaFormaPagoBadge(
   }
   if (r === "POS:transfer") {
     return {
-      label: "Transferencia",
+      label: isPosCardPayment(r, opts?.checkoutPaymentMethod)
+        ? "Datáfono"
+        : "Transferencia",
       className:
         "bg-zinc-100 text-zinc-800 ring-1 ring-zinc-200/80 dark:bg-zinc-800/80 dark:text-zinc-100 dark:ring-zinc-600/70",
     };
@@ -132,6 +138,7 @@ export type VentaPagoFilter =
   | "all"
   | "cash"
   | "transfer"
+  | "card"
   | "mixed"
   | "credit"
   | "online";
@@ -151,9 +158,14 @@ export function matchesVentaPagoFilter(
   }
   if (filter === "cash") return r === "POS:cash";
   if (filter === "transfer") {
-    if (r === "POS:transfer") return true;
+    if (r === "POS:transfer") {
+      return !isPosCardPayment(r, opts?.checkoutPaymentMethod);
+    }
     if (opts?.checkoutPaymentMethod === "transfer") return true;
     return false;
+  }
+  if (filter === "card") {
+    return isPosCardPayment(r, opts?.checkoutPaymentMethod);
   }
   if (filter === "mixed") return r === "POS:mixed";
   if (filter === "credit") return r === "POS:credit";

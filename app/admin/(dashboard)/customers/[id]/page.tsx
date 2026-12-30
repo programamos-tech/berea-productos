@@ -615,7 +615,9 @@ export default async function AdminCustomerDetailPage({
                     const pago = ventaFormaPagoBadge(o.wompi_reference, {
                       checkoutPaymentMethod: o.checkout_payment_method,
                     });
-                    const pagoIcon = ventaPagoIcon(o.wompi_reference);
+                    const pagoIcon = ventaPagoIcon(o.wompi_reference, {
+                      checkoutPaymentMethod: o.checkout_payment_method,
+                    });
                     const PagoIcon = pagoIcon.Icon;
                     const isCredit = isPosCreditSale(o.wompi_reference);
                     return (

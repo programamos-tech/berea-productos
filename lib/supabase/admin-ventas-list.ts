@@ -37,8 +37,11 @@ function applyVentaPagoFilter(query: any, payment: VentaPagoFilter) {
   }
   if (payment === "transfer") {
     return query.or(
-      "wompi_reference.eq.POS:transfer,checkout_payment_method.eq.transfer",
+      "and(wompi_reference.eq.POS:transfer,checkout_payment_method.neq.card),checkout_payment_method.eq.transfer",
     );
+  }
+  if (payment === "card") {
+    return query.eq("checkout_payment_method", "card");
   }
   if (payment === "mixed") {
     return query.eq("wompi_reference", "POS:mixed");

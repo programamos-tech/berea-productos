@@ -1,5 +1,6 @@
 "use client";
 
+import type { PosElectronicMethod } from "@/lib/pos-card-payment";
 import Link from "next/link";
 import {
   useCallback,
@@ -213,7 +214,7 @@ function effectiveLineDiscountAmountCents(
   return Math.min(Math.max(0, raw), maxNet);
 }
 
-type PaymentTab = "cash" | "transfer" | "mixed" | "credit";
+type PaymentTab = "cash" | "transfer" | "card" | "mixed" | "credit";
 
 function IconCoin() {
   return (
@@ -229,6 +230,18 @@ function IconCard() {
     <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth={1.8}>
       <rect x="3" y="5" width="18" height="14" rx="2" />
       <path d="M3 10h18" />
+    </svg>
+  );
+}
+
+function IconTransfer() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth={1.8}>
+      <path
+        d="M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
@@ -383,7 +396,7 @@ function errorMessage(code: string | undefined): string | null {
     case "credit_customer":
       return "Las facturas a crédito requieren un cliente nominado. No uses Cliente Final.";
     case "credit_full":
-      return "Si el abono cubre el total, usa Efectivo, Transferencia o Mixto.";
+      return "Si el abono cubre el total, usa Efectivo, Transferencia, Datáfono o Mixto.";
     case "kits_forbidden":
       return "Kits está apagado en Configuración. Quitá los combos de la factura.";
     case "price_floor":
@@ -583,6 +596,8 @@ export function NewInvoiceForm({
   const [transferRef, setTransferRef] = useState("");
   const [mixedCashRaw, setMixedCashRaw] = useState("");
   const [mixedTransferRaw, setMixedTransferRaw] = useState("");
+  const [mixedElectronic, setMixedElectronic] =
+    useState<PosElectronicMethod>("transfer");
   const [creditCashRaw, setCreditCashRaw] = useState("");
   const [creditTransferRaw, setCreditTransferRaw] = useState("");
 
@@ -1302,6 +1317,7 @@ export function NewInvoiceForm({
         ? {
             mixedCashCents: mixedCashCents,
             mixedTransferCents: mixedTransferCents,
+            mixedElectronicMethod: mixedElectronic,
           }
         : {}),
       ...(payment === "credit"
@@ -1324,6 +1340,7 @@ export function NewInvoiceForm({
     editQuotation?.orderId,
     mixedCashCents,
     mixedTransferCents,
+    mixedElectronic,
     creditCashCents,
     creditTransferCents,
     shipChoice,
@@ -1995,7 +2012,8 @@ export function NewInvoiceForm({
                 {(
                   [
                     { id: "cash" as const, label: "Efectivo", icon: <IconCoin /> },
-                    { id: "transfer" as const, label: "Transferencia", icon: <IconCard /> },
+                    { id: "transfer" as const, label: "Transferencia", icon: <IconTransfer /> },
+                    { id: "card" as const, label: "Datáfono", icon: <IconCard /> },
                     { id: "mixed" as const, label: "Mixto", icon: <IconGrid /> },
                     ...(canUseCredit
                       ? [
@@ -2015,7 +2033,7 @@ export function NewInvoiceForm({
                       type="button"
                       onClick={() => setPayment(tab.id)}
                       className={[
-                        "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-md px-1.5 py-2.5 text-center text-xs font-medium transition sm:flex-row sm:px-2 sm:text-sm",
+                        "flex flex-auto flex-col items-center justify-center gap-1 rounded-md px-1 py-2.5 text-center text-[11px] font-medium transition sm:flex-row sm:px-2 sm:text-sm xl:flex-col xl:text-xs [&>svg]:shrink-0",
                         active ? segmentBtnActive : segmentBtnIdle,
                       ].join(" ")}
                     >
@@ -2062,8 +2080,24 @@ export function NewInvoiceForm({
               {payment === "mixed" ? (
                 <div className="mt-4 space-y-3">
                   <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                    Los importes en efectivo y transferencia deben sumar el total exacto.
+                    Los dos importes deben sumar el total exacto.
                   </p>
+                  <div>
+                    <label htmlFor="mixed-electronic" className={labelClass}>
+                      La otra parte entra por
+                    </label>
+                    <select
+                      id="mixed-electronic"
+                      value={mixedElectronic}
+                      onChange={(e) =>
+                        setMixedElectronic(e.target.value as PosElectronicMethod)
+                      }
+                      className={inputClass}
+                    >
+                      <option value="transfer">Transferencia</option>
+                      <option value="card">Datáfono</option>
+                    </select>
+                  </div>
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div>
                       <label className={labelClass}>Efectivo</label>
@@ -2075,7 +2109,9 @@ export function NewInvoiceForm({
                       />
                     </div>
                     <div>
-                      <label className={labelClass}>Transferencia</label>
+                      <label className={labelClass}>
+                        {mixedElectronic === "card" ? "Datáfono" : "Transferencia"}
+                      </label>
                       <input
                         value={mixedTransferRaw}
                         onChange={(e) => setMixedTransferRaw(e.target.value)}
@@ -2134,7 +2170,7 @@ export function NewInvoiceForm({
                   {!creditDownOk && totalCents > 0 ? (
                     <p className="text-xs font-medium text-amber-700 dark:text-amber-300">
                       El abono tiene que ser menor al total. Si cubre todo, usá
-                      Efectivo, Transferencia o Mixto.
+                      Efectivo, Transferencia, Datáfono o Mixto.
                     </p>
                   ) : null}
                 </div>

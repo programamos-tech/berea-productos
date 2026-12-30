@@ -1,3 +1,4 @@
+import { isPosCardPayment } from "@/lib/pos-card-payment";
 import { formatCop } from "@/lib/money";
 import { formatStoreDateTime } from "@/lib/store-datetime-format";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
@@ -40,8 +41,9 @@ function statusLabel(status: string): string {
   }
 }
 
-function payLabel(reference: string | null): string {
+function payLabel(reference: string | null, checkoutMethod: string | null): string {
   const ref = reference ?? "";
+  if (ref === "POS:transfer" && isPosCardPayment(ref, checkoutMethod)) return "Datáfono";
   if (ref.startsWith("POS:cash")) return "Efectivo";
   if (ref.startsWith("POS:transfer")) return "Transferencia";
   if (ref.startsWith("POS:mixed")) return "Mixto";
@@ -92,7 +94,7 @@ export async function loadStorefrontWholesaleOrders(
   const idList = [...ids];
   const listQuery = supabase
     .from("orders")
-    .select("id,total_cents,created_at,status,wompi_reference")
+    .select("id,total_cents,created_at,status,wompi_reference,checkout_payment_method")
     .in("customer_id", idList)
     .neq("status", "quotation")
     .order("created_at", { ascending: false })
@@ -120,7 +122,10 @@ export async function loadStorefrontWholesaleOrders(
       ),
       totalLabel: formatCop(Number((row as { total_cents?: number }).total_cents ?? 0)),
       statusLabel: statusLabel(status),
-      payLabel: payLabel(reference),
+      payLabel: payLabel(
+        reference,
+        (row as { checkout_payment_method?: string | null }).checkout_payment_method ?? null,
+      ),
     };
   });
 

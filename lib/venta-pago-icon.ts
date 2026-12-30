@@ -2,12 +2,14 @@ import {
   ArrowLeftRight,
   Banknote,
   ClipboardList,
+  CreditCard,
   FileText,
   Globe,
   HandCoins,
   Layers,
   type LucideIcon,
 } from "lucide-react";
+import { isPosCardPayment } from "@/lib/pos-card-payment";
 
 export function ventaPagoIcon(
   wompiReference: string | null | undefined,
@@ -18,6 +20,9 @@ export function ventaPagoIcon(
     return { Icon: Banknote, label: "Efectivo" };
   }
   if (r === "POS:transfer") {
+    if (isPosCardPayment(r, opts?.checkoutPaymentMethod)) {
+      return { Icon: CreditCard, label: "Datáfono" };
+    }
     return { Icon: ArrowLeftRight, label: "Transferencia" };
   }
   if (r === "POS:mixed") {

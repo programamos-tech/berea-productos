@@ -34,8 +34,10 @@ function paymentMethodLabel(raw: string): string {
       return "Efectivo";
     case "transfer":
       return "Transferencia";
+    case "card":
+      return "Datáfono";
     case "mixed":
-      return "Mixto (efectivo + transferencia)";
+      return "Mixto";
     case "credit":
       return "Crédito";
     default:
@@ -152,7 +154,10 @@ export function getActivityDetailRows(
     if (pm === "mixed" && mixedCash != null && mixedTransfer != null) {
       rows.push({ label: "Efectivo (mixto)", value: formatMoneyCOP(mixedCash) });
       rows.push({
-        label: "Transferencia (mixto)",
+        label:
+          str(m.mixed_electronic_method) === "card"
+            ? "Datáfono (mixto)"
+            : "Transferencia (mixto)",
         value: formatMoneyCOP(mixedTransfer),
       });
     }

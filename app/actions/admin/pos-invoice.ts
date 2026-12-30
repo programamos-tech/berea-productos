@@ -1,6 +1,10 @@
 "use server";
 
 import {
+  POS_CARD_CHECKOUT_METHOD,
+  type PosElectronicMethod,
+} from "@/lib/pos-card-payment";
+import {
   accountAllowsCredit,
   accountAllowsKits,
 } from "@/lib/admin-account-modules";
@@ -63,11 +67,13 @@ export type PosInvoicePayload = {
   documentKind?: "sale" | "quotation";
   /** Editar cotización existente (solo con documentKind quotation). */
   quotationOrderId?: string | null;
-  paymentMethod: "cash" | "transfer" | "mixed" | "credit";
+  paymentMethod: "cash" | "transfer" | "card" | "mixed" | "credit";
   /** Solo si paymentMethod === "mixed": centavos en efectivo. */
   mixedCashCents?: number;
-  /** Solo si paymentMethod === "mixed": centavos en transferencia. */
+  /** Solo si paymentMethod === "mixed": centavos que no son efectivo. */
   mixedTransferCents?: number;
+  /** Solo si paymentMethod === "mixed": por dónde entró esa parte. */
+  mixedElectronicMethod?: PosElectronicMethod;
   /** Abono inicial en efectivo si paymentMethod === "credit". */
   creditCashCents?: number;
   /** Abono inicial en transferencia si paymentMethod === "credit". */
@@ -240,6 +246,7 @@ export async function createPosInvoiceAction(formData: FormData) {
     !isQuotation &&
     paymentMethod !== "cash" &&
     paymentMethod !== "transfer" &&
+    paymentMethod !== "card" &&
     paymentMethod !== "mixed" &&
     paymentMethod !== "credit"
   ) {
@@ -477,7 +484,13 @@ export async function createPosInvoiceAction(formData: FormData) {
     ? "POS:quotation"
     : paymentMethod === "credit"
       ? POS_CREDIT_REF
-      : `POS:${paymentMethod}`;
+      : paymentMethod === "card"
+        ? "POS:transfer"
+        : `POS:${paymentMethod}`;
+  const paidByCard =
+    !isQuotation &&
+    (paymentMethod === "card" ||
+      (paymentMethod === "mixed" && payload.mixedElectronicMethod === "card"));
 
   let posMixedCashCents: number | null = null;
   let posMixedTransferCents: number | null = null;
@@ -553,6 +566,9 @@ export async function createPosInvoiceAction(formData: FormData) {
         wompi_reference: wompiRef,
         shipping_address: shippingAddress,
         shipping_phone: shippingPhone,
+        ...(paidByCard
+          ? { checkout_payment_method: POS_CARD_CHECKOUT_METHOD }
+          : {}),
         ...(!isQuotation && paymentMethod === "mixed"
           ? {
               pos_mixed_cash_cents: posMixedCashCents,
@@ -767,6 +783,7 @@ export async function createPosInvoiceAction(formData: FormData) {
         ? {
             mixed_cash_cents: posMixedCashCents,
             mixed_transfer_cents: posMixedTransferCents,
+            mixed_electronic_method: paidByCard ? "card" : "transfer",
           }
         : {}),
       ...(paymentMethod === "credit"

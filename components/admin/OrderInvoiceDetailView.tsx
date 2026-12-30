@@ -20,6 +20,8 @@ import {
   storeSupportPhone as envStoreSupportPhone,
   storeTaxRegime as envStoreTaxRegime,
 } from "@/lib/brand";
+import { isPosCardPayment } from "@/lib/pos-card-payment";
+import { ventaPagoIcon } from "@/lib/venta-pago-icon";
 import type { InvoiceLayout } from "@/lib/invoice-layout";
 import { formatCop } from "@/lib/money";
 import {
@@ -291,6 +293,9 @@ export function OrderInvoiceDetailView(props: OrderInvoiceDetailViewProps) {
   const pagoTone = ventaFormaPagoTone(wompiReference, {
     checkoutPaymentMethod: checkoutPaymentMethod ?? undefined,
   });
+  const { Icon: PagoIcon } = ventaPagoIcon(wompiReference, {
+    checkoutPaymentMethod,
+  });
   const mixedCash = Math.floor(Number(mixedCashCents ?? NaN));
   const mixedTransfer = Math.floor(Number(mixedTransferCents ?? NaN));
   const mixedSplit =
@@ -302,7 +307,12 @@ export function OrderInvoiceDetailView(props: OrderInvoiceDetailViewProps) {
     mixedCash + mixedTransfer > 0
       ? [
           { label: "Efectivo", cents: mixedCash },
-          { label: "Transferencia", cents: mixedTransfer },
+          {
+            label: isPosCardPayment(wompiReference, checkoutPaymentMethod)
+              ? "Datáfono"
+              : "Transferencia",
+            cents: mixedTransfer,
+          },
         ]
       : null;
   const pagoRecibido = ventaPagoRecibidoTone(
@@ -798,7 +808,12 @@ export function OrderInvoiceDetailView(props: OrderInvoiceDetailViewProps) {
 
             <div>
               <p className={labelClass}>Método de pago</p>
-              <p className={`mt-1.5 text-sm ${pagoTone.className}`}>{pagoTone.label}</p>
+              <p
+                className={`mt-1.5 flex items-center gap-1.5 text-sm ${pagoTone.className}`}
+              >
+                <PagoIcon className="size-4 shrink-0" strokeWidth={2.25} aria-hidden />
+                {pagoTone.label}
+              </p>
               {mixedSplit ? (
                 <ul className="mt-2 space-y-1.5">
                   {mixedSplit.map((part) => (

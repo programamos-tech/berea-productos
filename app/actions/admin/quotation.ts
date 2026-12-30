@@ -1,5 +1,6 @@
 "use server";
 
+import { POS_CARD_CHECKOUT_METHOD } from "@/lib/pos-card-payment";
 import { accountAllowsCredit } from "@/lib/admin-account-modules";
 import { logAdminActivity } from "@/lib/admin-activity-log";
 import {
@@ -64,11 +65,16 @@ export async function convertQuotationToSaleAction(formData: FormData) {
   if (
     paymentMethod !== "cash" &&
     paymentMethod !== "transfer" &&
+    paymentMethod !== "card" &&
     paymentMethod !== "mixed" &&
     paymentMethod !== "credit"
   ) {
     redirectOrder(orderId, "payment");
   }
+  const paidByCard =
+    paymentMethod === "card" ||
+    (paymentMethod === "mixed" &&
+      String(formData.get("mixed_electronic_method") ?? "") === "card");
   if (paymentMethod === "credit" && !accountAllowsCredit(perm.permissions)) {
     redirectOrder(orderId, "credit_forbidden");
   }
@@ -377,7 +383,14 @@ export async function convertQuotationToSaleAction(formData: FormData) {
     .update({
       status: "paid",
       wompi_reference:
-        paymentMethod === "credit" ? POS_CREDIT_REF : `POS:${paymentMethod}`,
+        paymentMethod === "credit"
+          ? POS_CREDIT_REF
+          : paymentMethod === "card"
+            ? "POS:transfer"
+            : `POS:${paymentMethod}`,
+      ...(paidByCard
+        ? { checkout_payment_method: POS_CARD_CHECKOUT_METHOD }
+        : {}),
       ...(paymentMethod === "mixed"
         ? {
             pos_mixed_cash_cents: mixedCash,

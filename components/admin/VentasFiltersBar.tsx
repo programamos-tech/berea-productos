@@ -186,6 +186,7 @@ export function VentasFiltersBar({
           <option value="all">Todas</option>
           <option value="cash">Efectivo</option>
           <option value="transfer">Transferencia</option>
+          <option value="card">Datáfono</option>
           <option value="mixed">Mixto</option>
           <option value="credit">Crédito</option>
           <option value="online">En línea</option>

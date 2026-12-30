@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { convertQuotationToSaleAction } from "@/app/actions/admin/quotation";
 import { AdminPortalRoot } from "@/components/admin/AdminPortalRoot";
 import { productInputClass as inputClass } from "@/components/admin/product-form-primitives";
+import type { PosElectronicMethod } from "@/lib/pos-card-payment";
 import { adminButtonCancelClass } from "@/lib/admin-ui";
 import { isDefaultPosCustomerName } from "@/lib/pos-default-customer";
 
@@ -26,9 +27,11 @@ export function OrderQuotationActions({
   canUseCredit?: boolean;
 }) {
   const [facturarOpen, setFacturarOpen] = useState(false);
-  const [payment, setPayment] = useState<"cash" | "transfer" | "mixed" | "credit">(
-    "cash",
-  );
+  const [payment, setPayment] = useState<
+    "cash" | "transfer" | "card" | "mixed" | "credit"
+  >("cash");
+  const [mixedElectronic, setMixedElectronic] =
+    useState<PosElectronicMethod>("transfer");
   const [mixedCash, setMixedCash] = useState("");
   const [mixedTransfer, setMixedTransfer] = useState("");
   const [creditCash, setCreditCash] = useState("");
@@ -140,19 +143,45 @@ export function OrderQuotationActions({
                   value={payment}
                   onChange={(e) =>
                     setPayment(
-                      e.target.value as "cash" | "transfer" | "mixed" | "credit",
+                      e.target.value as
+                        | "cash"
+                        | "transfer"
+                        | "card"
+                        | "mixed"
+                        | "credit",
                     )
                   }
                   className={inputClass}
                 >
                   <option value="cash">Efectivo</option>
                   <option value="transfer">Transferencia</option>
+                  <option value="card">Datáfono</option>
                   <option value="mixed">Mixto</option>
                   {canUseCredit ? <option value="credit">Crédito</option> : null}
                 </select>
               </div>
               {payment === "mixed" ? (
                 <div className="grid grid-cols-2 gap-2">
+                  <div className="col-span-2">
+                    <label
+                      htmlFor="quotation-mixed-electronic"
+                      className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-zinc-500"
+                    >
+                      La otra parte entra por
+                    </label>
+                    <select
+                      id="quotation-mixed-electronic"
+                      name="mixed_electronic_method"
+                      value={mixedElectronic}
+                      onChange={(e) =>
+                        setMixedElectronic(e.target.value as PosElectronicMethod)
+                      }
+                      className={inputClass}
+                    >
+                      <option value="transfer">Transferencia</option>
+                      <option value="card">Datáfono</option>
+                    </select>
+                  </div>
                   <div>
                     <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
                       Efectivo
@@ -169,7 +198,7 @@ export function OrderQuotationActions({
                   </div>
                   <div>
                     <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
-                      Transferencia
+                      {mixedElectronic === "card" ? "Datáfono" : "Transferencia"}
                     </label>
                     <input
                       name="mixed_transfer_cents"
@@ -243,7 +272,7 @@ export function OrderQuotationActions({
                   {!creditDownOk && totalCents > 0 ? (
                     <p className="text-xs font-medium text-amber-700 dark:text-amber-300">
                       El abono tiene que ser menor al total. Si cubre todo, usá
-                      Efectivo, Transferencia o Mixto.
+                      Efectivo, Transferencia, Datáfono o Mixto.
                     </p>
                   ) : null}
                 </div>
