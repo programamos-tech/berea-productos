@@ -1,9 +1,9 @@
 /**
  * Datáfono en ventas de mostrador.
  *
- * La venta conserva `wompi_reference = POS:transfer` (o `POS:mixed`) para que caja y
+ * La venta conserva `wompi_reference = POS:transfer` (o `POS:mixed`) para que los
  * reportes la sigan sumando como dinero que no es efectivo; el datáfono se distingue
- * con `checkout_payment_method = 'card'`.
+ * con `checkout_payment_method = 'card'`. El cierre de caja lo muestra aparte.
  */
 export const POS_CARD_CHECKOUT_METHOD = "card" as const;
 

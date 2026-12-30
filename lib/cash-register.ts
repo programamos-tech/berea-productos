@@ -39,6 +39,8 @@ export type CashRegisterSessionRow = {
   sales_total_cents: number | null;
   sales_cash_cents: number | null;
   sales_transfer_cents: number | null;
+  /** null en cierres anteriores a separar el datáfono (iba dentro de transferencia). */
+  sales_card_cents: number | null;
   sales_mixed_cents: number | null;
   sales_other_cents: number | null;
   expenses_cash_cents: number | null;
@@ -61,6 +63,7 @@ export type CashDayLiveTotals = {
   salesTotalCents: number;
   salesCashCents: number;
   salesTransferCents: number;
+  salesCardCents: number;
   salesMixedCents: number;
   salesOtherCents: number;
   expensesCashCents: number;
@@ -79,6 +82,7 @@ export type CashDayBlindSummary = {
   openingFloatCents: number;
   salesCashCents: number;
   salesTransferCents: number;
+  salesCardCents: number;
   salesMixedCents: number;
   salesOtherCents: number;
   salesTotalCents: number;
@@ -109,6 +113,7 @@ export function toBlindCashSummary(
     openingFloatCents: Math.max(0, Math.floor(openingFloatCents)),
     salesCashCents: live.salesCashCents,
     salesTransferCents: live.salesTransferCents,
+    salesCardCents: live.salesCardCents,
     salesMixedCents: live.salesMixedCents,
     salesOtherCents: live.salesOtherCents,
     salesTotalCents: live.salesTotalCents,
@@ -152,6 +157,10 @@ export function closedSessionToBlindSummary(
       0,
       Math.floor(Number(session.sales_transfer_cents ?? 0)),
     ),
+    salesCardCents: Math.max(
+      0,
+      Math.floor(Number(session.sales_card_cents ?? 0)),
+    ),
     salesMixedCents: Math.max(
       0,
       Math.floor(Number(session.sales_mixed_cents ?? 0)),
@@ -183,7 +192,7 @@ export function closedSessionToBlindSummary(
 }
 
 const SESSION_SELECT =
-  "id,business_day,status,opening_float_cents,opened_at,opened_by,sales_count,sales_total_cents,sales_cash_cents,sales_transfer_cents,sales_mixed_cents,sales_other_cents,expenses_cash_cents,expenses_other_cents,expected_cash_cents,counted_cash_cents,cash_difference_cents,units_sold,stock_out_lines,expense_lines,notes,closed_at,closed_by,created_at";
+  "id,business_day,status,opening_float_cents,opened_at,opened_by,sales_count,sales_total_cents,sales_cash_cents,sales_transfer_cents,sales_card_cents,sales_mixed_cents,sales_other_cents,expenses_cash_cents,expenses_other_cents,expected_cash_cents,counted_cash_cents,cash_difference_cents,units_sold,stock_out_lines,expense_lines,notes,closed_at,closed_by,created_at";
 
 function parseStockLines(raw: unknown): CashStockOutLine[] {
   if (!Array.isArray(raw)) return [];
@@ -298,6 +307,10 @@ export function mapCashSessionRow(raw: Record<string, unknown>): CashRegisterSes
       raw.sales_transfer_cents == null
         ? null
         : Math.max(0, Math.floor(Number(raw.sales_transfer_cents))),
+    sales_card_cents:
+      raw.sales_card_cents == null
+        ? null
+        : Math.max(0, Math.floor(Number(raw.sales_card_cents))),
     sales_mixed_cents:
       raw.sales_mixed_cents == null
         ? null
@@ -381,6 +394,7 @@ export async function fetchCashDayLiveTotals(
       salesTotalCents: 0,
       salesCashCents: 0,
       salesTransferCents: 0,
+      salesCardCents: 0,
       salesMixedCents: 0,
       salesOtherCents: 0,
       expensesCashCents: 0,
@@ -396,7 +410,7 @@ export async function fetchCashDayLiveTotals(
     supabase
       .from("orders")
       .select(
-        "id,status,total_cents,wompi_reference,pos_mixed_cash_cents,pos_mixed_transfer_cents,created_at",
+        "id,status,total_cents,wompi_reference,checkout_payment_method,pos_mixed_cash_cents,pos_mixed_transfer_cents,created_at",
       )
       .eq("status", "paid")
       .gte("created_at", bounds.gte)
@@ -432,6 +446,7 @@ export async function fetchCashDayLiveTotals(
   >;
   let salesCash = 0;
   let salesTransfer = 0;
+  let salesCard = 0;
   let salesMixed = 0;
   let salesOther = 0;
   let salesTotal = 0;
@@ -440,10 +455,15 @@ export async function fetchCashDayLiveTotals(
     const b = posPaymentBreakdownForOrder(row);
     salesCash += b.cashCents;
     salesTransfer += b.transferCents;
+    salesCard += b.cardCents;
     salesMixed += b.mixedCents;
     salesOther += b.otherCents;
     salesTotal +=
-      b.cashCents + b.transferCents + b.mixedCents + b.otherCents;
+      b.cashCents +
+      b.transferCents +
+      b.cardCents +
+      b.mixedCents +
+      b.otherCents;
     if (row.id) orderIds.push(String(row.id));
   }
 
@@ -559,6 +579,7 @@ export async function fetchCashDayLiveTotals(
     salesTotalCents: salesTotal,
     salesCashCents: salesCash,
     salesTransferCents: salesTransfer,
+    salesCardCents: salesCard,
     salesMixedCents: salesMixed,
     salesOtherCents: salesOther,
     expensesCashCents: expensesCash,

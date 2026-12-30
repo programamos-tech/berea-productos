@@ -160,6 +160,16 @@ export default async function AdminCajaDetailPage({
       value: session.sales_transfer_cents,
       kind: "transfer" as const,
     },
+    // Los cierres viejos no guardaron el datáfono aparte.
+    ...(session.sales_card_cents != null
+      ? [
+          {
+            label: "Datáfono",
+            value: session.sales_card_cents,
+            kind: "card" as const,
+          },
+        ]
+      : []),
     {
       label: "Egresos",
       value:

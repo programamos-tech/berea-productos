@@ -65,6 +65,7 @@ async function main() {
     salesTotalCents: live.salesTotalCents,
     salesCashCents: live.salesCashCents,
     salesTransferCents: live.salesTransferCents,
+    salesCardCents: live.salesCardCents,
     salesMixedCents: live.salesMixedCents,
     salesOtherCents: live.salesOtherCents,
     expensesCashCents: live.expensesCashCents,

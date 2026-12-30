@@ -4,6 +4,7 @@ import type { LucideIcon } from "lucide-react";
 import {
   ArrowDownLeft,
   Banknote,
+  CreditCard,
   PiggyBank,
   Receipt,
   Scale,
@@ -321,6 +322,7 @@ export function CashRegisterClosePanel({
   const moneyInRows: { label: string; cents: number }[] = [
     { label: "Efectivo", cents: blind.salesCashCents },
     { label: "Transferencia", cents: blind.salesTransferCents },
+    { label: "Datáfono", cents: blind.salesCardCents },
     { label: "Mixto", cents: blind.salesMixedCents },
     { label: "Otros / web", cents: blind.salesOtherCents },
   ].filter((r) => r.cents > 0);
@@ -353,6 +355,11 @@ export function CashRegisterClosePanel({
       label: "Transferencias",
       value: blind.salesTransferCents,
       icon: Receipt,
+    },
+    {
+      label: "Datáfono",
+      value: blind.salesCardCents,
+      icon: CreditCard,
     },
     {
       label: "Egresos efectivo",
@@ -398,7 +405,7 @@ export function CashRegisterClosePanel({
           <p className="text-sm text-zinc-500">{subtitleParts.join(" · ")}</p>
         )}
 
-        <dl className="grid grid-cols-2 gap-x-8 gap-y-5 sm:grid-cols-3 lg:grid-cols-5">
+        <dl className="grid grid-cols-2 gap-x-8 gap-y-5 sm:grid-cols-3">
           {metricRows.map((r) => {
             const Icon = r.icon;
             return (
@@ -580,6 +587,7 @@ type MoneyToneKey =
   | "ventas"
   | "efectivo"
   | "transfer"
+  | "card"
   | "egreso"
   | "esperado"
   | "contado";
@@ -592,6 +600,7 @@ const moneyToneMeta: Record<
   ventas: { accent: "brand", icon: ShoppingBag },
   efectivo: { accent: "ok", icon: Banknote },
   transfer: { accent: "info", icon: Receipt },
+  card: { accent: "info", icon: CreditCard },
   egreso: { accent: "warn", icon: ArrowDownLeft },
   esperado: { accent: "brand", icon: Scale, emphasize: true },
   contado: { accent: "ok", icon: Wallet, emphasize: true },
@@ -614,7 +623,7 @@ export function CashClosedMoneyGrid({
 }) {
   return (
     <div>
-      <dl className="grid grid-cols-2 gap-x-5 gap-y-4 sm:grid-cols-4 xl:grid-cols-7">
+      <dl className="grid grid-cols-2 gap-x-5 gap-y-4 sm:grid-cols-4">
         {rows.map((r) => {
           const meta = moneyToneMeta[r.kind];
           const Icon = meta.icon;

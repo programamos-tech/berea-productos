@@ -285,6 +285,7 @@ export default async function AdminCajaPage({
                     <th className="px-3 pb-2 font-semibold">Estado</th>
                     <th className="px-3 pb-2 font-semibold">Cerró</th>
                     <th className="px-3 pb-2 text-right font-semibold">Transfer.</th>
+                    <th className="px-3 pb-2 text-right font-semibold">Datáfono</th>
                     <th className="px-3 pb-2 text-right font-semibold">Esperado</th>
                     <th className="px-3 pb-2 text-right font-semibold">Contado</th>
                     <th className="px-3 pb-2 text-right font-semibold">Dif.</th>
@@ -328,6 +329,13 @@ export default async function AdminCajaPage({
                         <td className="px-3 py-2.5 text-right tabular-nums text-zinc-800 dark:text-zinc-200">
                           {s.sales_transfer_cents != null ? (
                             <StaticCopCents cents={s.sales_transfer_cents} />
+                          ) : (
+                            "—"
+                          )}
+                        </td>
+                        <td className="px-3 py-2.5 text-right tabular-nums text-zinc-800 dark:text-zinc-200">
+                          {s.sales_card_cents != null ? (
+                            <StaticCopCents cents={s.sales_card_cents} />
                           ) : (
                             "—"
                           )}

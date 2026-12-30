@@ -25,6 +25,7 @@ export type CashCloseReportInput = {
   salesTotalCents: number;
   salesCashCents: number;
   salesTransferCents: number;
+  salesCardCents: number;
   salesMixedCents: number;
   salesOtherCents: number;
   expensesCashCents: number;
@@ -310,6 +311,7 @@ export function buildCashCloseReportHtml(
   const payMax = Math.max(
     input.salesCashCents,
     input.salesTransferCents,
+    input.salesCardCents,
     input.salesMixedCents + input.salesOtherCents,
     1,
   );
@@ -346,6 +348,7 @@ export function buildCashCloseReportHtml(
   const payBars = [
     barRow("Efectivo", input.salesCashCents, payMax, BAR_ACCENT),
     barRow("Transferencia", input.salesTransferCents, payMax, "#71717a"),
+    barRow("Datáfono", input.salesCardCents, payMax, "#52525b"),
     barRow(
       "Mixtas / otras",
       input.salesMixedCents + input.salesOtherCents,
@@ -477,6 +480,7 @@ export function buildCashCloseReportHtml(
             <tr><td style="padding:4px 0;">Efectivo del día anterior (arrastre)</td><td style="text-align:right;font-weight:600;color:${INK};">${esc(formatCop(input.openingFloatCents))}</td></tr>
             <tr><td style="padding:4px 0;">+ Ventas en efectivo</td><td style="text-align:right;font-weight:600;color:${INK};">${esc(formatCop(input.salesCashCents))}</td></tr>
             <tr><td style="padding:4px 0;">+ Ventas transferencia</td><td style="text-align:right;font-weight:600;color:${INK};">${esc(formatCop(input.salesTransferCents))}</td></tr>
+            <tr><td style="padding:4px 0;">+ Ventas datáfono</td><td style="text-align:right;font-weight:600;color:${INK};">${esc(formatCop(input.salesCardCents))}</td></tr>
             <tr><td style="padding:4px 0;">− Egresos efectivo</td><td style="text-align:right;font-weight:600;color:${INK};">${esc(formatCop(input.expensesCashCents))}</td></tr>
             <tr><td style="padding:4px 0;">− Egresos otros</td><td style="text-align:right;font-weight:600;color:${INK};">${esc(formatCop(input.expensesOtherCents))}</td></tr>
             <tr><td style="padding:10px 0 4px;border-top:1px solid ${RULE};font-weight:700;color:${INK};">Efectivo esperado en gaveta</td><td style="padding:10px 0 4px;border-top:1px solid ${RULE};text-align:right;font-weight:700;color:${INK};">${esc(formatCop(input.expectedCashCents))}</td></tr>

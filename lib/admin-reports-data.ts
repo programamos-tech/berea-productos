@@ -805,7 +805,7 @@ async function fetchAdminReportViaLegacy(
           .pos_mixed_transfer_cents,
       });
       efectivo += pay.cashCents;
-      transferencia += pay.transferCents + pay.otherCents;
+      transferencia += pay.transferCents + pay.cardCents + pay.otherCents;
     } else if (o.status === "cancelled") {
       anuladas += 1;
     }
