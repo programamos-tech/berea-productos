@@ -28,10 +28,10 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/berea/icon-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/berea/icon-512.png", sizes: "512x512", type: "image/png" },
+      { url: "/berea/app-favicon-96.png", sizes: "96x96", type: "image/png" },
+      { url: "/berea/app-192.png", sizes: "192x192", type: "image/png" },
     ],
-    apple: [{ url: "/berea/apple-icon.png", sizes: "180x180", type: "image/png" }],
+    apple: [{ url: "/berea/app-apple-180.png", sizes: "180x180", type: "image/png" }],
   },
   manifest: "/admin/manifest.webmanifest",
 };

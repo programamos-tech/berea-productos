@@ -703,36 +703,41 @@ html.store-checkout-nav-pending body {
 }
 
 /* Cambio de cuenta (operador Berea): overlay mínimo. */
-@keyframes account-switch-overlay-in {
+/* Pantalla de carga del panel: los corchetes se abren y se cierran despacio. */
+@keyframes berea-loading-in {
   from {
     opacity: 0;
   }
-  to {
-    opacity: 1;
-  }
 }
 
-@keyframes account-switch-mark-pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
+@keyframes berea-loading-breathe {
   50% {
+    transform: translateX(var(--berea-loading-shift));
     opacity: 0.45;
   }
 }
 
-.account-switch-overlay {
-  animation: account-switch-overlay-in 0.2s ease-out both;
+.berea-loading {
+  animation: berea-loading-in 0.25s ease-out both;
 }
 
-.account-switch-overlay-mark {
-  animation: account-switch-mark-pulse 1.6s ease-in-out infinite;
+.berea-loading-left,
+.berea-loading-right {
+  animation: berea-loading-breathe 2.4s ease-in-out infinite;
+}
+
+.berea-loading-left {
+  --berea-loading-shift: -6px;
+}
+
+.berea-loading-right {
+  --berea-loading-shift: 6px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .account-switch-overlay,
-  .account-switch-overlay-mark {
+  .berea-loading,
+  .berea-loading-left,
+  .berea-loading-right {
     animation: none;
   }
 }

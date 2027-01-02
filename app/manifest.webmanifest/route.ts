@@ -5,7 +5,8 @@ import { publicHostname, resolveTenantFromHost } from "@/lib/tenancy";
 
 const BEREA_PURPLE = "#7a4fe0";
 
-export default async function manifest(): Promise<MetadataRoute.Manifest> {
+// Ruta y no `manifest.ts`: ese archivo manda sobre el manifiesto propio del panel.
+async function manifest(): Promise<MetadataRoute.Manifest> {
   const host = resolveTenantFromHost(publicHostname(await headers()));
   const isStore =
     host.kind === "tenant" || host.kind === "legacy" || host.kind === "local";
@@ -48,17 +49,30 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     lang: "es",
     icons: [
       {
-        src: "/icon-192.png",
+        src: "/berea/app-192.png",
         sizes: "192x192",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: "/icon-512.png",
+        src: "/berea/app-512.png",
         sizes: "512x512",
         type: "image/png",
         purpose: "any",
       },
+      {
+        // Android recorta este con su propia forma.
+        src: "/berea/app-maskable-512.png",
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "maskable",
+      },
     ],
   };
+}
+
+export async function GET() {
+  return Response.json(await manifest(), {
+    headers: { "Content-Type": "application/manifest+json" },
+  });
 }

@@ -10,9 +10,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { createPortal } from "react-dom";
-import { useAdminTheme } from "@/components/admin/AdminThemeProvider";
-import { BereaLogo } from "@/components/brand/BereaLogo";
+import { BereaLoading } from "@/components/brand/BereaLoading";
 
 export type AccountSwitchPayload =
   | {
@@ -43,32 +41,6 @@ function destinationReached(pathname: string, mode: AccountSwitchPayload["mode"]
     pathname !== "/admin/cuentas" &&
     pathname !== "/admin/login"
   );
-}
-
-function Overlay({ payload }: { payload: AccountSwitchPayload }) {
-  const theme = useAdminTheme()?.resolved ?? "light";
-  const label = payload.mode === "enter" ? payload.name : "Cuentas";
-
-  const node = (
-    <div
-      data-admin-theme={theme}
-      className="account-switch-overlay fixed inset-0 z-[300] flex items-center justify-center bg-white dark:bg-zinc-950"
-      role="status"
-      aria-live="assertive"
-      aria-busy="true"
-      aria-label={label}
-    >
-      <div className="flex flex-col items-center">
-        <BereaLogo accent className="h-7 text-zinc-900 dark:text-white" />
-        <p className="mt-4 text-[13px] font-medium tracking-tight text-zinc-400 dark:text-zinc-500">
-          {label}
-        </p>
-      </div>
-    </div>
-  );
-
-  if (typeof document === "undefined") return null;
-  return createPortal(node, document.body);
 }
 
 export function AccountSwitchLoadingProvider({
@@ -107,7 +79,9 @@ export function AccountSwitchLoadingProvider({
   return (
     <AccountSwitchContext.Provider value={value}>
       {children}
-      {payload ? <Overlay payload={payload} /> : null}
+      {payload ? (
+        <BereaLoading label={payload.mode === "enter" ? payload.name : "Cuentas"} />
+      ) : null}
     </AccountSwitchContext.Provider>
   );
 }

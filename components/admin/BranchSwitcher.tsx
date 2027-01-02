@@ -1,12 +1,11 @@
 "use client";
 
-import { useAdminTheme } from "@/components/admin/AdminThemeProvider";
 import {
   branchSafeAdminPath,
   writeActiveBranchCookie,
   type BranchRef,
 } from "@/lib/branch-context";
-import { BereaLogo } from "@/components/brand/BereaLogo";
+import { BereaLoading } from "@/components/brand/BereaLoading";
 import {
   shouldUnoptimizeStorageImageUrl,
   storagePublicObjectUrl,
@@ -15,31 +14,6 @@ import { Check, ChevronDown } from "lucide-react";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
-import { createPortal } from "react-dom";
-
-function BranchSwitchLoading({ branchName }: { branchName: string }) {
-  const theme = useAdminTheme()?.resolved ?? "light";
-  if (typeof document === "undefined") return null;
-
-  return createPortal(
-    <div
-      data-admin-theme={theme}
-      className="account-switch-overlay fixed inset-0 z-[300] flex items-center justify-center bg-white dark:bg-zinc-950"
-      role="status"
-      aria-live="assertive"
-      aria-busy="true"
-      aria-label={`Cargando ${branchName}`}
-    >
-      <div className="flex flex-col items-center">
-        <BereaLogo accent className="h-7 text-zinc-900 dark:text-white" />
-        <p className="mt-4 text-[13px] font-medium tracking-tight text-zinc-400 dark:text-zinc-500">
-          Cargando {branchName}…
-        </p>
-      </div>
-    </div>,
-    document.body,
-  );
-}
 
 function BranchOptionMark({ branch }: { branch: BranchRef }) {
   const logoUrl = storagePublicObjectUrl(branch.logoPath);
@@ -171,7 +145,7 @@ export function BranchSwitcher({
         </div>
       ) : null}
       {switching && switchingBranch ? (
-        <BranchSwitchLoading branchName={switchingBranch.name} />
+        <BereaLoading label={switchingBranch.name} />
       ) : null}
     </div>
   );
