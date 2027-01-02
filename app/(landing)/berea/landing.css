@@ -83,7 +83,15 @@ html:has(.bl) {
   color: #fff;
   font-size: 19px;
   font-weight: 600;
-  transition: background 0.15s;
+  transition:
+    background 0.15s,
+    transform 0.15s;
+}
+
+.bl .btn:active,
+.bl .opcion:active,
+.bl .pestana:active {
+  transform: scale(0.97);
 }
 
 .bl .btn:hover {
@@ -276,7 +284,7 @@ html:has(.bl) {
   white-space: nowrap;
 }
 
-/* Clientes */
+/* Clientes: cinta que corre de lado a lado */
 .bl .clientes {
   display: flex;
   flex-direction: column;
@@ -285,17 +293,48 @@ html:has(.bl) {
   color: var(--gris);
 }
 
-.bl .clientes ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(118px, 40%), 1fr));
-  align-items: center;
-  gap: 28px 32px;
+.bl .cinta {
+  display: flex;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
 }
 
-.bl .clientes img {
+.bl .cinta ul {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-around;
+  gap: clamp(44px, 5cqi, 80px);
+  min-width: 100%;
+  padding-right: clamp(44px, 5cqi, 80px);
+  animation: cinta 38s linear infinite paused;
+}
+
+.bl .cinta.en-vista ul {
+  animation-play-state: running;
+}
+
+.bl .cinta img {
   display: block;
-  width: 100%;
-  object-fit: contain;
+  max-width: none;
+  opacity: 0.45;
+  transition: opacity 0.2s;
+}
+
+@media (hover: hover) {
+  .bl .cinta:hover ul {
+    animation-play-state: paused;
+  }
+
+  .bl .cinta img:hover {
+    opacity: 1;
+  }
+}
+
+@keyframes cinta {
+  to {
+    transform: translateX(-100%);
+  }
 }
 
 /* Problema */
@@ -314,11 +353,9 @@ html:has(.bl) {
 }
 
 .bl .noche-img {
-  display: block;
-  width: 100%;
-  height: clamp(300px, 35cqi, 640px);
-  object-fit: cover;
-  object-position: 48% 100%;
+  --alto: clamp(300px, 35cqi, 640px);
+  --foco-x: 48%;
+  --foco-y: 100%;
 }
 
 /* Arma el tuyo */
@@ -389,6 +426,11 @@ html:has(.bl) {
   font-size: 17px;
   font-weight: 600;
   cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s,
+    border-color 0.3s,
+    transform 0.15s;
 }
 
 .bl .opcion[aria-pressed="true"] {
@@ -588,13 +630,8 @@ html:has(.bl) {
   gap: 6px;
 }
 
-.bl .trabajo img,
-.bl .soporte img {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
+.bl .trabajo .escena,
+.bl .soporte .escena {
   border-radius: 16px;
 }
 
@@ -648,10 +685,21 @@ html:has(.bl) {
   background: #fff;
 }
 
+.bl .pantalla-marco {
+  position: relative;
+}
+
 .bl .pantalla-marco img {
-  display: block;
+  position: absolute;
+  inset: 0 0 auto;
   width: 100%;
   height: auto;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+
+.bl .pantalla-marco img.activa {
+  opacity: 1;
 }
 
 .bl .celulares {
@@ -686,11 +734,8 @@ html:has(.bl) {
 }
 
 .bl .playa {
-  display: block;
-  width: 100%;
-  height: clamp(370px, 46cqi, 860px);
-  object-fit: cover;
-  object-position: 50% 60%;
+  --alto: clamp(370px, 46cqi, 860px);
+  --foco-y: 60%;
 }
 
 /* Soporte y preguntas */
@@ -815,7 +860,702 @@ html:has(.bl) {
   color: #fff;
 }
 
-@container (max-width: 760px) {
+/* Avisos que van llegando al sistema */
+.bl .avisos {
+  position: absolute;
+  left: 236px;
+  bottom: 40px;
+  width: 268px;
+  height: 66px;
+}
+
+.bl .aviso {
+  box-sizing: border-box;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 14px;
+  border: 2px solid var(--negro);
+  border-radius: 14px;
+  background: #fff;
+  opacity: 0;
+}
+
+.bl .aviso:first-child {
+  opacity: 1;
+}
+
+.bl .aviso svg {
+  flex: none;
+}
+
+.bl .aviso strong,
+.bl .aviso small {
+  display: block;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.bl .aviso strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.bl .aviso small {
+  font-size: 14px;
+  color: var(--gris);
+}
+
+/* Escenas ilustradas por capas */
+.bl .escena {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  aspect-ratio: var(--razon);
+}
+
+.bl .escena-lienzo {
+  position: absolute;
+  inset: 0;
+}
+
+.bl .noche-img,
+.bl .playa {
+  height: var(--alto);
+  aspect-ratio: auto;
+}
+
+/* Cubre el ancho como object-fit: cover, con el foco indicado. */
+.bl .noche-img .escena-lienzo,
+.bl .playa .escena-lienzo {
+  --ancho: max(100cqi, calc(var(--alto) * var(--razon)));
+  inset: auto;
+  width: var(--ancho);
+  aspect-ratio: var(--razon);
+  left: calc((100cqi - var(--ancho)) * 0.5);
+  top: calc((var(--alto) - var(--ancho) / var(--razon)) * 0.6);
+}
+
+.bl .noche-img .escena-lienzo {
+  left: calc((100cqi - var(--ancho)) * 0.48);
+  top: calc(var(--alto) - var(--ancho) / var(--razon));
+}
+
+.bl .capa {
+  position: absolute;
+}
+
+.bl .capa > span {
+  position: relative;
+  display: block;
+}
+
+.bl .capa img {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: auto;
+}
+
+.bl .capa .ojos {
+  position: absolute;
+  opacity: 0;
+}
+
+.bl .recorrido {
+  position: absolute;
+  left: 21.3%;
+  top: 19.8%;
+  width: 4.4%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--morado);
+  opacity: 0;
+}
+
+/* Movimiento: todo cuelga de .con-movimiento, que solo existe si la persona no pidió reducirlo. */
+.bl .hero h1 {
+  animation: sube 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+.bl.con-movimiento [data-entra] {
+  transition:
+    opacity 0.6s,
+    translate 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.bl.con-movimiento [data-entra]:not(.visto) {
+  opacity: 0;
+  translate: 0 36px;
+}
+
+.bl.con-movimiento .trabajo li:nth-child(2) {
+  transition-delay: 0.12s;
+}
+
+.bl.con-movimiento .trabajo li:nth-child(3) {
+  transition-delay: 0.24s;
+}
+
+.bl.con-movimiento .trabajo li:nth-child(4) {
+  transition-delay: 0.36s;
+}
+
+.bl.con-movimiento .cel {
+  animation: flota-cel 6s ease-in-out infinite paused;
+}
+
+.bl.con-movimiento .aviso {
+  animation: aviso 12s infinite backwards paused;
+}
+
+.bl.con-movimiento .aviso:nth-child(2) {
+  animation-delay: 4s;
+}
+
+.bl.con-movimiento .aviso:nth-child(3) {
+  animation-delay: 8s;
+}
+
+.bl.con-movimiento .mueve,
+.bl.con-movimiento .ojos,
+.bl.con-movimiento .recorrido {
+  animation: 5s ease-in-out infinite paused;
+}
+
+.bl.con-movimiento .en-vista :is(.cel, .aviso, .mueve, .ojos, .recorrido) {
+  animation-play-state: running;
+}
+
+.bl.con-movimiento .ojos {
+  animation-name: parpadea;
+  animation-duration: 4.6s;
+  animation-timing-function: linear;
+}
+
+.bl.con-movimiento .flota {
+  animation-name: flota;
+  animation-duration: 3.4s;
+}
+
+.bl.con-movimiento .niega {
+  animation-name: niega;
+}
+
+.bl.con-movimiento .tiembla {
+  animation-name: tiembla;
+  animation-duration: 3.8s;
+  animation-timing-function: linear;
+}
+
+.bl.con-movimiento :is(.titila, .titila2, .titila3) {
+  animation-name: titila;
+  animation-duration: 2.8s;
+}
+
+.bl.con-movimiento :is(.vapor, .vapor2) {
+  animation-name: vapor;
+  animation-duration: 2.6s;
+}
+
+.bl.con-movimiento .vapor2 {
+  animation-duration: 3.1s;
+}
+
+.bl.con-movimiento .sol {
+  animation-name: flota;
+  animation-duration: 7s;
+}
+
+.bl.con-movimiento .ola {
+  animation-name: ola;
+  animation-duration: 6s;
+}
+
+.bl.con-movimiento .ola2 {
+  animation-name: ola;
+  animation-duration: 7.5s;
+  animation-direction: reverse;
+}
+
+.bl.con-movimiento .hamaca {
+  animation-name: hamaca;
+  animation-duration: 4.8s;
+}
+
+.bl.con-movimiento .balon {
+  animation-name: balon;
+  animation-duration: 2.8s;
+  animation-direction: alternate;
+  animation-timing-function: linear;
+}
+
+.bl.con-movimiento .balon img {
+  animation: gira 2.8s linear infinite alternate;
+}
+
+.bl.con-movimiento :is(.nino, .nina) {
+  animation-name: salta;
+  animation-duration: 2.8s;
+}
+
+.bl.con-movimiento .bandera {
+  animation-name: bandera;
+  animation-duration: 1.4s;
+}
+
+.bl.con-movimiento :is(.gira, .gira-i) {
+  animation-name: gira;
+  animation-duration: 9s;
+  animation-timing-function: linear;
+}
+
+.bl.con-movimiento .gira-i {
+  animation-direction: reverse;
+}
+
+.bl.con-movimiento .recorrido {
+  animation-name: recorrido;
+  animation-duration: 4.5s;
+}
+
+.bl.con-movimiento .escena-lienzo {
+  transition: opacity 0.35s;
+}
+
+.bl.con-movimiento .escena:not(.lista) .escena-lienzo {
+  opacity: 0;
+}
+
+/* Entradas de cada parte cuando la escena llega a la pantalla */
+.bl.con-movimiento .escena:not(.visto.lista) [class*="entra-"] {
+  opacity: 0;
+}
+
+.bl.con-movimiento .escena.visto.lista [class*="entra-"] {
+  animation: entra-pop 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+
+.bl.con-movimiento .escena.visto.lista .entra-left {
+  animation-name: entra-left;
+}
+
+.bl.con-movimiento .escena.visto.lista .entra-right {
+  animation-name: entra-right;
+}
+
+.bl.con-movimiento .escena.visto.lista .entra-up {
+  animation-name: entra-up;
+}
+
+.bl.con-movimiento .escena.visto.lista .entra-drop {
+  animation-name: entra-drop;
+}
+
+/* Lo que se agrega al armar el sistema */
+.bl.con-movimiento .tocado .tarjeta {
+  animation: entra-pop 0.35s cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
+}
+
+.bl.con-movimiento .tocado .vista-item {
+  animation: entra-item 0.3s ease-out backwards;
+  transition: background 0.2s;
+}
+
+@keyframes sube {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+
+@keyframes flota-cel {
+  50% {
+    transform: translateY(-9px);
+  }
+}
+
+@keyframes aviso {
+  0% {
+    opacity: 0;
+    transform: translateY(26px) scale(0.92);
+  }
+  4%,
+  29% {
+    opacity: 1;
+    transform: none;
+  }
+  33%,
+  100% {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+}
+
+@keyframes parpadea {
+  0%,
+  95.9% {
+    opacity: 0;
+  }
+  96%,
+  99.5% {
+    opacity: 1;
+  }
+  99.6%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes flota {
+  50% {
+    transform: translateY(2.2%);
+  }
+}
+
+@keyframes niega {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  68%,
+  84% {
+    transform: rotate(-2.2deg);
+  }
+  76%,
+  92% {
+    transform: rotate(2.2deg);
+  }
+}
+
+@keyframes tiembla {
+  0%,
+  72%,
+  100% {
+    transform: none;
+  }
+  75%,
+  81%,
+  87%,
+  93% {
+    transform: rotate(-1.3deg);
+  }
+  78%,
+  84%,
+  90%,
+  96% {
+    transform: rotate(1.3deg);
+  }
+}
+
+@keyframes titila {
+  50% {
+    opacity: 0.15;
+  }
+}
+
+@keyframes vapor {
+  0% {
+    opacity: 0;
+    transform: translateY(30%);
+  }
+  40% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-50%);
+  }
+}
+
+@keyframes ola {
+  50% {
+    transform: translateX(1.8%);
+  }
+}
+
+@keyframes hamaca {
+  0%,
+  100% {
+    transform: rotate(-2.2deg);
+  }
+  50% {
+    transform: rotate(2.2deg);
+  }
+}
+
+/* Va y vuelve entre los dos niños; el alto es relativo al propio balón. */
+@keyframes balon {
+  0% {
+    transform: translate(-160%, 0);
+  }
+  12.5% {
+    transform: translate(-120%, -52%);
+  }
+  25% {
+    transform: translate(-80%, -88%);
+  }
+  37.5% {
+    transform: translate(-40%, -110%);
+  }
+  50% {
+    transform: translate(0, -118%);
+  }
+  62.5% {
+    transform: translate(40%, -110%);
+  }
+  75% {
+    transform: translate(80%, -88%);
+  }
+  87.5% {
+    transform: translate(120%, -52%);
+  }
+  100% {
+    transform: translate(160%, 0);
+  }
+}
+
+@keyframes salta {
+  50% {
+    transform: translateY(-5%);
+  }
+}
+
+@keyframes bandera {
+  50% {
+    transform: scaleX(0.72) skewY(6deg);
+  }
+}
+
+@keyframes gira {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes recorrido {
+  0% {
+    left: 21.3%;
+    top: 19.8%;
+    opacity: 1;
+  }
+  45%,
+  55% {
+    left: 77.8%;
+    top: 38.3%;
+    opacity: 1;
+  }
+  95%,
+  100% {
+    left: 27.8%;
+    top: 66.7%;
+    opacity: 1;
+  }
+}
+
+@keyframes entra-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@keyframes entra-left {
+  from {
+    opacity: 0;
+    transform: translateX(-60%);
+  }
+}
+
+@keyframes entra-right {
+  from {
+    opacity: 0;
+    transform: translateX(60%);
+  }
+}
+
+@keyframes entra-up {
+  from {
+    opacity: 0;
+    transform: translateY(45%);
+  }
+}
+
+@keyframes entra-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-70%);
+  }
+}
+
+@keyframes entra-item {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+}
+
+/* Tablet, vertical y horizontal */
+@container (min-width: 700px) and (max-width: 1130px) {
+  .bl .wrap {
+    padding-inline: 32px;
+  }
+
+  .bl .cabecera nav {
+    gap: clamp(16px, 2.2cqi, 24px);
+    font-size: 16px;
+  }
+
+  .bl .hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr);
+    gap: 28px;
+  }
+
+  .bl .hero-copy {
+    gap: 22px;
+    padding-bottom: 52px;
+  }
+
+  .bl .hero-copy p {
+    font-size: 20px;
+  }
+
+  .bl .hero-copy .btn {
+    padding: 0 20px;
+    font-size: 18px;
+    white-space: nowrap;
+  }
+
+  .bl .equipos {
+    height: clamp(430px, 50cqi, 520px);
+  }
+
+  .bl .pc {
+    left: 84px;
+    width: 720px;
+  }
+
+  .bl .cel {
+    top: 104px;
+    width: 224px;
+  }
+
+  .bl .avisos {
+    left: 58px;
+    bottom: 28px;
+    width: 246px;
+  }
+
+  .bl .dos,
+  .bl .soporte {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 40px;
+  }
+
+  .bl .franja-in {
+    flex-wrap: nowrap;
+  }
+
+  .bl .franja-tel {
+    flex: none;
+  }
+
+  .bl .tuyo-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
+  }
+
+  .bl .tuyo-copy {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: "titulo campo" "titulo opciones" "texto opciones" "extra boton";
+    grid-template-rows: auto auto 1fr auto;
+    align-items: start;
+    gap: 20px 40px;
+  }
+
+  .bl .tuyo-copy .h2 {
+    grid-area: titulo;
+  }
+
+  .bl .tuyo-copy .texto {
+    grid-area: texto;
+  }
+
+  .bl .campo {
+    grid-area: campo;
+    max-width: none;
+  }
+
+  .bl .opciones {
+    grid-area: opciones;
+  }
+
+  .bl .extra {
+    grid-area: extra;
+    align-self: center;
+  }
+
+  .bl .tuyo-copy .btn {
+    grid-area: boton;
+    justify-self: start;
+  }
+
+  .bl .vista-marco {
+    min-height: 480px;
+  }
+
+  .bl .trabajo ol {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 36px 28px;
+  }
+
+  .bl .tranquilo p {
+    max-width: none;
+  }
+
+  .bl .pie .wrap {
+    flex-wrap: nowrap;
+    gap: 18px;
+    font-size: 16px;
+  }
+
+  .bl .preguntas h2 {
+    font-size: 28px;
+  }
+
+  .bl .preguntas summary {
+    font-size: 18px;
+  }
+
+  .bl .preguntas p {
+    padding-right: 24px;
+  }
+}
+
+/* En vertical no caben todos los enlaces: se quedan los dos que más se usan. */
+@container (min-width: 700px) and (max-width: 860px) {
+  .bl .enlace.sobra {
+    display: none;
+  }
+}
+
+@container (min-width: 1131px) and (max-width: 1260px) {
+  .bl .trabajo h3 {
+    font-size: 20px;
+  }
+}
+
+@container (min-width: 900px) and (max-width: 1130px) {
+  .bl .vista-tarjetas {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 699px) {
   .bl .enlace,
   .bl .vista-menu,
   .bl .pantallas {
@@ -838,6 +1578,26 @@ html:has(.bl) {
     width: 232px;
   }
 
+  .bl .avisos {
+    left: 112px;
+    bottom: 22px;
+    width: 232px;
+    height: 60px;
+  }
+
+  .bl .aviso {
+    gap: 10px;
+    padding: 0 12px;
+  }
+
+  .bl .aviso strong {
+    font-size: 15px;
+  }
+
+  .bl .aviso small {
+    font-size: 13px;
+  }
+
   .bl .vista-marca.solo-cel {
     display: block;
   }
@@ -851,7 +1611,7 @@ html:has(.bl) {
     flex: 1;
   }
 
-  .bl .trabajo img {
+  .bl .trabajo .escena {
     flex: none;
     width: 132px;
   }
@@ -889,18 +1649,18 @@ html:has(.bl) {
     scroll-behavior: auto;
   }
 
-  .bl * {
+  .bl *,
+  .bl .cinta ul {
+    animation: none !important;
     transition: none !important;
   }
-}
 
-/* Tablet: cuatro pasos en dos filas y los logos de a cuatro. */
-@container (min-width: 761px) and (max-width: 1130px) {
-  .bl .trabajo ol {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .bl .cinta ul {
+    flex-wrap: wrap;
+    width: 100%;
   }
 
-  .bl .clientes ul {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+  .bl .cinta ul + ul {
+    display: none;
   }
 }

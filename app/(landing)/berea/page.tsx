@@ -3,6 +3,8 @@ import type { Metadata, Viewport } from "next";
 import { Fira_Sans } from "next/font/google";
 import type { ReactNode } from "react";
 import { adminSupportWhatsAppDisplay, adminSupportWhatsAppUrl } from "@/lib/brand";
+import { Escena } from "./Escena";
+import { Movimiento } from "./Movimiento";
 import { Pantallas } from "./Pantallas";
 import { TuSistema } from "./TuSistema";
 import { WhatsAppIcon } from "./WhatsAppIcon";
@@ -54,14 +56,32 @@ const clientes = [
 ];
 
 const pasos = [
-  { src: "escuchar", titulo: "Nos sentamos a escucharte", texto: "Nos cuentas qué te funciona y qué no." },
+  {
+    src: "escuchar",
+    titulo: "Nos sentamos a escucharte",
+    texto: "Nos cuentas qué te funciona y qué no.",
+  },
   {
     src: "analizar",
     titulo: "Analizamos cómo trabajas",
     texto: "Tus ventas, tu mercancía, tus tiendas y quién hace qué.",
   },
-  { src: "construir", titulo: "Construimos tu sistema", texto: "Con tu marca y lo que tu equipo necesita." },
-  { src: "equipo", titulo: "Le enseñamos a tu equipo", texto: "En tu local, y te acompañamos el primer día." },
+  {
+    src: "construir",
+    titulo: "Construimos tu sistema",
+    texto: "Con tu marca y lo que tu equipo necesita.",
+  },
+  {
+    src: "equipo",
+    titulo: "Le enseñamos a tu equipo",
+    texto: "En tu local, y te acompañamos el primer día.",
+  },
+] as const;
+
+const avisos = [
+  { titulo: "Nueva venta en Norte", texto: "$385.000 · Transferencia" },
+  { titulo: "Abono recibido", texto: "$120.000 · Jorge Salgado" },
+  { titulo: "Traslado recibido", texto: "12 productos · Tienda Sur" },
 ];
 
 const preguntas = [
@@ -89,6 +109,7 @@ function WhatsAppLink({ className, children }: { className: string; children: Re
 export default function BereaLandingPage() {
   return (
     <div className={`bl ${firaSans.className}`}>
+      <Movimiento />
       <a className="saltar" href="#contenido">
         Saltar al contenido
       </a>
@@ -99,8 +120,8 @@ export default function BereaLandingPage() {
         </a>
         <nav aria-label="Principal">
           <a className="enlace" href="#tuyo">Arma el tuyo</a>
-          <a className="enlace" href="#trabajo">Cómo trabajamos</a>
-          <a className="enlace" href="#soporte">Soporte</a>
+          <a className="enlace sobra" href="#trabajo">Cómo trabajamos</a>
+          <a className="enlace sobra" href="#soporte">Soporte</a>
           <a className="enlace" href={LOGIN_URL}>Entrar a mi sistema</a>
           <WhatsAppLink className="escribenos">Escríbenos</WhatsAppLink>
         </nav>
@@ -119,7 +140,7 @@ export default function BereaLandingPage() {
               <WhatsAppIcon /> Cotiza gratis por WhatsApp
             </WhatsAppLink>
           </div>
-          <div className="equipos">
+          <div className="equipos" data-vivo>
             <div className="pc">
               <img
                 src={`${IMG}/pantalla-reportes.webp`}
@@ -136,6 +157,26 @@ export default function BereaLandingPage() {
                 height={1385}
               />
             </div>
+            <div className="avisos" aria-hidden="true">
+              {avisos.map((a) => (
+                <div key={a.titulo} className="aviso">
+                  <svg width="30" height="30" viewBox="0 0 30 30" fill="none" aria-hidden="true">
+                    <circle cx="15" cy="15" r="15" fill="#7a4fe0" />
+                    <path
+                      d="M9 15.5l4 4 8-8.500"
+                      stroke="#fff"
+                      strokeWidth="3"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                  <span>
+                    <strong>{a.titulo}</strong>
+                    <small>{a.texto}</small>
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
 
@@ -148,38 +189,38 @@ export default function BereaLandingPage() {
           </div>
         </section>
 
-        <section className="wrap clientes" aria-label="Clientes">
-          <p>Negocios de la región que ya trabajan con nosotros</p>
-          <ul>
-            {clientes.map((c) => (
-              <li key={c.src}>
-                <img
-                  src={`${IMG}/${c.src}.webp`}
-                  alt={c.nombre}
-                  width={c.w}
-                  height={c.h}
-                  style={{ height: c.alto }}
-                  loading="lazy"
-                />
-              </li>
+        <section className="clientes" aria-label="Clientes">
+          <p className="wrap">Negocios de la región que ya trabajan con nosotros</p>
+          <div className="cinta" data-vivo>
+            {[0, 1].map((copia) => (
+              <ul key={copia} aria-hidden={copia === 1}>
+                {clientes.map((c) => (
+                  <li key={c.src}>
+                    <img
+                      src={`${IMG}/${c.src}.webp`}
+                      alt={copia === 0 ? c.nombre : ""}
+                      width={c.w}
+                      height={c.h}
+                      style={{ height: c.alto, width: Math.round((c.w / c.h) * c.alto) }}
+                    />
+                  </li>
+                ))}
+              </ul>
             ))}
-          </ul>
+          </div>
         </section>
 
         <section className="noche">
           <div className="wrap dos">
-            <h2 className="h2">¿Tu sistema no se ajusta a tu negocio?</h2>
+            <h2 className="h2" data-entra>¿Tu sistema no se ajusta a tu negocio?</h2>
             <p className="texto">
               Te toca adaptarte a él, volver al cuaderno y quedarte hasta tarde cuadrando la caja.
             </p>
           </div>
-          <img
+          <Escena
+            nombre="noche"
             className="noche-img"
-            src={`${IMG}/noche.webp`}
             alt="Un comerciante preocupado, de noche, frente a un computador viejo que dice: No se puede"
-            width={2000}
-            height={700}
-            loading="lazy"
           />
         </section>
 
@@ -188,13 +229,13 @@ export default function BereaLandingPage() {
         </section>
 
         <section id="trabajo" className="wrap trabajo">
-          <h2 className="h2">
+          <h2 className="h2" data-entra>
             Primero conocemos cómo trabaja tu negocio. <span>Después construimos.</span>
           </h2>
           <ol>
             {pasos.map((p) => (
-              <li key={p.src}>
-                <img src={`${IMG}/${p.src}.webp`} alt="" width={960} height={720} loading="lazy" />
+              <li key={p.src} data-entra>
+                <Escena nombre={p.src} />
                 <div>
                   <h3>{p.titulo}</h3>
                   <p>{p.texto}</p>
@@ -207,7 +248,7 @@ export default function BereaLandingPage() {
         <section className="dentro">
           <div className="wrap dentro-in">
             <div className="dos">
-              <h2 className="h2">Así se ve por dentro</h2>
+              <h2 className="h2" data-entra>Así se ve por dentro</h2>
               <p className="texto">
                 Limpio y fácil de usar, con tu logo, tus tiendas y lo que tu equipo hace todos los días.
               </p>
@@ -234,33 +275,24 @@ export default function BereaLandingPage() {
 
         <section className="tranquilo">
           <div className="wrap">
-            <h2>Vete tranquilo.</h2>
+            <h2 data-entra>Vete tranquilo.</h2>
             <p>Tu negocio queda en orden, y lo revisas desde el celular.</p>
           </div>
-          <img
+          <Escena
+            nombre="playa"
             className="playa"
-            src={`${IMG}/playa.webp`}
             alt="El comerciante descansa en una hamaca frente al mar, con sus hijos jugando, mientras el celular le dice: Todo en orden"
-            width={2500}
-            height={1175}
-            loading="lazy"
           />
         </section>
 
         <section id="soporte" className="wrap soporte">
           <div className="soporte-copy">
-            <h2 className="h2">Si algo llega a fallar, aquí estaremos</h2>
+            <h2 className="h2" data-entra>Si algo llega a fallar, aquí estaremos</h2>
             <p className="texto">
               A un WhatsApp de distancia. Te responde una persona del equipo, de lunes a viernes de
               9:00&nbsp;a.&nbsp;m. a 5:00&nbsp;p.&nbsp;m., y los sábados hasta el mediodía.
             </p>
-            <img
-              src={`${IMG}/soporte.webp`}
-              alt="Una persona de soporte de Berea responde por chat"
-              width={960}
-              height={720}
-              loading="lazy"
-            />
+            <Escena nombre="soporte" alt="Una persona de soporte de Berea responde por chat" />
           </div>
           <div className="preguntas">
             <h2>Lo que más nos preguntan</h2>
@@ -291,7 +323,7 @@ export default function BereaLandingPage() {
 
         <section className="cierre">
           <div className="wrap">
-            <h2>Dinos qué necesitas y lo hacemos</h2>
+            <h2 data-entra>Dinos qué necesitas y lo hacemos</h2>
             <WhatsAppLink className="btn btn-negro">
               <WhatsAppIcon /> Escríbenos al {adminSupportWhatsAppDisplay}
             </WhatsAppLink>

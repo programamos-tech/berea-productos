@@ -25,6 +25,8 @@ const ULTIMAS_VENTAS = [
 export function TuSistema({ whatsappUrl }: { whatsappUrl: string }) {
   const [nombre, setNombre] = useState("");
   const [elegidos, setElegidos] = useState(() => MODULOS.slice(0, 4).map((m) => m.nombre));
+  // Solo se anima lo que la persona agrega, no lo que ya venía puesto.
+  const [tocado, setTocado] = useState(false);
 
   const activos = MODULOS.filter((m) => elegidos.includes(m.nombre));
   const negocio = nombre.trim();
@@ -33,13 +35,15 @@ export function TuSistema({ whatsappUrl }: { whatsappUrl: string }) {
     `Hola, quiero un sistema a la medida${negocio ? ` para ${negocio}` : ""}.` +
     (activos.length ? ` Necesito: ${activos.map((m) => m.nombre.toLowerCase()).join(", ")}.` : "");
 
-  const alternar = (modulo: string) =>
+  const alternar = (modulo: string) => {
+    setTocado(true);
     setElegidos((prev) => (prev.includes(modulo) ? prev.filter((x) => x !== modulo) : [...prev, modulo]));
+  };
 
   return (
     <div className="wrap tuyo-grid">
       <div className="tuyo-copy">
-        <h2 className="h2">Construimos el que tu negocio necesita</h2>
+        <h2 className="h2" data-entra>Construimos el que tu negocio necesita</h2>
         <p className="texto">Toca lo que usas y mira cómo va quedando el tuyo.</p>
         <label className="campo">
           ¿Cómo se llama tu negocio?
@@ -65,7 +69,7 @@ export function TuSistema({ whatsappUrl }: { whatsappUrl: string }) {
             </button>
           ))}
         </div>
-        <p>¿Necesitas algo que no está aquí? También lo construimos.</p>
+        <p className="extra">¿Necesitas algo que no está aquí? También lo construimos.</p>
         <a
           className="btn"
           href={`${whatsappUrl}?text=${encodeURIComponent(mensaje)}`}
@@ -76,8 +80,8 @@ export function TuSistema({ whatsappUrl }: { whatsappUrl: string }) {
         </a>
       </div>
 
-      <div className="vista">
-        <div className="vista-marco" role="img" aria-label={`Vista de ejemplo del sistema de ${marca} con lo que elegiste`}>
+      <div className="vista" data-entra>
+        <div className={tocado ? "vista-marco tocado" : "vista-marco"} role="img" aria-label={`Vista de ejemplo del sistema de ${marca} con lo que elegiste`}>
           <div className="vista-pantalla">
             <div className="vista-menu">
               <strong className="vista-marca">{marca}</strong>
