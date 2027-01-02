@@ -27,9 +27,10 @@ export const metadata: Metadata = {
     statusBarStyle: "default",
   },
   icons: {
+    // En la pestaña solo cabe la «b»; el logo completo va en la app instalada.
     icon: [
+      { url: "/berea/app-favicon-32.png", sizes: "32x32", type: "image/png" },
       { url: "/berea/app-favicon-96.png", sizes: "96x96", type: "image/png" },
-      { url: "/berea/app-192.png", sizes: "192x192", type: "image/png" },
     ],
     apple: [{ url: "/berea/app-apple-180.png", sizes: "180x180", type: "image/png" }],
   },
