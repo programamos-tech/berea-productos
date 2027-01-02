@@ -1608,7 +1608,8 @@ html:has(.bl) {
   }
 
   .bl .avisos {
-    left: 112px;
+    left: auto;
+    right: 0;
     bottom: 22px;
     width: 232px;
     height: 60px;
@@ -1670,6 +1671,89 @@ html:has(.bl) {
 
   .bl .celulares img + img {
     margin-top: 44px;
+  }
+}
+
+/* Teléfonos angostos */
+@container (max-width: 389px) {
+  .bl .wrap {
+    padding-inline: 20px;
+  }
+
+  .bl .btn {
+    padding: 0 20px;
+    font-size: 18px;
+    white-space: nowrap;
+  }
+
+  .bl .cel {
+    width: 214px;
+  }
+
+  .bl .vista-marco {
+    padding: 8px;
+  }
+
+  .bl .vista-cuerpo {
+    padding: 18px 14px;
+  }
+
+  .bl .vista-tarjetas {
+    gap: 8px;
+  }
+
+  .bl .tarjeta {
+    padding: 11px 10px;
+  }
+
+  .bl .tarjeta strong {
+    font-size: 16px;
+    letter-spacing: -0.01em;
+  }
+
+  .bl .trabajo li {
+    gap: 16px;
+  }
+
+  .bl .trabajo .escena {
+    width: 116px;
+  }
+
+  .bl .preguntas summary {
+    gap: 12px;
+    font-size: 19px;
+  }
+}
+
+@container (max-width: 349px) {
+  .bl h1 {
+    font-size: 50px;
+  }
+
+  .bl .btn {
+    padding: 0 16px;
+    font-size: 17px;
+  }
+
+  .bl .cel {
+    width: 196px;
+  }
+
+  .bl .avisos {
+    width: 214px;
+  }
+
+  .bl .aviso {
+    gap: 8px;
+    padding: 0 9px;
+  }
+
+  .bl .tarjeta strong {
+    font-size: 15px;
+  }
+
+  .bl .trabajo .escena {
+    width: 96px;
   }
 }
 

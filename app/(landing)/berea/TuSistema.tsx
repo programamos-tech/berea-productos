@@ -49,7 +49,7 @@ export function TuSistema({ whatsappUrl }: { whatsappUrl: string }) {
           ¿Cómo se llama tu negocio?
           <input
             type="text"
-            maxLength={22}
+            maxLength={32}
             autoComplete="organization"
             placeholder="Escribe el nombre"
             value={nombre}
