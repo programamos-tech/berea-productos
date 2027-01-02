@@ -21,7 +21,7 @@ const ORDERS = {
     supplierPhone: "300 111 2233",
     supplierAddress: "Guacarí",
     folio: "FV-20261017-78B65EA1",
-    issueLabel: "17/10/2026",
+    issueLabel: "17 de octubre",
     totalCents: 8939280,
     receiptStatus: "receiving",
     lines: [
@@ -75,7 +75,7 @@ const ORDERS = {
     supplierPhone: "310 444 5566",
     supplierAddress: "Cali",
     folio: "OC-218",
-    issueLabel: "12/10/2026",
+    issueLabel: "12 de octubre",
     totalCents: 1200000,
     receiptStatus: "sent",
     lines: [
@@ -99,7 +99,7 @@ const ORDERS = {
     supplierPhone: "320 777 8899",
     supplierAddress: "Bogotá",
     folio: "OC-211",
-    issueLabel: "02/10/2026",
+    issueLabel: "2 de octubre",
     totalCents: 640000,
     receiptStatus: "received",
     lines: [
@@ -169,9 +169,6 @@ export default async function AccountModulePreviewDetailPage({ params }: Props) 
         notes={null}
         cancelled={false}
         totalCents={order.totalCents}
-        paidCents={0}
-        pendingCents={0}
-        status="pending"
         receiptStatus={order.receiptStatus}
         lines={[...order.lines]}
         payments={[...order.payments]}

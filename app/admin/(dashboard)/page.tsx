@@ -20,7 +20,10 @@ import {
   ReportExtrasSection,
   ReportExtrasSkeleton,
 } from "@/components/admin/ReportExtrasSection";
-import { ReportMonthlyChartsSection } from "@/components/admin/ReportMonthlyChartsSection";
+import {
+  ReportMonthlyChartSection,
+  ReportTopsBlock,
+} from "@/components/admin/ReportMonthlyChartsSection";
 import {
   currentYearMonthInReportStore,
   parseReportRangeFromSearchParams,
@@ -42,6 +45,8 @@ type PageProps = {
 };
 
 const reportsViewportClass = "w-full min-w-0 max-w-full overflow-x-clip pb-8";
+
+const sectionClass = "mt-9 border-t border-zinc-200 pt-8 dark:border-zinc-800";
 
 function ReportsKpisSkeleton() {
   return (
@@ -169,29 +174,35 @@ export default async function AdminHomePage({ searchParams }: PageProps) {
               </Suspense>
             </ReportsPendingSwap>
 
-            <div className="mt-9 grid grid-cols-1 items-start gap-10 border-t border-zinc-200 pt-8 xl:grid-cols-[minmax(0,1fr)_22rem] xl:gap-14 dark:border-zinc-800">
-              <div className="min-w-0">
-                <ReportMonthlyChartsSection
-                  todayKey={todayKey}
-                  rangeFrom={rangeFrom}
-                  rangeTo={rangeTo}
-                  periodLabel={periodLabel}
-                />
-              </div>
-
-              <section className="min-w-0 max-xl:border-t max-xl:border-zinc-200 max-xl:pt-8 max-xl:dark:border-zinc-800">
-                <Suspense fallback={<ReportActivityFeedSkeleton />}>
-                  <ReportActivityFeed />
-                </Suspense>
-              </section>
+            {/* Primero las gráficas; las listas van al final. */}
+            <div className={sectionClass}>
+              <ReportMonthlyChartSection
+                todayKey={todayKey}
+                rangeFrom={rangeFrom}
+                rangeTo={rangeTo}
+              />
             </div>
 
-            <div className="mt-9 border-t border-zinc-200 pt-8 dark:border-zinc-800">
+            <div className={sectionClass}>
               <Suspense
                 key={`extras-${rangeFrom}-${rangeTo}`}
                 fallback={<ReportExtrasSkeleton />}
               >
                 <ReportExtrasSection from={rangeFrom} to={rangeTo} />
+              </Suspense>
+            </div>
+
+            <div className={sectionClass}>
+              <ReportTopsBlock
+                rangeFrom={rangeFrom}
+                rangeTo={rangeTo}
+                periodLabel={periodLabel}
+              />
+            </div>
+
+            <div className={sectionClass}>
+              <Suspense fallback={<ReportActivityFeedSkeleton />}>
+                <ReportActivityFeed />
               </Suspense>
             </div>
           </div>

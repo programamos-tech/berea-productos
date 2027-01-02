@@ -1,6 +1,7 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
+import type { AbonoFormState } from "@/components/admin/AbonoButton";
 import {
   verifyInsertedRowInDev,
   verifyRowCountAtLeastInDev,
@@ -10,7 +11,6 @@ import {
   EXPENSE_CONCEPT_SUPPLIER_PAYMENT,
   mapSupplierPaymentMethodToExpense,
 } from "@/lib/expense-concepts";
-import { fetchCurrentBranchInventoryMap } from "@/lib/branch-inventory";
 import { fetchOpenCashSession } from "@/lib/cash-register";
 import {
   assertActionPermission,
@@ -18,12 +18,11 @@ import {
 } from "@/lib/require-admin-permission";
 import {
   DEFAULT_SUPPLIER_VAT_BPS,
-  isSupplierReceiptStatus,
   supplierInvoiceFolioFromIssueDate,
   supplierLineGrossCents,
   supplierLineNetCents,
-  type SupplierReceiptStatus,
 } from "@/lib/supplier-invoices";
+import { formatCop } from "@/lib/money";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -38,63 +37,73 @@ function revalidateSupplierPaths(supplierId: string, invoiceId?: string) {
   }
 }
 
-export async function createSupplierAction(formData: FormData) {
-  await assertActionPermission("proveedores_ver");
-  const supabase = await createSupabaseServerClient();
-  const name = String(formData.get("name") ?? "").trim();
-  if (!name) redirect("/admin/proveedores/nuevo?error=name");
+export type SupplierFormState = { error: string | null };
 
-  const { data, error } = await supabase
-    .from("suppliers")
-    .insert({
-      name,
-      phone: String(formData.get("phone") ?? "").trim() || null,
-      email: String(formData.get("email") ?? "").trim().toLowerCase() || null,
-      document_id: String(formData.get("document_id") ?? "").trim() || null,
-      address: String(formData.get("address") ?? "").trim() || null,
-      notes: String(formData.get("notes") ?? "").trim() || null,
-    })
-    .select("id")
-    .single();
-
-  if (error || !data?.id) redirect("/admin/proveedores/nuevo?error=db");
-  const supplierId = String(data.id);
-  if (!(await verifyInsertedRowInDev(supabase, "suppliers", supplierId))) {
-    redirect("/admin/proveedores/nuevo?error=db");
-  }
-  revalidatePath("/admin/proveedores");
-  redirect(`/admin/proveedores/${supplierId}`);
+function supplierFieldsFromForm(formData: FormData) {
+  const text = (key: string) => String(formData.get(key) ?? "").trim() || null;
+  return {
+    name: String(formData.get("name") ?? "").trim(),
+    phone: text("phone"),
+    email: text("email")?.toLowerCase() ?? null,
+    document_id: text("document_id"),
+    address: text("address"),
+    notes: text("notes"),
+  };
 }
 
-export async function createSupplierFromOrderAction(formData: FormData) {
+export async function createSupplierAction(
+  _prev: SupplierFormState,
+  formData: FormData,
+): Promise<SupplierFormState> {
   await assertActionPermission("proveedores_ver");
   const supabase = await createSupabaseServerClient();
-  const name = String(formData.get("name") ?? "").trim();
-  const onList = String(formData.get("return_to") ?? "") === "lista";
-  const back = onList
-    ? "/admin/proveedores?crear=1&error=proveedor"
-    : "/admin/proveedores/nueva-orden?error=proveedor";
-  if (!name) redirect(back);
+  const fields = supplierFieldsFromForm(formData);
+  if (!fields.name) return { error: "Escribe el nombre del proveedor." };
 
   const { data, error } = await supabase
     .from("suppliers")
-    .insert({
-      name,
-      document_id: String(formData.get("document_id") ?? "").trim() || null,
-      phone: String(formData.get("phone") ?? "").trim() || null,
-      address: String(formData.get("address") ?? "").trim() || null,
-    })
+    .insert(fields)
     .select("id")
     .single();
-
-  if (error || !data?.id) redirect(back);
-  const supplierId = String(data.id);
-  if (!(await verifyInsertedRowInDev(supabase, "suppliers", supplierId))) {
-    redirect(back);
+  const supplierId = data?.id ? String(data.id) : "";
+  if (
+    error ||
+    !supplierId ||
+    !(await verifyInsertedRowInDev(supabase, "suppliers", supplierId))
+  ) {
+    if (error) console.error("createSupplierAction", error.message);
+    return { error: "No se pudo crear el proveedor. Inténtalo otra vez." };
   }
   revalidatePath("/admin/proveedores");
-  revalidatePath("/admin/proveedores/nueva-orden");
-  redirect(`/admin/proveedores/nueva-orden?proveedor=${encodeURIComponent(supplierId)}`);
+  redirect(
+    String(formData.get("next") ?? "") === "orden"
+      ? `/admin/proveedores/nueva-orden?proveedor=${supplierId}`
+      : `/admin/proveedores/${supplierId}`,
+  );
+}
+
+export async function updateSupplierAction(
+  supplierId: string,
+  _prev: SupplierFormState,
+  formData: FormData,
+): Promise<SupplierFormState> {
+  await assertActionPermission("proveedores_ver");
+  const supabase = await createSupabaseServerClient();
+  const fields = supplierFieldsFromForm(formData);
+  if (!fields.name) return { error: "Escribe el nombre del proveedor." };
+
+  const { data, error } = await supabase
+    .from("suppliers")
+    .update(fields)
+    .eq("id", supplierId)
+    .select("id")
+    .maybeSingle();
+  if (error || !data) {
+    if (error) console.error("updateSupplierAction", error.message);
+    return { error: "No se pudieron guardar los cambios. Inténtalo otra vez." };
+  }
+  revalidateSupplierPaths(supplierId);
+  redirect(`/admin/proveedores/${supplierId}`);
 }
 
 type ParsedSupplierLine = {
@@ -106,7 +115,10 @@ type ParsedSupplierLine = {
   vatRateBps?: number;
 };
 
-export async function createSupplierDebtAction(formData: FormData) {
+export async function createSupplierInvoiceAction(
+  _prev: SupplierFormState,
+  formData: FormData,
+): Promise<SupplierFormState> {
   await assertActionPermission("proveedores_ver");
   const supabase = await createSupabaseServerClient();
   const supplierId = String(formData.get("supplier_id") ?? "").trim();
@@ -115,83 +127,22 @@ export async function createSupplierDebtAction(formData: FormData) {
     ? issueDateRaw
     : todayYmdInReportStore();
   const notes = String(formData.get("notes") ?? "").trim() || null;
-  const totalCents = Math.max(
-    0,
-    Math.floor(Number.parseInt(String(formData.get("amount_cents") ?? "0"), 10) || 0),
-  );
-  const back = supplierId
-    ? `/admin/proveedores/nueva-orden?proveedor=${encodeURIComponent(supplierId)}`
-    : "/admin/proveedores/nueva-orden";
-
-  if (!supplierId || totalCents <= 0) {
-    redirect(`${back}${back.includes("?") ? "&" : "?"}error=validation`);
-  }
-
-  const { data: supplier } = await supabase
-    .from("suppliers")
-    .select("id")
-    .eq("id", supplierId)
-    .maybeSingle();
-  if (!supplier) redirect(`${back}&error=validation`);
-
-  const id = randomUUID();
-  const folio = supplierInvoiceFolioFromIssueDate(issueDate, id);
-  const { data: ins, error: insErr } = await supabase
-    .from("supplier_invoices")
-    .insert({
-      id,
-      supplier_id: supplierId,
-      folio,
-      total_cents: totalCents,
-      issue_date: issueDate,
-      notes,
-    })
-    .select("id")
-    .single();
-
-  if (insErr || !ins?.id) redirect(`${back}&error=db`);
-  if (!(await verifyInsertedRowInDev(supabase, "supplier_invoices", ins.id))) {
-    await supabase.from("supplier_invoices").delete().eq("id", ins.id);
-    redirect(`${back}&error=db`);
-  }
-
-  revalidateSupplierPaths(supplierId, ins.id);
-  redirect(`/admin/proveedores/${supplierId}/facturas/${ins.id}`);
-}
-
-export async function createSupplierInvoiceAction(formData: FormData) {
-  await assertActionPermission("proveedores_ver");
-  const supabase = await createSupabaseServerClient();
-  const supplierId = String(formData.get("supplier_id") ?? "").trim();
-  const issueDateRaw = String(formData.get("issue_date") ?? "").trim().slice(0, 10);
-  const issueDate = /^\d{4}-\d{2}-\d{2}$/.test(issueDateRaw)
-    ? issueDateRaw
-    : new Date().toISOString().slice(0, 10);
-  const notes = String(formData.get("notes") ?? "").trim() || null;
   const rawPayload = String(formData.get("payload") ?? "").trim();
-  const formContext = String(formData.get("form_context") ?? "hub").trim();
+  const invalid = {
+    error: "Elige el proveedor y al menos un producto con cantidad y costo.",
+  };
+  const notSaved = { error: "No se pudo crear la orden. Inténtalo otra vez." };
 
-  const backPath =
-    formContext === "orden"
-      ? `/admin/proveedores/nueva-orden${supplierId ? `?proveedor=${encodeURIComponent(supplierId)}` : ""}`
-      : formContext === "supplier" && supplierId
-        ? `/admin/proveedores/${supplierId}/nueva-factura`
-        : "/admin/proveedores/nueva-factura";
-  const redirectValidation = () =>
-    redirect(`${backPath}${backPath.includes("?") ? "&" : "?"}error=validation`);
-  const redirectDb = () =>
-    redirect(`${backPath}${backPath.includes("?") ? "&" : "?"}error=db`);
-
-  if (!supplierId) redirectValidation();
+  if (!supplierId) return invalid;
 
   let parsed: { lines?: ParsedSupplierLine[] };
   try {
     parsed = JSON.parse(rawPayload) as { lines?: ParsedSupplierLine[] };
   } catch {
-    return redirectValidation();
+    return invalid;
   }
   const rawLines = Array.isArray(parsed.lines) ? parsed.lines : [];
-  if (rawLines.length === 0) redirectValidation();
+  if (rawLines.length === 0) return invalid;
 
   const lineRows: {
     product_id: string;
@@ -213,7 +164,7 @@ export async function createSupplierInvoiceAction(formData: FormData) {
       vatRaw === undefined || vatRaw === null || !Number.isFinite(Number(vatRaw))
         ? DEFAULT_SUPPLIER_VAT_BPS
         : Math.max(0, Math.min(10000, Math.floor(Number(vatRaw))));
-    if (!pid || !name || qty < 1 || unit < 0) redirectValidation();
+    if (!pid || !name || qty < 1 || unit < 0) return invalid;
     const net = supplierLineNetCents(qty, unit);
     const gross = supplierLineGrossCents(net, vatBps);
     totalCents += gross;
@@ -226,7 +177,7 @@ export async function createSupplierInvoiceAction(formData: FormData) {
       sort_order: i,
     });
   }
-  if (totalCents <= 0) redirectValidation();
+  if (totalCents <= 0) return invalid;
 
   const id = randomUUID();
   const folio = supplierInvoiceFolioFromIssueDate(issueDate, id);
@@ -244,7 +195,7 @@ export async function createSupplierInvoiceAction(formData: FormData) {
     .select("id")
     .single();
 
-  if (insErr || !ins?.id) return redirectDb();
+  if (insErr || !ins?.id) return notSaved;
 
   const invId = ins.id;
   const insertLines = lineRows.map((r) => ({
@@ -261,7 +212,7 @@ export async function createSupplierInvoiceAction(formData: FormData) {
 
   if (lineErr) {
     await supabase.from("supplier_invoices").delete().eq("id", invId);
-    redirectDb();
+    return notSaved;
   }
 
   const productIds = [...new Set(lineRows.map((r) => r.product_id))];
@@ -276,7 +227,7 @@ export async function createSupplierInvoiceAction(formData: FormData) {
   if (!(await verifyInsertedRowInDev(supabase, "supplier_invoices", invId))) {
     await supabase.from("supplier_invoice_lines").delete().eq("invoice_id", invId);
     await supabase.from("supplier_invoices").delete().eq("id", invId);
-    redirectDb();
+    return notSaved;
   }
   if (
     !(await verifyRowCountAtLeastInDev(
@@ -288,7 +239,7 @@ export async function createSupplierInvoiceAction(formData: FormData) {
   ) {
     await supabase.from("supplier_invoice_lines").delete().eq("invoice_id", invId);
     await supabase.from("supplier_invoices").delete().eq("id", invId);
-    redirectDb();
+    return notSaved;
   }
 
   revalidateSupplierPaths(supplierId, invId);
@@ -311,29 +262,34 @@ async function retotalSupplierInvoice(
   await supabase.from("supplier_invoices").update({ total_cents: total }).eq("id", invoiceId);
 }
 
-export async function addSupplierInvoiceLinesAction(formData: FormData) {
+export async function addSupplierInvoiceLinesAction(
+  _prev: SupplierFormState,
+  formData: FormData,
+): Promise<SupplierFormState> {
   await assertActionPermission("proveedores_ver");
   const supabase = await createSupabaseServerClient();
   const invoiceId = String(formData.get("invoice_id") ?? "").trim();
   const supplierId = String(formData.get("supplier_id") ?? "").trim();
   const back = `/admin/proveedores/${supplierId}/facturas/${invoiceId}`;
+  const invalid = { error: "Agrega al menos un producto con cantidad y costo." };
+  const notSaved = { error: "No se pudieron agregar. Inténtalo otra vez." };
   const rawPayload = String(formData.get("payload") ?? "").trim();
   let parsed: { lines?: ParsedSupplierLine[] };
   try {
     parsed = JSON.parse(rawPayload) as { lines?: ParsedSupplierLine[] };
   } catch {
-    redirect(`${back}?error=validation`);
+    return invalid;
   }
   const rawLines = Array.isArray(parsed.lines) ? parsed.lines : [];
-  if (!invoiceId || !supplierId || rawLines.length === 0) redirect(`${back}?error=validation`);
+  if (!invoiceId || !supplierId || rawLines.length === 0) return invalid;
 
   const { data: inv } = await supabase
     .from("supplier_invoices")
-    .select("id,is_cancelled")
+    .select("id,is_cancelled,receipt_status")
     .eq("id", invoiceId)
     .eq("supplier_id", supplierId)
     .maybeSingle();
-  if (!inv || inv.is_cancelled) redirect(`${back}?error=db`);
+  if (!inv || inv.is_cancelled) return notSaved;
 
   const { count } = await supabase
     .from("supplier_invoice_lines")
@@ -357,7 +313,7 @@ export async function addSupplierInvoiceLinesAction(formData: FormData) {
     const qty = Math.floor(Number(l?.quantity));
     const unit = Math.floor(Number(l?.unitPriceCents));
     const vatBps = Math.max(0, Math.min(10000, Math.floor(Number(l?.vatRateBps ?? DEFAULT_SUPPLIER_VAT_BPS))));
-    if (!pid || !name || qty < 1 || unit < 0) redirect(`${back}?error=validation`);
+    if (!pid || !name || qty < 1 || unit < 0) return invalid;
     lineRows.push({
       invoice_id: invoiceId,
       product_id: pid,
@@ -370,9 +326,16 @@ export async function addSupplierInvoiceLinesAction(formData: FormData) {
   }
 
   const { error } = await supabase.from("supplier_invoice_lines").insert(lineRows);
-  if (error) redirect(`${back}?error=db`);
+  if (error) return notSaved;
 
   await retotalSupplierInvoice(supabase, invoiceId);
+  // Lo agregado todavía no ha llegado.
+  if (inv.receipt_status === "received") {
+    await supabase
+      .from("supplier_invoices")
+      .update({ receipt_status: "receiving" })
+      .eq("id", invoiceId);
+  }
   const productIds = [...new Set(lineRows.map((r) => r.product_id))];
   const { error: linkErr } = await supabase
     .from("products")
@@ -405,7 +368,12 @@ export async function toggleSupplierLineDefectAction(formData: FormData) {
   redirect(back);
 }
 
-export async function registerSupplierInvoicePaymentAction(formData: FormData) {
+export async function registerSupplierInvoicePaymentAction(
+  prev: AbonoFormState,
+  formData: FormData,
+): Promise<AbonoFormState> {
+  const fail = (error: string) => ({ error, saved: prev.saved });
+  const notSaved = "No se pudo guardar el abono. Inténtalo otra vez.";
   await assertActionPermission("proveedores_ver");
   const supabase = await createSupabaseServerClient();
   const invoiceId = String(formData.get("invoice_id") ?? "").trim();
@@ -416,7 +384,7 @@ export async function registerSupplierInvoicePaymentAction(formData: FormData) {
   const expenseMethod = mapSupplierPaymentMethodToExpense(paymentMethod);
 
   if (!invoiceId || !supplierId || amount <= 0) {
-    redirect(`/admin/proveedores/${supplierId}?error=abono`);
+    return fail("Escribe cuánto abonaste.");
   }
 
   // Efectivo sale de la caja del día: misma regla que egresos manuales.
@@ -435,7 +403,7 @@ export async function registerSupplierInvoicePaymentAction(formData: FormData) {
   ]);
 
   if (!inv || inv.is_cancelled || !supplier) {
-    redirect(`/admin/proveedores/${supplierId}/facturas/${invoiceId}?error=abono`);
+    return fail("Esta orden no recibe abonos.");
   }
 
   const { data: pays } = await supabase
@@ -449,7 +417,9 @@ export async function registerSupplierInvoicePaymentAction(formData: FormData) {
   const total = Number(inv.total_cents ?? 0);
   const pending = Math.max(0, total - paid);
   if (amount > pending) {
-    redirect(`/admin/proveedores/${supplierId}/facturas/${invoiceId}?error=monto`);
+    return fail(
+      `El abono es mayor que la deuda. Hoy debes ${formatCop(pending)}.`,
+    );
   }
 
   const { data: payRow, error } = await supabase
@@ -464,7 +434,7 @@ export async function registerSupplierInvoicePaymentAction(formData: FormData) {
     .single();
 
   if (error || !payRow?.id) {
-    redirect(`/admin/proveedores/${supplierId}/facturas/${invoiceId}?error=db`);
+    return fail(notSaved);
   }
 
   const paymentId = String(payRow.id);
@@ -493,11 +463,11 @@ export async function registerSupplierInvoicePaymentAction(formData: FormData) {
   if (expenseErr) {
     await supabase.from("supplier_invoice_payments").delete().eq("id", paymentId);
     console.error("registerSupplierInvoicePaymentAction expense", expenseErr);
-    redirect(`/admin/proveedores/${supplierId}/facturas/${invoiceId}?error=egreso`);
+    return fail(notSaved);
   }
 
   revalidateSupplierPaths(supplierId, invoiceId);
-  redirect(`/admin/proveedores/${supplierId}/facturas/${invoiceId}`);
+  return { error: null, saved: prev.saved + 1 };
 }
 
 export async function cancelSupplierInvoicePaymentAction(input: {
@@ -525,7 +495,7 @@ export async function cancelSupplierInvoicePaymentAction(input: {
   if (!pay) return { ok: false, error: "invalid" };
   if (pay.is_cancelled) return { ok: false, error: "already_cancelled" };
 
-  const { error } = await supabase
+  const { data: cancelled, error } = await supabase
     .from("supplier_invoice_payments")
     .update({
       is_cancelled: true,
@@ -533,8 +503,13 @@ export async function cancelSupplierInvoicePaymentAction(input: {
       cancellation_reason: reason,
     })
     .eq("id", paymentId)
-    .eq("is_cancelled", false);
-  if (error) return { ok: false, error: "db" };
+    .eq("is_cancelled", false)
+    .select("id");
+  // Sin permiso de UPDATE la base no da error: simplemente no toca la fila.
+  if (error || !cancelled?.length) {
+    console.error("cancelSupplierInvoicePaymentAction", error?.message ?? "0 filas");
+    return { ok: false, error: "db" };
+  }
 
   const { error: expenseErr } = await supabase
     .from("store_expenses")
@@ -551,20 +526,22 @@ export async function cancelSupplierInvoicePaymentAction(input: {
   return { ok: true };
 }
 
-export async function cancelSupplierInvoiceAction(formData: FormData) {
+export async function cancelSupplierInvoiceAction(
+  invoiceId: string,
+  supplierId: string,
+): Promise<{ ok: boolean }> {
   await assertActionPermission("proveedores_ver");
   const supabase = await createSupabaseServerClient();
-  const invoiceId = String(formData.get("invoice_id") ?? "").trim();
-  const supplierId = String(formData.get("supplier_id") ?? "").trim();
-  if (!invoiceId || !supplierId) redirect(`/admin/proveedores/${supplierId}?error=cancel`);
+  if (!invoiceId || !supplierId) return { ok: false };
 
-  const { error } = await supabase
+  const { data: cancelled, error } = await supabase
     .from("supplier_invoices")
     .update({ is_cancelled: true })
     .eq("id", invoiceId)
-    .eq("supplier_id", supplierId);
-
-  if (error) redirect(`/admin/proveedores/${supplierId}/facturas/${invoiceId}?error=db`);
+    .eq("supplier_id", supplierId)
+    .eq("is_cancelled", false)
+    .select("id");
+  if (error || !cancelled?.length) return { ok: false };
 
   const { data: pays } = await supabase
     .from("supplier_invoice_payments")
@@ -587,7 +564,7 @@ export async function cancelSupplierInvoiceAction(formData: FormData) {
   }
 
   revalidateSupplierPaths(supplierId, invoiceId);
-  redirect(`/admin/proveedores/${supplierId}/facturas/${invoiceId}`);
+  return { ok: true };
 }
 
 export async function uploadSupplierInvoiceAttachmentAction(formData: FormData) {
@@ -672,111 +649,84 @@ export async function deleteSupplierInvoiceAttachmentAction(formData: FormData) 
   redirect(`/admin/proveedores/${supplierId}/facturas/${invoiceId}`);
 }
 
-export async function updateSupplierReceiptStatusAction(
-  invoiceId: string,
-  supplierId: string,
-  status: SupplierReceiptStatus,
-): Promise<{ ok: boolean }> {
-  await assertActionPermission("proveedores_ver");
-  if (!invoiceId || !supplierId || !isSupplierReceiptStatus(status)) return { ok: false };
-  const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase
-    .from("supplier_invoices")
-    .update({ receipt_status: status })
-    .eq("id", invoiceId)
-    .eq("supplier_id", supplierId)
-    .eq("is_cancelled", false)
-    .select("id")
-    .maybeSingle();
-  if (error || !data?.id) return { ok: false };
-  revalidateSupplierPaths(supplierId, invoiceId);
-  return { ok: true };
-}
-
-export async function receiveSupplierOrderStockAction(formData: FormData) {
+/**
+ * Suma al inventario lo que llegó de una orden. La línea se marca antes que el stock,
+ * y solo si nadie la cambió: así dos toques seguidos no suman dos veces.
+ */
+export async function receiveSupplierOrderStockAction(
+  _prev: SupplierFormState & { saved: number },
+  formData: FormData,
+): Promise<SupplierFormState & { saved: number }> {
+  const fail = (error: string) => ({ error, saved: _prev.saved });
+  const notSaved = "No se pudo sumar al inventario. Actualiza la página y revisa lo que quedó.";
   await assertActionPermission("proveedores_ver");
   const supabase = await createSupabaseServerClient();
   const invoiceId = String(formData.get("invoice_id") ?? "").trim();
   const supplierId = String(formData.get("supplier_id") ?? "").trim();
-  const back = `/admin/proveedores/${supplierId}/facturas/${invoiceId}`;
-  if (!invoiceId || !supplierId) redirect(`${back}?error=db`);
+  if (!invoiceId || !supplierId) return fail(notSaved);
 
   const { data: inv } = await supabase
     .from("supplier_invoices")
-    .select("id,is_cancelled,receipt_status")
+    .select("id,is_cancelled")
     .eq("id", invoiceId)
     .eq("supplier_id", supplierId)
     .maybeSingle();
-  if (!inv || inv.is_cancelled) redirect(`${back}?error=db`);
+  if (!inv || inv.is_cancelled) return fail("Esta orden está anulada.");
 
   const { data: lineRows, error: lineErr } = await supabase
     .from("supplier_invoice_lines")
     .select("id,product_id,quantity,received_quantity")
     .eq("invoice_id", invoiceId);
-  if (lineErr || !lineRows) redirect(`${back}?error=db`);
+  if (lineErr || !lineRows) return fail(notSaved);
 
-  const posts: { id: string; productId: string | null; add: number; nextReceived: number }[] = [];
+  // «Ya está en el inventario»: se marca como recibida sin sumar nada.
+  const onlyMark = String(formData.get("only_mark") ?? "") === "1";
+  const int = (value: unknown) => Math.max(0, Math.floor(Number(value) || 0));
+  let added = 0;
+  let missing = 0;
   for (const row of lineRows) {
-    const ordered = Math.max(0, Math.floor(Number(row.quantity ?? 0)));
-    const already = Math.max(0, Math.floor(Number(row.received_quantity ?? 0)));
-    const raw = Math.floor(Number.parseInt(String(formData.get(`receive_${row.id}`) ?? "0"), 10) || 0);
-    const add = Math.max(0, Math.min(raw, Math.max(0, ordered - already)));
+    const already = int(row.received_quantity);
+    const remaining = Math.max(0, int(row.quantity) - already);
+    const add = onlyMark
+      ? remaining
+      : Math.min(int(formData.get(`receive_${row.id}`)), remaining);
+    missing += remaining - add;
     if (add <= 0) continue;
-    posts.push({
-      id: String(row.id),
-      productId: row.product_id ? String(row.product_id) : null,
-      add,
-      nextReceived: already + add,
-    });
-  }
-  if (posts.length === 0) redirect(back);
 
-  const productAdds = new Map<string, number>();
-  for (const post of posts) {
-    if (!post.productId) continue;
-    productAdds.set(post.productId, (productAdds.get(post.productId) ?? 0) + post.add);
-  }
-
-  const current = await fetchCurrentBranchInventoryMap(supabase, [...productAdds.keys()]);
-  for (const [productId, add] of productAdds) {
-    const { error } = await supabase.rpc("set_product_branch_stock", {
-      p_product_id: productId,
-      p_quantity: (current.get(productId) ?? 0) + add,
-    });
-    if (error) {
-      console.error("receiveSupplierOrderStockAction", error.message);
-      redirect(`${back}?error=stock`);
-    }
-  }
-
-  for (const post of posts) {
-    const { error } = await supabase
+    const { data: marked, error } = await supabase
       .from("supplier_invoice_lines")
-      .update({ received_quantity: post.nextReceived })
-      .eq("id", post.id)
-      .eq("invoice_id", invoiceId);
-    if (error) redirect(`${back}?error=stock`);
-  }
+      .update({ received_quantity: already + add })
+      .eq("id", row.id)
+      .eq("received_quantity", already)
+      .select("id");
+    if (error || !marked?.length) return fail(notSaved);
 
-  const postedById = new Map(posts.map((post) => [post.id, post.nextReceived]));
-  const complete = lineRows.every((row) => {
-    const ordered = Math.max(0, Math.floor(Number(row.quantity ?? 0)));
-    const received = postedById.get(String(row.id)) ?? Math.max(0, Math.floor(Number(row.received_quantity ?? 0)));
-    return received >= ordered;
-  });
-  if (complete) {
-    await supabase
-      .from("supplier_invoices")
-      .update({ receipt_status: "received" })
-      .eq("id", invoiceId);
-  } else if (String(inv.receipt_status) === "sent") {
-    await supabase
-      .from("supplier_invoices")
-      .update({ receipt_status: "receiving" })
-      .eq("id", invoiceId);
+    if (row.product_id && !onlyMark) {
+      const { error: stockErr } = await supabase.rpc("adjust_product_stock_add", {
+        p_product_id: row.product_id,
+        p_location: "local",
+        p_qty: add,
+      });
+      if (stockErr) {
+        console.error("receiveSupplierOrderStockAction", stockErr.message);
+        await supabase
+          .from("supplier_invoice_lines")
+          .update({ received_quantity: already })
+          .eq("id", row.id);
+        revalidateSupplierPaths(supplierId, invoiceId);
+        return fail(notSaved);
+      }
+    }
+    added += add;
   }
+  if (added === 0 && !onlyMark) return fail("Escribe cuántas unidades llegaron.");
+
+  await supabase
+    .from("supplier_invoices")
+    .update({ receipt_status: missing === 0 ? "received" : "receiving" })
+    .eq("id", invoiceId);
 
   revalidateSupplierPaths(supplierId, invoiceId);
   revalidatePath("/admin/products");
-  redirect(back);
+  return { error: null, saved: _prev.saved + 1 };
 }

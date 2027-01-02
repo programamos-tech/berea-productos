@@ -47,14 +47,16 @@ export function AdminTopBar({
 }: AdminTopBarProps) {
   const pathname = usePathname();
   return (
-    <header className="sticky top-0 z-50 w-full min-w-0 max-w-full overflow-visible border-b border-zinc-200 bg-white print:hidden dark:border-zinc-800 dark:bg-zinc-950">
+    // El `before` tapa la franja de la hora: en la app instalada en iPad la página se
+    // alcanzaba a ver por detrás al bajar.
+    <header className="sticky top-0 z-50 w-full min-w-0 max-w-full overflow-visible border-b border-zinc-200 bg-white before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-24 before:bg-white print:hidden dark:border-zinc-800 dark:bg-zinc-950 dark:before:bg-zinc-950">
       {actingAccount ? (
-        <div className="flex min-h-9 items-center justify-between gap-2 border-b border-zinc-800 bg-zinc-900 px-3 py-1.5 text-body text-zinc-100 sm:px-6">
+        <div className="flex min-h-9 items-center justify-between gap-2 bg-[var(--admin-coral-mist)] px-4 py-1 text-body text-zinc-900 md:px-6 lg:px-10 dark:bg-zinc-900 dark:text-zinc-100">
           <p className="min-w-0 truncate">
             <span className="font-medium">Cuenta de {actingAccount.holderName}</span>
-            <span className="text-zinc-400"> · {actingAccount.storeName}</span>
+            <span className="text-zinc-500 dark:text-zinc-400"> · {actingAccount.storeName}</span>
           </p>
-          <LeaveAccountButton className="shrink-0 rounded-lg px-2 py-0.5 font-medium text-zinc-300 transition hover:bg-zinc-800 hover:text-white disabled:opacity-60">
+          <LeaveAccountButton className="-mr-2 min-h-8 shrink-0 rounded-lg px-2 font-medium text-[var(--admin-coral-hover)] underline-offset-2 hover:underline disabled:opacity-60 dark:text-[#b79cf6]">
             Cambiar
           </LeaveAccountButton>
         </div>

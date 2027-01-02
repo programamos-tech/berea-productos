@@ -4,7 +4,6 @@ import { RefreshCw } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { adminToolbarIconBtnClass } from "@/lib/admin-ui";
-import type { CreditListFilter } from "@/lib/admin-order-credits";
 import { panelInputClass, panelLabelClass } from "@/lib/panel-styles";
 
 function withParam(
@@ -20,12 +19,18 @@ function withParam(
   return qs ? `${pathname}?${qs}` : pathname;
 }
 
-export function CreditosFiltersBar({
+/** Búsqueda y estado de un listado, guardados en la URL (`q` y `estado`). */
+export function ListFiltersBar({
   initialQ,
   estado,
+  options,
+  placeholder,
 }: {
   initialQ: string;
-  estado: CreditListFilter;
+  estado: string;
+  /** El primero es el que no se escribe en la URL. */
+  options: { value: string; label: string }[];
+  placeholder: string;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -62,7 +67,7 @@ export function CreditosFiltersBar({
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Cliente o factura"
+          placeholder={placeholder}
           className={panelInputClass}
           autoComplete="off"
         />
@@ -77,30 +82,31 @@ export function CreditosFiltersBar({
                 pathname,
                 searchParams,
                 "estado",
-                e.target.value === "pending" ? "" : e.target.value,
+                e.target.value === options[0].value ? "" : e.target.value,
               ),
             )
           }
           className={panelInputClass}
         >
-          <option value="pending">Pendientes</option>
-          <option value="paid">Pagadas</option>
-          <option value="cancelled">Anuladas</option>
-          <option value="all">Todas</option>
+          {options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
         </select>
       </label>
     </div>
   );
 }
 
-export function CreditosRefreshButton() {
+export function ListRefreshButton() {
   const router = useRouter();
   return (
     <button
       type="button"
       onClick={() => router.refresh()}
       className={adminToolbarIconBtnClass}
-      aria-label="Actualizar créditos"
+      aria-label="Actualizar"
       title="Actualizar"
     >
       <RefreshCw className="size-4 shrink-0" strokeWidth={2.25} aria-hidden />

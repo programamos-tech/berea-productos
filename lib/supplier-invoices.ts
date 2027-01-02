@@ -1,3 +1,5 @@
+import { prettyReportDayLabel, todayYmdInReportStore } from "@/lib/admin-report-range";
+
 /** Folio legible tipo FV-YYYYMMDD-XXXXXXXX (8 hex del id). */
 export function supplierInvoiceFolioFromId(createdAtIso: string, id: string): string {
   const d = new Date(createdAtIso);
@@ -53,17 +55,6 @@ export function isSupplierReceiptStatus(value: string): value is SupplierReceipt
   return (SUPPLIER_RECEIPT_STATUSES as string[]).includes(value);
 }
 
-export function supplierReceiptLabel(status: SupplierReceiptStatus): string {
-  switch (status) {
-    case "sent":
-      return "Enviada";
-    case "receiving":
-      return "Recibiendo";
-    case "received":
-      return "Recibido";
-  }
-}
-
 export function supplierInvoiceUiStatus(
   totalCents: number,
   paidCents: number,
@@ -75,26 +66,11 @@ export function supplierInvoiceUiStatus(
   return "pending";
 }
 
-export function supplierInvoiceStatusBadge(
-  status: SupplierInvoiceUiStatus,
-): { label: string; className: string } {
-  if (status === "paid") {
-    return {
-      label: "Pagada",
-      className:
-        "bg-emerald-50 text-emerald-900 ring-1 ring-emerald-200/90 dark:bg-emerald-950/50 dark:text-emerald-200 dark:ring-emerald-800/60",
-    };
-  }
-  if (status === "cancelled") {
-    return {
-      label: "Anulada",
-      className:
-        "bg-red-50 text-red-900 ring-1 ring-red-200/90 dark:bg-red-950/45 dark:text-red-200 dark:ring-red-800/50",
-    };
-  }
-  return {
-    label: "Pendiente",
-    className:
-      "bg-amber-50 text-amber-900 ring-1 ring-amber-200/90 dark:bg-amber-950/40 dark:text-amber-200 dark:ring-amber-800/55",
-  };
+/** `2026-12-03` → «3 de diciembre», con el año si no es el actual. */
+export function supplierOrderDayLabel(issueDate: unknown): string {
+  const ymd = typeof issueDate === "string" ? issueDate.slice(0, 10) : "";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return "Sin fecha";
+  const year = ymd.slice(0, 4);
+  const day = prettyReportDayLabel(ymd);
+  return year === todayYmdInReportStore().slice(0, 4) ? day : `${day} de ${year}`;
 }

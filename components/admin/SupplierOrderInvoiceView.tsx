@@ -1,62 +1,28 @@
-import { AdminBackLink } from "@/components/admin/AdminBackLink";
-import Image from "next/image";
-import Link from "next/link";
 import {
   deleteSupplierInvoiceAttachmentAction,
-  receiveSupplierOrderStockAction,
   toggleSupplierLineDefectAction,
-  uploadSupplierInvoiceAttachmentAction,
 } from "@/app/actions/admin/suppliers";
-import { SupplierOrderAbonosPanel } from "@/components/admin/SupplierOrderAbonosPanel";
-import { SupplierCancelInvoiceButton } from "@/components/admin/SupplierCancelInvoiceButton";
+import { AdminBackLink } from "@/components/admin/AdminBackLink";
+import { DebtPanel } from "@/components/admin/DebtPanel";
+import { SupplierAbonoCancelButton } from "@/components/admin/SupplierAbonoCancelButton";
+import { SupplierAbonoForm } from "@/components/admin/SupplierAbonoForm";
+import { SupplierAttachmentUpload } from "@/components/admin/SupplierAttachmentUpload";
+import { SupplierCancelOrderButton } from "@/components/admin/SupplierCancelOrderButton";
 import { SupplierOrderAddProducts } from "@/components/admin/SupplierOrderAddProducts";
-import { SupplierOrderReceiptSelect } from "@/components/admin/SupplierOrderReceiptSelect";
-import { StaticCopCents } from "@/components/admin/ReportsAnimatedFigures";
+import { SupplierReceiptStatus } from "@/components/admin/SupplierReceiptStatus";
+import { SupplierReceiveButton } from "@/components/admin/SupplierReceiveButton";
 import { formatCop } from "@/lib/money";
-import { ventaCreditoToneClass } from "@/lib/ventas-sales";
 import {
-  isSupplierReceiptStatus,
-  type SupplierInvoiceUiStatus,
-  type SupplierReceiptStatus,
-} from "@/lib/supplier-invoices";
-import { shouldUnoptimizeStorageImageUrl, storagePublicObjectUrl } from "@/lib/storage-public-url";
-
-const th =
-  "pb-3 pr-4 text-left text-zinc-500 text-sm font-normal";
-const labelClass = "text-zinc-500 text-sm";
-const metaIconClass = "size-4 shrink-0 text-zinc-500 dark:text-zinc-500";
-const metaTextClass = "text-zinc-700 dark:text-zinc-300";
-const metaSepClass = "text-zinc-300 dark:text-zinc-600";
-
-function IconClock({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.65} strokeLinecap="round" className={className} aria-hidden>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 7v6l3.5 2" />
-    </svg>
-  );
-}
-
-function IconUser({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.65} strokeLinecap="round" className={className} aria-hidden>
-      <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
-      <circle cx="12" cy="7" r="4" />
-    </svg>
-  );
-}
-
-function IconBuilding({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.65} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
-      <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z" />
-      <path d="M6 12h12" />
-      <path d="M6 16h12" />
-      <path d="M10 6h4" />
-      <path d="M10 22v-4h4v4" />
-    </svg>
-  );
-}
+  panelErrorTextClass,
+  panelLinkClass,
+  panelMutedClass,
+  panelPrimaryBtnClass,
+  panelRowClass,
+  panelStrongClass,
+  panelThClass,
+} from "@/lib/panel-styles";
+import { storagePublicObjectUrl } from "@/lib/storage-public-url";
+import { supplierInvoiceUiStatus } from "@/lib/supplier-invoices";
 
 export type SupplierOrderLine = {
   id: string;
@@ -86,6 +52,17 @@ export type SupplierOrderAttachment = {
   storagePath: string;
 };
 
+const MAX_ATTACHMENTS = 5;
+const tdClass = "py-3.5 pr-5 align-top text-body";
+const numClass = "whitespace-nowrap text-right tabular-nums";
+
+function receivedLabel(line: SupplierOrderLine): string | null {
+  if (line.receivedQuantity <= 0) return null;
+  return line.receivedQuantity >= line.quantity
+    ? "Llegó completo"
+    : `Llegaron ${line.receivedQuantity} de ${line.quantity}`;
+}
+
 export function SupplierOrderInvoiceView({
   supplierId,
   supplierName,
@@ -112,13 +89,11 @@ export function SupplierOrderInvoiceView({
   supplierAddress: string | null;
   invoiceId: string;
   folio: string;
+  /** «3 de diciembre». */
   issueLabel: string;
   notes: string | null;
   cancelled: boolean;
   totalCents: number;
-  paidCents: number;
-  pendingCents: number;
-  status: SupplierInvoiceUiStatus;
   receiptStatus: string;
   lines: SupplierOrderLine[];
   payments: SupplierOrderPayment[];
@@ -127,340 +102,297 @@ export function SupplierOrderInvoiceView({
   /** Misma pantalla, sin guardar cambios. */
   preview?: boolean;
 }) {
-  const listHref = preview ? "/admin/modulos/proveedores" : "/admin/proveedores";
-  const receipt: SupplierReceiptStatus = isSupplierReceiptStatus(receiptStatus)
-    ? receiptStatus
-    : "sent";
-  const canEnterQty =
-    !cancelled && (receipt === "receiving" || receipt === "received");
-  const hasPendingQty = lines.some((line) => line.receivedQuantity < line.quantity);
-  const receiveFormId = `receive-${invoiceId}`;
+  const canEdit = !preview && !cancelled;
+  const paidCents = payments.reduce((sum, p) => (p.isCancelled ? sum : sum + p.amountCents), 0);
+  const pendingCents = cancelled ? 0 : Math.max(0, totalCents - paidCents);
+  const receivable = lines
+    .filter((line) => line.receivedQuantity < line.quantity)
+    .map((line) => ({
+      id: line.id,
+      name: line.name,
+      remaining: line.quantity - line.receivedQuantity,
+      isDefective: line.isDefective,
+    }));
+  const contact = [
+    supplierDocument ? `NIT ${supplierDocument}` : null,
+    supplierPhone,
+    supplierAddress,
+  ].filter(Boolean);
+
+  const lineExtras = (line: SupplierOrderLine) => (
+    <>
+      {[line.reference?.trim(), receivedLabel(line)].some(Boolean) ? (
+        <span className={`mt-0.5 block text-caption ${panelMutedClass}`}>
+          {[line.reference?.trim(), receivedLabel(line)].filter(Boolean).join(" · ")}
+        </span>
+      ) : null}
+      {canEdit ? (
+        <form action={toggleSupplierLineDefectAction} className="flex items-center gap-2.5">
+          <input type="hidden" name="invoice_id" value={invoiceId} />
+          <input type="hidden" name="supplier_id" value={supplierId} />
+          <input type="hidden" name="line_id" value={line.id} />
+          <input type="hidden" name="is_defective" value={line.isDefective ? "0" : "1"} />
+          {line.isDefective ? (
+            <span className={`text-caption ${panelErrorTextClass}`}>Llegó malo</span>
+          ) : null}
+          <button
+            type="submit"
+            aria-label={`${line.isDefective ? "Quitar marca de malo a" : "Marcar como malo"} ${line.name}`}
+            className={`min-h-9 text-caption underline-offset-2 hover:underline ${panelMutedClass}`}
+          >
+            {line.isDefective ? "Quitar marca" : "Marcar como malo"}
+          </button>
+        </form>
+      ) : line.isDefective ? (
+        <span className={`mt-0.5 block text-caption ${panelErrorTextClass}`}>Llegó malo</span>
+      ) : null}
+    </>
+  );
 
   return (
-    <div className="flex w-full min-w-0 max-w-none flex-col gap-4">
-      {errorMessage ? (
-        <p className="text-[15px] text-[#8a5a00] dark:text-amber-300">
-          {errorMessage}
+    <div className="w-full min-w-0">
+      <AdminBackLink
+        href={preview ? "/admin/modulos/proveedores" : `/admin/proveedores/${supplierId}`}
+      >
+        {preview ? "Proveedores" : supplierName}
+      </AdminBackLink>
+      <header className="mb-5">
+        <h1 className={`text-title font-medium ${panelStrongClass}`}>
+          Orden del {issueLabel}
+        </h1>
+        <p className={`mt-1 break-words text-body ${panelMutedClass}`}>
+          {[folio, preview ? supplierName : null, ...contact].filter(Boolean).join(" · ")}
         </p>
-      ) : null}
-
-      <header className="flex flex-wrap items-center justify-between gap-2 gap-y-2">
-        <div className="min-w-0">
-          <p className="text-sm text-zinc-500">
-            <Link href={listHref} className="hover:text-zinc-800 dark:hover:text-zinc-200">
-              Proveedores
-            </Link>
-            <span className="mx-1.5 text-zinc-500">/</span>
-            Orden de compra #{folio}
+        {notes ? (
+          <p className={`mt-1 max-w-2xl break-words text-body ${panelMutedClass}`}>{notes}</p>
+        ) : null}
+        {errorMessage ? (
+          <p role="alert" className={`mt-3 text-body ${panelErrorTextClass}`}>
+            {errorMessage}
           </p>
-          <AdminBackLink href={listHref}>Proveedores</AdminBackLink>
-          <h1 className="mt-0.5 font-medium text-zinc-900 dark:text-zinc-100 text-[22px] leading-tight tracking-[-0.01em] sm:text-[28px]">
-            Orden de compra #{folio}
-          </h1>
-          <p className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-sm text-zinc-500">
-            <span className="inline-flex items-center gap-1.5">
-              <IconClock className={metaIconClass} />
-              <span className={`tabular-nums ${metaTextClass}`}>{issueLabel}</span>
-            </span>
-            <span className={metaSepClass} aria-hidden>
-              ·
-            </span>
-            <span className="inline-flex min-w-0 items-center gap-1.5">
-              <IconUser className={metaIconClass} />
-              {preview ? (
-                <span className="min-w-0 truncate font-medium text-zinc-800 dark:text-zinc-200">
-                  {supplierName}
-                </span>
-              ) : (
-                <Link
-                  href={`/admin/proveedores/${supplierId}`}
-                  className="min-w-0 truncate font-medium text-zinc-800 underline-offset-2 transition hover:text-zinc-950 hover:underline dark:text-zinc-200 dark:hover:text-white"
-                >
-                  {supplierName}
-                </Link>
-              )}
-            </span>
-            {supplierAddress ? (
-              <>
-                <span className={metaSepClass} aria-hidden>
-                  ·
-                </span>
-                <span className="inline-flex min-w-0 items-center gap-1.5">
-                  <IconBuilding className={metaIconClass} />
-                  <span className={`min-w-0 truncate ${metaTextClass}`}>{supplierAddress}</span>
-                </span>
-              </>
-            ) : null}
-            {supplierDocument ? (
-              <>
-                <span className={metaSepClass} aria-hidden>
-                  ·
-                </span>
-                <span>
-                  NIT{" "}
-                  <span className="font-medium tabular-nums text-zinc-800 dark:text-zinc-200">
-                    {supplierDocument}
-                  </span>
-                </span>
-              </>
-            ) : null}
-            {supplierPhone ? (
-              <>
-                <span className={metaSepClass} aria-hidden>
-                  ·
-                </span>
-                <span>
-                  Tel.{" "}
-                  <span className="font-medium tabular-nums text-zinc-800 dark:text-zinc-200">
-                    {supplierPhone}
-                  </span>
-                </span>
-              </>
-            ) : null}
-          </p>
-          {notes ? <p className="mt-1.5 text-sm text-zinc-600 dark:text-zinc-300">{notes}</p> : null}
-        </div>
+        ) : null}
       </header>
 
-      <div className="flex flex-col gap-6 border-t border-zinc-200/70 pt-4 dark:border-zinc-800 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(18rem,20rem)] lg:items-start lg:gap-10 xl:gap-12">
-        <section className="reports-chart-reveal min-w-0">
-          {!preview && canEnterQty && hasPendingQty ? (
-            <form id={receiveFormId} action={receiveSupplierOrderStockAction} className="hidden">
-              <input type="hidden" name="invoice_id" value={invoiceId} />
-              <input type="hidden" name="supplier_id" value={supplierId} />
-            </form>
-          ) : null}
+      <div
+        className={`grid pt-6 lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-start lg:gap-10 xl:grid-cols-[minmax(0,1fr)_20rem] xl:gap-14 ${panelRowClass}`}
+      >
+        <section className="min-w-0 pb-8" aria-label="Productos">
           {lines.length === 0 ? (
-            <p className="text-sm text-zinc-500 dark:text-zinc-400">Esta orden todavía no tiene productos.</p>
+            <p className={`py-10 text-center text-body ${panelMutedClass}`}>
+              Esta orden todavía no tiene productos.
+            </p>
           ) : (
             <>
-              <div className="max-h-[min(56dvh,32rem)] overflow-x-auto overflow-y-auto lg:max-h-[calc(100dvh-13rem)]">
-                <table className="w-full min-w-[40rem] table-fixed text-left text-sm leading-relaxed sm:text-[15px]">
-                  <colgroup>
-                    <col className="w-auto" />
-                    <col className="w-14" />
-                    {canEnterQty && hasPendingQty ? <col className="w-[6.5rem]" /> : null}
-                    <col className="w-[7.5rem]" />
-                    <col className="w-[9.5rem]" />
-                  </colgroup>
-                  <thead className="sticky top-0 z-[1] bg-white dark:bg-zinc-950">
-                    <tr className="border-b border-zinc-200/70 dark:border-zinc-800">
-                      <th className={th}>Producto</th>
-                      <th className={`${th} text-right`}>Ud</th>
-                      {canEnterQty && hasPendingQty ? (
-                        <th className={`${th} text-right`}>A ingresar</th>
-                      ) : null}
-                      <th className={`${th} text-right`}>P. unit.</th>
-                      <th className={`${th} !pr-6 text-right sm:!pr-8`}>Subtotal</th>
+              <ul role="list" className="sm:hidden">
+                {lines.map((line) => (
+                  <li key={line.id} className={`py-3.5 first:border-t-0 first:pt-0 ${panelRowClass}`}>
+                    <div className="flex items-start justify-between gap-3">
+                      <span className={`min-w-0 break-words text-body font-medium ${panelStrongClass}`}>
+                        {line.name}
+                      </span>
+                      <span className={`shrink-0 text-body font-medium tabular-nums ${panelStrongClass}`}>
+                        {formatCop(line.grossCents)}
+                      </span>
+                    </div>
+                    <span className={`mt-0.5 block text-caption tabular-nums ${panelMutedClass}`}>
+                      {line.quantity} × {formatCop(line.unitPriceCents)} sin IVA
+                    </span>
+                    {lineExtras(line)}
+                  </li>
+                ))}
+              </ul>
+              <table className="hidden w-full text-left sm:table">
+                <thead>
+                  <tr>
+                    <th scope="col" className={`${panelThClass} w-[48%]`}>
+                      Producto
+                    </th>
+                    <th scope="col" className={`${panelThClass} text-right`}>
+                      Unidades
+                    </th>
+                    <th scope="col" className={`${panelThClass} text-right`}>
+                      Costo sin IVA
+                    </th>
+                    <th scope="col" className={`${panelThClass} !pr-0 text-right`}>
+                      Total con IVA
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {lines.map((line) => (
+                    <tr key={line.id} className={panelRowClass}>
+                      <td className={tdClass}>
+                        <span className={`block break-words font-medium ${panelStrongClass}`}>
+                          {line.name}
+                        </span>
+                        {lineExtras(line)}
+                      </td>
+                      <td className={`${tdClass} ${numClass} ${panelStrongClass}`}>
+                        {line.quantity}
+                      </td>
+                      <td className={`${tdClass} ${numClass} ${panelMutedClass}`}>
+                        {formatCop(line.unitPriceCents)}
+                      </td>
+                      <td
+                        className={`${tdClass} !pr-0 font-medium ${numClass} ${panelStrongClass}`}
+                      >
+                        {formatCop(line.grossCents)}
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {lines.map((line) => {
-                      const ref = line.reference?.trim();
-                      const remaining = Math.max(0, line.quantity - line.receivedQuantity);
-                      const suggested =
-                        line.isDefective && line.receivedQuantity === 0 ? 0 : remaining;
-                      return (
-                        <tr
-                          key={line.id}
-                          className="border-b border-zinc-100/80 last:border-0 dark:border-zinc-800/80"
-                        >
-                          <td className="py-3 pr-5 align-middle text-zinc-800 dark:text-zinc-200">
-                            <span className="block font-medium leading-snug">{line.name}</span>
-                            {ref ? (
-                              <span className="mt-1 block text-sm text-zinc-500">Ref. {ref}</span>
-                            ) : null}
-                            {line.isDefective ? (
-                              <span className="mt-1 inline-flex text-xs font-medium text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">
-                                Malo
-                              </span>
-                            ) : null}
-                            {!preview && !cancelled ? (
-                              <form action={toggleSupplierLineDefectAction} className="mt-1">
-                                <input type="hidden" name="invoice_id" value={invoiceId} />
-                                <input type="hidden" name="supplier_id" value={supplierId} />
-                                <input type="hidden" name="line_id" value={line.id} />
-                                <input type="hidden" name="is_defective" value={line.isDefective ? "0" : "1"} />
-                                <button
-                                  type="submit"
-                                  className="text-sm font-medium text-zinc-500 underline-offset-2 hover:underline dark:text-zinc-400"
-                                >
-                                  {line.isDefective ? "Quitar marca" : "Marcar como malo"}
-                                </button>
-                              </form>
-                            ) : null}
-                          </td>
-                          <td className="py-3 pr-4 text-right align-middle tabular-nums text-zinc-700 dark:text-zinc-300">
-                            {line.quantity}
-                            {line.receivedQuantity > 0 ? (
-                              <span className="mt-1 block text-sm font-medium text-[var(--admin-profit)] dark:text-[var(--admin-profit-dark)]">
-                                {line.receivedQuantity} ingresadas
-                              </span>
-                            ) : null}
-                          </td>
-                          {canEnterQty && hasPendingQty ? (
-                            <td className="py-3 pr-4 text-right align-middle">
-                              {remaining > 0 ? (
-                                <input
-                                  form={preview ? undefined : receiveFormId}
-                                  name={`receive_${line.id}`}
-                                  type="number"
-                                  min={0}
-                                  max={remaining}
-                                  defaultValue={suggested}
-                                  readOnly={preview}
-                                  disabled={preview}
-                                  aria-label={`Cantidad a ingresar de ${line.name}`}
-                                  className="ml-auto block w-16 rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-right text-sm font-medium tabular-nums text-zinc-800 outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 dark:border-zinc-600 dark:bg-zinc-950 dark:text-zinc-100"
-                                />
-                              ) : (
-                                <span className="text-sm text-zinc-500">—</span>
-                              )}
-                            </td>
-                          ) : null}
-                          <td className="whitespace-nowrap py-3 pr-4 text-right tabular-nums text-zinc-700 dark:text-zinc-300">
-                            {formatCop(line.unitPriceCents)}
-                          </td>
-                          <td className="whitespace-nowrap py-3 pl-3 pr-6 text-right tabular-nums text-base font-medium text-zinc-900 dark:text-zinc-100 sm:pr-8">
-                            {formatCop(line.grossCents)}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+                  ))}
+                </tbody>
+              </table>
             </>
           )}
-          {!preview && !cancelled ? <SupplierOrderAddProducts invoiceId={invoiceId} supplierId={supplierId} /> : null}
+          {canEdit ? (
+            <SupplierOrderAddProducts
+              key={lines.length}
+              invoiceId={invoiceId}
+              supplierId={supplierId}
+            />
+          ) : null}
         </section>
 
-        <aside className="reports-chart-reveal shrink-0 space-y-5 border-t border-zinc-200/70 pt-4 dark:border-zinc-800 lg:sticky lg:top-3 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0 xl:pl-10 dark:lg:border-zinc-800">
-          <div>
-            <p className={labelClass}>Total</p>
-            <p className="mt-2 text-3xl font-medium tabular-nums tracking-tight text-zinc-900 dark:text-zinc-50">
-              <StaticCopCents cents={totalCents} />
-            </p>
+        <aside
+          className={`min-w-0 pb-8 pt-6 lg:sticky lg:top-24 lg:border-t-0 lg:pt-0 ${panelRowClass}`}
+        >
+          <p className={`text-body ${panelMutedClass}`}>Total de la orden</p>
+          <p
+            className={`mt-1 text-title font-medium tabular-nums ${
+              cancelled ? `line-through ${panelMutedClass}` : panelStrongClass
+            }`}
+          >
+            {formatCop(totalCents)}
+          </p>
+          <div className="mt-4 flex items-baseline justify-between gap-3 text-body">
+            <span className={panelMutedClass}>Mercancía</span>
+            <span className={panelStrongClass}>
+              <SupplierReceiptStatus status={receiptStatus} cancelled={cancelled} />
+            </span>
           </div>
-
-          <div>
-            <p className={labelClass}>Método de pago</p>
-            <p className={`mt-1.5 text-sm ${ventaCreditoToneClass}`}>Crédito</p>
-          </div>
-
-          <div>
-            <p className={labelClass}>Estado de recepción</p>
-            <div className="mt-1.5">
-              <SupplierOrderReceiptSelect
+          {preview ? (
+            <span
+              className={`${panelPrimaryBtnClass} mt-4 h-11 w-full cursor-default opacity-80 hover:bg-[var(--admin-coral)]`}
+            >
+              Recibir productos
+            </span>
+          ) : canEdit && receivable.length > 0 ? (
+            <div className="mt-4">
+              <SupplierReceiveButton
                 invoiceId={invoiceId}
                 supplierId={supplierId}
-                currentStatus={receipt}
-                disabled={cancelled || preview}
+                lines={receivable}
+                received={receiptStatus === "received"}
               />
             </div>
-            {canEnterQty && hasPendingQty ? (
-              <div className="mt-3 space-y-2">
-                <p className="text-sm leading-relaxed text-zinc-500">
-                  Ajusta la columna A ingresar y súmalas al inventario de esta sucursal.
-                </p>
-                <button
-                  type={preview ? "button" : "submit"}
-                  form={preview ? undefined : receiveFormId}
-                  disabled={preview}
-                  className="inline-flex w-full items-center justify-center rounded-lg border border-[var(--admin-coral)] bg-[var(--admin-coral)] px-4 text-[15px] font-medium text-white transition hover:border-[var(--admin-coral-hover)] hover:bg-[var(--admin-coral-hover)] disabled:cursor-default disabled:opacity-80 h-11"
-                >
-                  Ingresar al inventario
-                </button>
-              </div>
-            ) : null}
-          </div>
-
-          {!preview && !cancelled ? (
-            <SupplierCancelInvoiceButton supplierId={supplierId} invoiceId={invoiceId} />
           ) : null}
 
-          <div>
-            <p className={labelClass}>Comprobantes</p>
+          <div className={`mt-6 pt-5 ${panelRowClass}`}>
+            <h2 className={`text-body font-medium ${panelStrongClass}`}>Comprobantes</h2>
             {attachments.length === 0 ? (
-              <p className="mt-1.5 text-sm text-zinc-500">Sin comprobantes.</p>
+              <p className={`mt-1 text-body ${panelMutedClass}`}>
+                {canEdit ? "La factura o el recibo del proveedor." : "No hay comprobantes."}
+              </p>
             ) : (
-              <ul className="mt-1.5 space-y-1">
-                {attachments.map((file, idx) => {
+              <ul className="mt-1">
+                {attachments.map((file, index) => {
                   const url = storagePublicObjectUrl(file.storagePath);
-                  const label = file.fileName.trim() || `Archivo ${idx + 1}`;
-                  const isPdf =
-                    file.fileName.toLowerCase().endsWith(".pdf") ||
-                    file.storagePath.toLowerCase().endsWith(".pdf");
+                  const label = file.fileName.trim() || `Archivo ${index + 1}`;
                   return (
-                    <li key={file.id} className="flex items-center gap-2">
-                      {url && !isPdf ? (
-                        <span className="relative size-8 shrink-0 overflow-hidden rounded bg-zinc-100 dark:bg-zinc-900">
-                          <Image
-                            src={url}
-                            alt=""
-                            fill
-                            className="object-cover"
-                            sizes="32px"
-                            unoptimized={shouldUnoptimizeStorageImageUrl(url)}
-                          />
-                        </span>
-                      ) : null}
+                    <li key={file.id} className="flex min-h-11 items-center justify-between gap-3">
                       {url ? (
                         <a
                           href={url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="min-w-0 flex-1 truncate text-xs font-medium text-[var(--admin-coral-hover)] dark:text-[#b79cf6] underline-offset-2 hover:underline"
+                          className={`min-w-0 truncate text-body ${panelLinkClass}`}
                         >
                           {label}
                         </a>
                       ) : (
-                        <span className="min-w-0 flex-1 truncate text-xs text-zinc-600">{label}</span>
+                        <span className={`min-w-0 truncate text-body ${panelMutedClass}`}>
+                          {label}
+                        </span>
                       )}
-                      {!preview ? (
-                      <form action={deleteSupplierInvoiceAttachmentAction}>
-                        <input type="hidden" name="attachment_id" value={file.id} />
-                        <input type="hidden" name="invoice_id" value={invoiceId} />
-                        <input type="hidden" name="supplier_id" value={supplierId} />
-                        <input type="hidden" name="storage_path" value={file.storagePath} />
-                        <button type="submit" className="text-sm text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)] hover:underline">
-                          Quitar
-                        </button>
-                      </form>
+                      {canEdit ? (
+                        <form action={deleteSupplierInvoiceAttachmentAction} className="shrink-0">
+                          <input type="hidden" name="attachment_id" value={file.id} />
+                          <input type="hidden" name="invoice_id" value={invoiceId} />
+                          <input type="hidden" name="supplier_id" value={supplierId} />
+                          <input type="hidden" name="storage_path" value={file.storagePath} />
+                          <button
+                            type="submit"
+                            aria-label={`Quitar ${label}`}
+                            className={`min-h-11 text-body transition-colors hover:text-[var(--admin-loss)] dark:hover:text-[var(--admin-loss-dark)] ${panelMutedClass}`}
+                          >
+                            Quitar
+                          </button>
+                        </form>
                       ) : null}
                     </li>
                   );
                 })}
               </ul>
             )}
-            {!preview && !cancelled && attachments.length < 5 ? (
-              <form action={uploadSupplierInvoiceAttachmentAction} className="mt-2 space-y-2">
-                <input type="hidden" name="invoice_id" value={invoiceId} />
-                <input type="hidden" name="supplier_id" value={supplierId} />
-                <input
-                  name="file"
-                  type="file"
-                  accept="image/*,.pdf,application/pdf"
-                  required
-                  className="block w-full text-xs text-zinc-600 file:mr-2 file:rounded-md file:border-0 file:bg-zinc-100 file:px-2 file:py-1.5 file:text-xs file:font-medium dark:text-zinc-300 dark:file:bg-zinc-800"
-                />
-                <button type="submit" className="text-xs font-medium text-[var(--admin-coral-hover)] dark:text-[#b79cf6] underline-offset-2 hover:underline">
-                  Subir archivo
-                </button>
-              </form>
+            {canEdit && attachments.length < MAX_ATTACHMENTS ? (
+              <SupplierAttachmentUpload
+                key={attachments.length}
+                invoiceId={invoiceId}
+                supplierId={supplierId}
+              />
             ) : null}
           </div>
+
+          {canEdit ? (
+            <div className="mt-3">
+              <SupplierCancelOrderButton
+                invoiceId={invoiceId}
+                supplierId={supplierId}
+                hasReceived={lines.some((line) => line.receivedQuantity > 0)}
+              />
+            </div>
+          ) : null}
         </aside>
       </div>
 
-      <SupplierOrderAbonosPanel
-        invoiceId={invoiceId}
-        supplierId={supplierId}
+      <DebtPanel
+        owesLabel="Le debes"
+        settledLabel="Orden a crédito"
+        paidVerb="Abonaste"
+        status={supplierInvoiceUiStatus(totalCents, paidCents, cancelled)}
         totalCents={totalCents}
-          cancelled={cancelled}
-          payments={payments}
-          readOnly={preview}
-        />
+        paidCents={paidCents}
+        pendingCents={pendingCents}
+        payments={payments}
+        action={
+          preview ? (
+            <span
+              className={`${panelPrimaryBtnClass} h-11 cursor-default opacity-80 hover:bg-[var(--admin-coral)]`}
+            >
+              Registrar abono
+            </span>
+          ) : canEdit ? (
+            <SupplierAbonoForm
+              invoiceId={invoiceId}
+              supplierId={supplierId}
+              supplierName={supplierName}
+              pendingCents={pendingCents}
+            />
+          ) : null
+        }
+        paymentAction={
+          canEdit
+            ? (payment) => (
+                <SupplierAbonoCancelButton
+                  paymentId={payment.id}
+                  invoiceId={invoiceId}
+                  supplierId={supplierId}
+                  amountCents={payment.amountCents}
+                />
+              )
+            : undefined
+        }
+      />
     </div>
   );
 }

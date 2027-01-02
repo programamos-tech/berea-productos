@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { BereaLogo } from "@/components/brand/BereaLogo";
 
 export type AccountBrand = {
   name: string;
@@ -20,6 +21,18 @@ export function AccountMark({
   account: AccountBrand;
   className?: string;
 }) {
+  // Las cuentas de Berea llevan el logo actual, que además se anima.
+  if (account.logoSrc.endsWith("/logo-berea.png")) {
+    return (
+      <span className={`flex shrink-0 items-center justify-center ${className}`}>
+        <BereaLogo
+          accent
+          animated
+          className="w-[88%] text-zinc-900 dark:text-white [&]:h-auto"
+        />
+      </span>
+    );
+  }
   const bare = Boolean(account.logoOnWhite);
   return (
     <span

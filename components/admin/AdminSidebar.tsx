@@ -95,7 +95,7 @@ function SidebarFooter() {
       >
         <span className="flex items-baseline gap-1.5">
           Powered by
-          <BereaLogo className="relative top-[0.5px] h-[11.5px]" />
+          <BereaLogo accent animated className="relative top-[0.5px] h-[11.5px]" />
         </span>
       </a>
       <a

@@ -1,5 +1,6 @@
 "use server";
 
+import type { AbonoFormState } from "@/components/admin/AbonoButton";
 import { logAdminActivity } from "@/lib/admin-activity-log";
 import { insertOrderCreditPayments } from "@/lib/insert-order-credit-payments";
 import { formatCop, parseCopInputDigitsToInt } from "@/lib/money";
@@ -21,16 +22,10 @@ import { ventaNumeroReferencia } from "@/lib/ventas-sales";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-export type CreditPaymentFormState = {
-  error: string | null;
-  /** Cuántos abonos se han guardado: la ventana se cierra cuando sube. */
-  saved: number;
-};
-
 export async function registerOrderCreditPaymentAction(
-  prev: CreditPaymentFormState,
+  prev: AbonoFormState,
   formData: FormData,
-): Promise<CreditPaymentFormState> {
+): Promise<AbonoFormState> {
   const fail = (error: string) => ({ error, saved: prev.saved });
   const { userId } = await requireAdminPermission("creditos_abonar");
   const supabase = await createSupabaseServerClient();

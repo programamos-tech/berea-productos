@@ -1,39 +1,63 @@
 "use client";
 
+import { useId } from "react";
 import { createPortal } from "react-dom";
-import { useAdminTheme } from "@/components/admin/AdminThemeProvider";
+import { BRACKET_LEFT, BRACKET_RIGHT, WORD } from "@/components/brand/BereaLogo";
 
-/** Pantalla de carga: los corchetes de Berea que respiran y, debajo, a dónde se va. */
-export function BereaLoading({ label }: { label: string }) {
-  const theme = useAdminTheme()?.resolved ?? "light";
-  if (typeof document === "undefined") return null;
+/** Grosor de la sombra sólida del logo, hacia abajo a la derecha. */
+const DEPTH = Array.from({ length: 15 }, (_, i) => i * 3);
 
-  return createPortal(
+/** Logo en negativo con contorno y sombra sólida, en tres piezas que se animan. */
+function BereaNegativeLogo({ className = "" }: { className?: string }) {
+  const id = useId();
+  const pieces = [
+    { key: "left", fill: "#cfc2f8", shape: <polygon id={`${id}left`} points={BRACKET_LEFT} /> },
+    { key: "right", fill: "#cfc2f8", shape: <polygon id={`${id}right`} points={BRACKET_RIGHT} /> },
+    { key: "word", fill: "#fff", shape: <path id={`${id}word`} fillRule="evenodd" d={WORD} /> },
+  ];
+  return (
+    <svg viewBox="405 826 1220 338" className={`overflow-visible ${className}`} aria-hidden>
+      <defs>{pieces.map((piece) => <g key={piece.key}>{piece.shape}</g>)}</defs>
+      {pieces.map(({ key }) => (
+        <g key={key} className={`berea-loading-${key}`} fill="#171719" stroke="#171719" strokeWidth="36" strokeLinejoin="round">
+          {DEPTH.map((d) => (
+            <use key={d} href={`#${id}${key}`} x={d} y={d} />
+          ))}
+        </g>
+      ))}
+      {pieces.map(({ key, fill }) => (
+        <use key={key} href={`#${id}${key}`} fill={fill} className={`berea-loading-${key}`} />
+      ))}
+    </svg>
+  );
+}
+
+/** Pantalla de carga a todo color. Sirve también antes de que cargue el panel. */
+export function BereaLoadingScreen({ label }: { label?: string }) {
+  return (
     <div
-      data-admin-theme={theme}
-      className="berea-loading fixed inset-0 z-[300] flex flex-col items-center justify-center gap-5 bg-white px-6 dark:bg-zinc-950"
+      className="berea-loading fixed inset-0 z-[300] flex flex-col items-center justify-center gap-9 overflow-hidden bg-[#7a4fe0] px-8"
       role="status"
       aria-live="assertive"
       aria-busy="true"
-      aria-label={`Cargando ${label}`}
+      aria-label={label ? `Cargando ${label}` : "Cargando Berea"}
     >
-      <svg
-        viewBox="0 0 64 32"
-        className="h-8 w-16 overflow-visible text-[var(--admin-coral)] dark:text-[#b79cf6]"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={2.25}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden
-      >
-        <path className="berea-loading-left" d="M23 7 12 16l11 9" />
-        <path className="berea-loading-right" d="m41 7 11 9-11 9" />
-      </svg>
-      <p className="max-w-full truncate text-body text-zinc-500 dark:text-zinc-400" aria-hidden>
-        {label}
-      </p>
-    </div>,
-    document.body,
+      <span className="berea-loading-stripes" aria-hidden />
+      <span className="berea-loading-dots left-0 top-0" aria-hidden />
+      <span className="berea-loading-dots bottom-0 right-0 rotate-180" aria-hidden />
+      <BereaNegativeLogo className="relative w-full max-w-[19rem] sm:max-w-[24rem]" />
+      <div className="relative flex max-w-full flex-col items-center gap-4" aria-hidden>
+        <span className="berea-loading-bar" />
+        {label ? (
+          <p className="max-w-full truncate text-heading font-medium text-white">{label}</p>
+        ) : null}
+      </div>
+    </div>
   );
+}
+
+/** La misma pantalla encima del panel, al cambiar de sucursal o de cuenta. */
+export function BereaLoading({ label }: { label: string }) {
+  if (typeof document === "undefined") return null;
+  return createPortal(<BereaLoadingScreen label={label} />, document.body);
 }

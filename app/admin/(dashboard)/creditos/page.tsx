@@ -1,9 +1,6 @@
 import Link from "next/link";
 import { AdminModuleHeader } from "@/components/admin/AdminModuleHeader";
-import {
-  CreditosFiltersBar,
-  CreditosRefreshButton,
-} from "@/components/admin/CreditosFiltersBar";
+import { ListFiltersBar, ListRefreshButton } from "@/components/admin/ListFiltersBar";
 import { CreditosTable } from "@/components/admin/CreditosTable";
 import {
   fetchAdminCreditsList,
@@ -64,10 +61,20 @@ export default async function AdminCreditosPage({ searchParams }: Props) {
         title="Créditos"
         branchName={perm?.branchContext?.active.name}
         subtitle="Lo que te deben y cada abono"
-        actions={<CreditosRefreshButton />}
+        actions={<ListRefreshButton />}
       />
 
-      <CreditosFiltersBar initialQ={qRaw} estado={filter} />
+      <ListFiltersBar
+        initialQ={qRaw}
+        estado={filter}
+        placeholder="Cliente o factura"
+        options={[
+          { value: "pending", label: "Pendientes" },
+          { value: "paid", label: "Pagadas" },
+          { value: "cancelled", label: "Anuladas" },
+          { value: "all", label: "Todas" },
+        ]}
+      />
 
       {customerId ? (
         <p className={`text-body ${panelMutedClass}`}>

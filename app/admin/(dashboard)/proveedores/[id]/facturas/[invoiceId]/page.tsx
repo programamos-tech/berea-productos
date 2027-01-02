@@ -5,13 +5,20 @@ import {
   type SupplierOrderPayment,
 } from "@/components/admin/SupplierOrderInvoiceView";
 import {
-  supplierInvoiceUiStatus,
   supplierLineGrossCents,
   supplierLineNetCents,
+  supplierOrderDayLabel,
 } from "@/lib/supplier-invoices";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
+
+const ERRORS: Record<string, string> = {
+  db: "No se pudo guardar. Inténtalo otra vez.",
+  limite: "Caben máximo 5 comprobantes.",
+  subida: "No se pudo subir el archivo. Inténtalo otra vez.",
+  archivo: "No se pudo subir el archivo. Inténtalo otra vez.",
+};
 
 type Props = {
   params: Promise<{ id: string; invoiceId: string }>;
@@ -102,33 +109,7 @@ export default async function AdminProveedorFacturaDetailPage({ params, searchPa
     };
   });
 
-  const total = Number(inv.total_cents ?? 0);
-  const paid = payments.reduce((sum, pay) => (pay.isCancelled ? sum : sum + pay.amountCents), 0);
-  const cancelled = Boolean(inv.is_cancelled);
-  const pending = cancelled ? 0 : Math.max(0, total - paid);
-  const issueDate = typeof inv.issue_date === "string" ? inv.issue_date.slice(0, 10) : "";
-  const issueLabel = /^\d{4}-\d{2}-\d{2}$/.test(issueDate)
-    ? `${issueDate.slice(8, 10)}/${issueDate.slice(5, 7)}/${issueDate.slice(0, 4)}`
-    : "—";
-  const err = sp.error;
-  const errorMessage =
-    err === "monto"
-      ? "El abono supera el saldo pendiente."
-      : err === "abono"
-        ? "No se pudo registrar el abono."
-        : err === "egreso"
-          ? "No se pudo crear el egreso de caja. Reintenta el abono."
-          : err === "validation"
-            ? "Revisa el producto, la cantidad y el precio."
-            : err === "db"
-              ? "No se pudo guardar."
-              : err === "limite"
-                ? "Máximo 5 archivos adjuntos."
-                : err === "subida" || err === "archivo"
-                  ? "No se pudo subir el archivo."
-                  : err === "stock"
-                    ? "No se pudieron ingresar las cantidades al inventario de esta sucursal."
-                    : null;
+  const errorMessage = sp.error ? (ERRORS[sp.error] ?? ERRORS.db) : null;
 
   return (
     <SupplierOrderInvoiceView
@@ -139,13 +120,10 @@ export default async function AdminProveedorFacturaDetailPage({ params, searchPa
       supplierAddress={supplier.address ? String(supplier.address) : null}
       invoiceId={invoiceId}
       folio={String(inv.folio ?? invoiceId.slice(0, 8))}
-      issueLabel={issueLabel}
+      issueLabel={supplierOrderDayLabel(inv.issue_date)}
       notes={inv.notes ? String(inv.notes) : null}
-      cancelled={cancelled}
-      totalCents={total}
-      paidCents={paid}
-      pendingCents={pending}
-      status={supplierInvoiceUiStatus(total, paid, cancelled)}
+      cancelled={Boolean(inv.is_cancelled)}
+      totalCents={Number(inv.total_cents ?? 0)}
       receiptStatus={typeof inv.receipt_status === "string" ? inv.receipt_status : "sent"}
       lines={lines}
       payments={payments}

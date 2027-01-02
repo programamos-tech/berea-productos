@@ -9,22 +9,6 @@ import { loadAdminPermissions } from "@/lib/load-admin-permissions";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { cache, Suspense } from "react";
 
-export function ReportMonthlyChartsSkeleton() {
-  return (
-    <div className="flex min-h-0 flex-1 flex-col gap-10" role="status">
-      <div
-        className="w-full animate-pulse rounded-xl bg-zinc-100/40 dark:bg-zinc-900/40"
-        style={{ aspectRatio: "1000 / 260" }}
-      />
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-4">
-        <div className="h-40 animate-pulse rounded-xl bg-zinc-100/40 dark:bg-zinc-900/40" />
-        <div className="h-40 animate-pulse rounded-xl bg-zinc-100/40 dark:bg-zinc-900/40" />
-      </div>
-      <span className="sr-only">Cargando gráficas…</span>
-    </div>
-  );
-}
-
 function ReportPulseChartSkeleton() {
   return (
     <div
@@ -117,42 +101,31 @@ async function ReportTopsSection({
   }
 }
 
-/**
- * Gráfica mensual (RPC rápido) + tops en Suspense aparte.
- * No await aquí: el chart y los tops streamean por separado.
- */
-export function ReportMonthlyChartsSection({
-  todayKey,
-  rangeFrom,
-  rangeTo,
-  periodLabel,
-}: {
+/** Ingresos y gastos por mes. */
+export function ReportMonthlyChartSection(props: {
   todayKey: string;
+  rangeFrom: string;
+  rangeTo: string;
+}) {
+  return (
+    <Suspense fallback={<ReportPulseChartSkeleton />}>
+      <ReportPulseChart {...props} />
+    </Suspense>
+  );
+}
+
+/** Mejores clientes y productos más vendidos del mes o periodo elegido. */
+export function ReportTopsBlock(props: {
   rangeFrom: string;
   rangeTo: string;
   periodLabel: string;
 }) {
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-10">
-      <Suspense fallback={<ReportPulseChartSkeleton />}>
-        <ReportPulseChart
-          todayKey={todayKey}
-          rangeFrom={rangeFrom}
-          rangeTo={rangeTo}
-        />
-      </Suspense>
-      <div className="w-full min-w-0 shrink-0">
-        <Suspense
-          key={`tops-${rangeFrom}-${rangeTo}`}
-          fallback={<ReportTopsSkeleton />}
-        >
-          <ReportTopsSection
-            rangeFrom={rangeFrom}
-            rangeTo={rangeTo}
-            periodLabel={periodLabel}
-          />
-        </Suspense>
-      </div>
-    </div>
+    <Suspense
+      key={`tops-${props.rangeFrom}-${props.rangeTo}`}
+      fallback={<ReportTopsSkeleton />}
+    >
+      <ReportTopsSection {...props} />
+    </Suspense>
   );
 }

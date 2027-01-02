@@ -18,7 +18,7 @@ import { isDocumentVisible, trimSet } from "@/lib/document-visibility";
 const POLL_MS = 15_000;
 const MAX_ITEMS = 18;
 /** En Reportes se ven las más nuevas; el resto está en Registros. */
-const VISIBLE_ITEMS = 9;
+const VISIBLE_ITEMS = 5;
 const KNOWN_IDS_CAP = 200;
 
 function formatRelativeWhen(iso: string, nowMs: number): string {
@@ -183,19 +183,19 @@ export function ReportActivityFeedLive({
             const body = (
               <>
                 <span
-                  className={`mt-2 size-[7px] shrink-0 rounded-full ${STATUS_DOT_CLASS[activityTone(row.action_type)]}`}
+                  className={`size-[7px] shrink-0 rounded-full max-sm:mt-2 ${STATUS_DOT_CLASS[activityTone(row.action_type)]}`}
                   aria-hidden
                 />
-                <span className="min-w-0 flex-1">
-                  <span className={`block text-[15px] ${panelStrongClass}`}>
+                <span className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
+                  <span className={`truncate text-body ${panelStrongClass}`}>
+                    <span className="sr-only">{actionTypeLabel(row.action_type)}: </span>
                     {row.summary}
                   </span>
-                  <span className={`mt-0.5 block text-sm ${panelMutedClass}`}>
-                    {actionTypeLabel(row.action_type)} ·{" "}
+                  <span className={`truncate text-caption sm:shrink-0 ${panelMutedClass}`}>
+                    {row.actor ? `${row.actor} · ` : ""}
                     <time dateTime={row.created_at}>
                       {formatRelativeWhen(row.created_at, nowMs)}
                     </time>
-                    {row.actor ? ` · ${row.actor}` : ""}
                   </span>
                 </span>
               </>
@@ -208,12 +208,12 @@ export function ReportActivityFeedLive({
                 {row.href ? (
                   <Link
                     href={row.href}
-                    className="flex gap-3 py-3 transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-900/60"
+                    className="flex gap-3 py-2.5 sm:items-center transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-900/60"
                   >
                     {body}
                   </Link>
                 ) : (
-                  <div className="flex gap-3 py-3">{body}</div>
+                  <div className="flex gap-3 py-2.5 sm:items-center">{body}</div>
                 )}
               </li>
             );

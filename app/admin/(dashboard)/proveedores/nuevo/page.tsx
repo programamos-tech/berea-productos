@@ -1,30 +1,22 @@
-import { NewSupplierForm, NewSupplierHeader } from "@/components/admin/NewSupplierForm";
+import { AdminBackLink } from "@/components/admin/AdminBackLink";
 import { AdminNewPageShell } from "@/components/admin/AdminNewPageShell";
-import { adminCreateFailedMessage } from "@/lib/admin-create-failed-messages";
+import { SupplierForm } from "@/components/admin/SupplierForm";
+import { panelStrongClass } from "@/lib/panel-styles";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminNuevoProveedorPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ para?: string }>;
 }) {
-  const sp = await searchParams;
-  const error = typeof sp.error === "string" ? sp.error : undefined;
+  const { para } = await searchParams;
 
   return (
     <AdminNewPageShell>
-      <NewSupplierHeader />
-
-      {error ? (
-        <p className="mb-6 text-[15px] text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">
-          {error === "name"
-            ? "Indica el nombre del proveedor."
-            : adminCreateFailedMessage("supplier")}
-        </p>
-      ) : null}
-
-      <NewSupplierForm />
+      <AdminBackLink href="/admin/proveedores">Proveedores</AdminBackLink>
+      <h1 className={`mb-5 text-title font-medium ${panelStrongClass}`}>Nuevo proveedor</h1>
+      <SupplierForm next={para === "orden" ? "orden" : undefined} />
     </AdminNewPageShell>
   );
 }
