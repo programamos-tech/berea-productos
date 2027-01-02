@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import type { AccountBrand } from "@/components/admin/AccountMark";
 import { AdminAuthVisibilityKeepAlive } from "@/components/admin/AdminAuthVisibilityKeepAlive";
 import { AdminMobileBottomNav } from "@/components/admin/AdminMobileBottomNav";
 import { AdminOrderNotificationsProvider } from "@/components/admin/AdminOrderNotificationsProvider";
@@ -11,6 +12,11 @@ import { CashRegisterMorningGateModal } from "@/components/admin/CashRegisterMor
 import type { BranchContext } from "@/lib/branch-context";
 import { pathAllowedDuringCashGate } from "@/lib/cash-register-gate";
 import { isAdminPathInMaintenance } from "@/lib/admin-nav-maintenance";
+import {
+  storefrontPathForBranch,
+  storefrontUrlForBranch,
+  storefrontUrlLabel,
+} from "@/lib/storefront-branch-url";
 import {
   clearStoreCheckoutNavigation,
   removeStoreCheckoutBootOverlay,
@@ -52,12 +58,7 @@ export function AdminDashboardShell({
     holderName: string;
     storeName: string;
   } | null;
-  accountBrand: {
-    name: string;
-    logoSrc: string;
-    plateColor: string;
-    logoFullColor?: boolean;
-  };
+  accountBrand: AccountBrand;
   branchContext: BranchContext;
   /** Origen público de la tienda (`https://www.aleyashop.net`). */
   storefrontOrigin: string;
@@ -107,10 +108,9 @@ export function AdminDashboardShell({
             actingAccount={actingAccount}
             accountBrand={accountBrand}
             branchContext={branchContext}
-            storefrontOrigin={storefrontOrigin}
             showNotifications={(notifyNewOrders || notifyLowStock) && !mustOpen}
           />
-          <main className="relative z-0 min-h-0 min-w-0 max-w-full flex-1 overflow-x-clip overflow-y-visible p-3 pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] sm:p-4 md:p-6 lg:pb-6 print:bg-white print:p-8 print:pb-8">
+          <main className="relative z-0 min-h-0 min-w-0 max-w-full flex-1 overflow-x-clip overflow-y-visible p-4 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] md:p-6 lg:px-10 lg:pb-6 print:bg-white print:p-8 print:pb-8">
             {children}
           </main>
         </div>
@@ -118,6 +118,10 @@ export function AdminDashboardShell({
         <AdminMobileBottomNav
           allowedNavHrefs={allowedNavHrefs}
           lockedNavHrefs={lockedNavHrefs}
+          storeHref={storefrontPathForBranch(branchContext.active)}
+          storeLabel={storefrontUrlLabel(
+            storefrontUrlForBranch(storefrontOrigin, branchContext.active),
+          )}
         />
 
         {mustOpen && cashGate ? (

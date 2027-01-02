@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Building2, RefreshCw, UserRound } from "lucide-react";
+import { ChevronRight, RefreshCw } from "lucide-react";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import {
@@ -8,8 +8,9 @@ import {
   type CustomerKindFilter,
 } from "@/components/admin/CustomersSearchBar";
 import { AdminModuleHeader } from "@/components/admin/AdminModuleHeader";
+import { CustomerKindLabel } from "@/components/admin/CustomerKindLabel";
 import { CustomerRowActions } from "@/components/admin/CustomerRowActions";
-import { VentasPagination } from "@/components/admin/VentasPagination";
+import { AdminPagination } from "@/components/admin/AdminPagination";
 import {
   StaticCopCents,
   StaticInteger,
@@ -18,19 +19,19 @@ import { fetchAdminCustomersPage } from "@/lib/supabase/admin-customers-list";
 import { loadAdminPermissions } from "@/lib/load-admin-permissions";
 import { formatStoreDateTime } from "@/lib/store-datetime-format";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import {
-  adminToolbarBtnBaseClass,
-  adminToolbarBtnActiveClass,
-  adminToolbarIconBtnClass,
-} from "@/lib/admin-ui";
 
 export const dynamic = "force-dynamic";
 
 const CUSTOMERS_PAGE_SIZE = 20;
 
-const thClass =
-  "pb-3 pr-5 text-left text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500";
-const tdClass = "py-3.5 pr-5 align-middle";
+const mutedClass = "text-zinc-500 dark:text-zinc-400";
+const strongClass = "text-zinc-900 dark:text-zinc-100";
+const thClass = `whitespace-nowrap pb-3 pr-5 text-sm font-normal ${mutedClass}`;
+const tdClass = "py-3 pr-5 align-middle";
+const linkClass =
+  "text-[var(--admin-coral-hover)] underline-offset-2 hover:underline dark:text-[#b79cf6]";
+const secondaryBtnClass =
+  "inline-flex h-11 items-center justify-center rounded-lg border border-zinc-300 bg-white text-[15px] font-medium text-zinc-900 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:bg-transparent dark:text-zinc-100 dark:hover:bg-zinc-800";
 
 function searchParamFirst(
   v: string | string[] | undefined,
@@ -56,30 +57,6 @@ function lastPurchaseLabel(iso: string | null) {
     month: "short",
     year: "numeric",
   });
-}
-
-function CustomerKindIcon({
-  wholesale,
-}: {
-  wholesale: boolean;
-}) {
-  const Icon = wholesale ? Building2 : UserRound;
-  const label = wholesale ? "Mayorista" : "Cliente final";
-  return (
-    <span
-      className="inline-flex size-8 shrink-0 items-center justify-center text-zinc-400 dark:text-zinc-500"
-      title={label}
-      aria-label={label}
-    >
-      <Icon className="size-4" strokeWidth={1.75} aria-hidden />
-    </span>
-  );
-}
-
-function customerTipoClass(wholesale: boolean) {
-  return wholesale
-    ? "text-amber-800 dark:text-amber-300"
-    : "text-sky-800 dark:text-sky-300";
 }
 
 export default async function AdminCustomersPage({
@@ -155,10 +132,11 @@ export default async function AdminCustomersPage({
     (error.message.includes("does not exist") ||
       error.message.includes("schema cache"));
 
+  const hasFilters = Boolean(q) || kind !== "all" || activity !== "all";
+
   return (
-    <div className="flex w-full min-w-0 max-w-none flex-col gap-4">
+    <div className="w-full min-w-0 pb-8">
       <AdminModuleHeader
-        icon="clientes"
         title="Clientes"
         branchName={authPerm?.branchContext?.active.name}
         subtitle="Contactos, tipo de cliente y actividad de compra"
@@ -166,240 +144,209 @@ export default async function AdminCustomersPage({
           <>
             <Link
               href="/admin/customers"
-              className={adminToolbarIconBtnClass}
+              className={`${secondaryBtnClass} w-11`}
               title="Recargar listado"
               aria-label="Actualizar"
             >
               <RefreshCw
-                className="size-4 shrink-0"
-                strokeWidth={2.25}
+                className="size-[18px] shrink-0"
+                strokeWidth={1.65}
                 aria-hidden
               />
             </Link>
             {canCreateCustomer ? (
               <Link
                 href="/admin/customers/new"
-                className={`${adminToolbarBtnBaseClass} ${adminToolbarBtnActiveClass}`}
+                className={`${secondaryBtnClass} px-4`}
               >
-                + Nuevo cliente
+                Nuevo cliente
               </Link>
             ) : null}
           </>
         }
       />
 
-      {error ? (
-        <p className="text-sm text-amber-700 dark:text-amber-300">
-          {missingCustomersTable
-            ? "Falta la tabla customers. Ejecuta la migración correspondiente en Supabase."
-            : "No se pudo cargar la lista de clientes. Revisa la conexión y permisos."}
+      {error || withoutShippingFields ? (
+        <p role="alert" className={`mt-4 text-[15px] ${strongClass}`}>
+          {!error
+            ? "Faltan campos de envío en pedidos. Puedes aplicar la migración de shipping."
+            : missingCustomersTable
+              ? "Falta la tabla customers. Ejecuta la migración correspondiente en Supabase."
+              : "No se pudo cargar la lista de clientes. Revisa la conexión y permisos."}
         </p>
       ) : null}
 
-      {!error && withoutShippingFields ? (
-        <p className="text-sm text-amber-700 dark:text-amber-300">
-          Faltan campos de envío en pedidos. Puedes aplicar la migración de
-          shipping.
-        </p>
-      ) : null}
+      <div className="mt-5">
+        <Suspense fallback={<div className="h-11" />}>
+          <CustomersSearchBar
+            initialQ={q}
+            initialKind={kind}
+            initialActivity={activity}
+          />
+        </Suspense>
+      </div>
 
-      <Suspense
-        fallback={
-          <div className="h-[42px] max-w-xl animate-pulse rounded-lg border border-zinc-200 bg-zinc-100/80 dark:border-zinc-700 dark:bg-zinc-800/60" />
-        }
-      >
-        <CustomersSearchBar
-          initialQ={q}
-          initialKind={kind}
-          initialActivity={activity}
-        />
-      </Suspense>
-
-      <section className="min-h-0 border-t border-zinc-200/70 pt-4 dark:border-zinc-800">
-        {!error && totalFiltered === 0 ? (
-          <div className="py-8 text-center">
-            <p className="text-sm text-zinc-500 dark:text-zinc-400">
-              {q || kind !== "all" || activity !== "all"
-                ? "No hay resultados con estos filtros."
-                : "Todavía no hay clientes."}
-            </p>
-            {!q && kind === "all" && activity === "all" && canCreateCustomer ? (
-              <Link
-                href="/admin/customers/new"
-                className="mt-3 inline-block text-sm font-medium text-zinc-800 underline underline-offset-2 dark:text-zinc-200"
-              >
-                Crear cliente
-              </Link>
-            ) : q || kind !== "all" || activity !== "all" ? (
-              <Link
-                href="/admin/customers"
-                className="mt-3 inline-block text-sm font-medium text-zinc-800 underline underline-offset-2 dark:text-zinc-200"
-              >
-                Limpiar filtros
-              </Link>
-            ) : null}
-          </div>
-        ) : !error ? (
-          <>
-            {/* Mobile */}
-            <ul role="list" className="space-y-0 md:hidden">
-              {rows.map((r) => {
-                const ticket = avgTicketCents(r.totalSpent, r.purchases);
-                const puntos = customerPoints(r.totalSpent, r.purchases);
-                const isWholesale = r.customerKind === "wholesale";
-                const tipoLabel = isWholesale ? "Mayorista" : "Minorista";
-                return (
-                  <li
-                    key={r.id}
-                    className="border-b border-zinc-100 py-3.5 last:border-0 dark:border-zinc-800/80"
+      {error ? null : totalFiltered === 0 ? (
+        <div className="py-16 text-center text-[15px]">
+          <p className={mutedClass}>
+            {hasFilters
+              ? "Ningún cliente coincide con estos filtros."
+              : "Todavía no hay clientes."}
+          </p>
+          {hasFilters ? (
+            <Link
+              href="/admin/customers"
+              className={`mt-3 inline-block ${linkClass}`}
+            >
+              Limpiar filtros
+            </Link>
+          ) : canCreateCustomer ? (
+            <Link
+              href="/admin/customers/new"
+              className={`mt-3 inline-block ${linkClass}`}
+            >
+              Crear cliente
+            </Link>
+          ) : null}
+        </div>
+      ) : (
+        <section className="mt-6" aria-label="Listado de clientes">
+          {/* Celular: toda la fila abre la ficha, donde están las acciones. */}
+          <ul role="list" className="md:hidden">
+            {rows.map((r) => {
+              const ticket = avgTicketCents(r.totalSpent, r.purchases);
+              return (
+                <li
+                  key={r.id}
+                  className="border-t border-zinc-200 first:border-t-0 dark:border-zinc-800"
+                >
+                  <Link
+                    href={`/admin/customers/${r.id}`}
+                    prefetch={false}
+                    className="flex items-center gap-3 py-3.5"
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex min-w-0 flex-1 gap-3">
-                        <CustomerKindIcon wholesale={isWholesale} />
-                        <div className="min-w-0 flex-1">
-                          <Link
-                            href={`/admin/customers/${r.id}`}
-                            prefetch={false}
-                            className="font-medium text-zinc-900 hover:underline dark:text-zinc-100"
-                          >
-                            {r.name}
-                          </Link>
-                          <p className="mt-0.5 text-xs tabular-nums text-zinc-500">
-                            {r.documentId?.trim() || "—"}
-                            {" · "}
-                            <span className={customerTipoClass(isWholesale)}>
-                              {tipoLabel}
-                              {isWholesale && r.wholesaleDiscountPercent > 0
-                                ? ` ${r.wholesaleDiscountPercent}%`
-                                : ""}
-                            </span>
-                          </p>
-                          <p className="mt-1 text-xs tabular-nums text-zinc-600 dark:text-zinc-300">
-                            <StaticInteger value={r.purchases} /> compras
-                            {ticket != null ? (
-                              <>
-                                {" "}
-                                · ticket{" "}
-                                <StaticCopCents cents={ticket} />
-                              </>
-                            ) : null}
-                          </p>
-                          <p className="mt-0.5 text-xs text-zinc-500">
-                            Última: {lastPurchaseLabel(r.lastPurchaseAt)}
-                            {" · "}
-                            <span className="tabular-nums text-zinc-700 dark:text-zinc-300">
-                              <StaticInteger value={puntos} /> pts
-                            </span>
-                          </p>
-                        </div>
-                      </div>
-                      <CustomerRowActions
-                        customerId={r.id}
-                        lastOrderId={r.lastOrderId}
-                        email={r.email ?? ""}
-                      />
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+                    <span className="min-w-0 flex-1">
+                      <span className={`block text-[15px] font-medium ${strongClass}`}>
+                        {r.name}
+                      </span>
+                      <span className={`mt-0.5 block text-sm ${mutedClass}`}>
+                        <CustomerKindLabel
+                          wholesale={r.customerKind === "wholesale"}
+                          discountPercent={r.wholesaleDiscountPercent}
+                        />
+                        {r.documentId?.trim() ? ` · ${r.documentId.trim()}` : ""}
+                      </span>
+                      <span className={`mt-0.5 block text-sm ${mutedClass}`}>
+                        {r.purchases > 0
+                          ? `${r.purchases} ${r.purchases === 1 ? "compra" : "compras"} · ${lastPurchaseLabel(r.lastPurchaseAt)}`
+                          : "Sin compras"}
+                      </span>
+                    </span>
+                    {ticket != null ? (
+                      <span className="shrink-0 text-right">
+                        <span className={`block text-[15px] font-medium ${strongClass}`}>
+                          <StaticCopCents cents={ticket} />
+                        </span>
+                        <span className={`mt-0.5 block text-sm ${mutedClass}`}>
+                          ticket promedio
+                        </span>
+                        <span className={`mt-0.5 block text-sm ${mutedClass}`}>
+                          <StaticInteger
+                            value={customerPoints(r.totalSpent, r.purchases)}
+                          />{" "}
+                          puntos
+                        </span>
+                      </span>
+                    ) : null}
+                    <ChevronRight
+                      className={`size-4 shrink-0 ${mutedClass}`}
+                      strokeWidth={1.75}
+                      aria-hidden
+                    />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
 
-            {/* Desktop table */}
-            <div className="hidden overflow-x-auto md:block">
-              <table className="w-full min-w-[720px] text-left text-sm">
-                <thead>
-                  <tr className="border-b border-zinc-200/70 dark:border-zinc-800">
-                    <th className={thClass}>Cliente</th>
-                    <th className={thClass}>Documento</th>
-                    <th className={thClass}>Tipo</th>
-                    <th className={`${thClass} text-right`}>Compras</th>
-                    <th className={`${thClass} text-right`}>Ticket prom.</th>
-                    <th className={thClass}>Última compra</th>
-                    <th className={`${thClass} text-right`}>Puntos</th>
-                    <th className={`${thClass} pr-0 text-right`}>Acciones</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((r) => {
-                    const ticket = avgTicketCents(r.totalSpent, r.purchases);
-                    const puntos = customerPoints(r.totalSpent, r.purchases);
-                    const isWholesale = r.customerKind === "wholesale";
-                    const tipoLabel = isWholesale ? "Mayorista" : "Minorista";
-                    return (
-                      <tr
-                        key={r.id}
-                        className="border-b border-zinc-100/80 last:border-0 dark:border-zinc-800/80"
+          <div className="hidden overflow-x-auto md:block">
+            <table className="w-full min-w-[720px] text-[15px]">
+              <thead>
+                <tr>
+                  <th className={`${thClass} text-left`}>Cliente</th>
+                  <th className={`${thClass} text-left`}>Documento</th>
+                  <th className={`${thClass} text-left`}>Tipo</th>
+                  <th className={`${thClass} text-right`}>Compras</th>
+                  <th className={`${thClass} text-right`}>Ticket promedio</th>
+                  <th className={`${thClass} text-left`}>Última compra</th>
+                  <th className={`${thClass} text-right`}>Puntos</th>
+                  <th className={`${thClass} !pr-0 pl-[9px] text-left`}>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => {
+                  const ticket = avgTicketCents(r.totalSpent, r.purchases);
+                  return (
+                    <tr
+                      key={r.id}
+                      className="border-t border-zinc-200 dark:border-zinc-800"
+                    >
+                      <td className={tdClass}>
+                        <Link
+                          href={`/admin/customers/${r.id}`}
+                          prefetch={false}
+                          className={`underline-offset-2 hover:underline ${strongClass}`}
+                        >
+                          {r.name}
+                        </Link>
+                      </td>
+                      <td className={`${tdClass} whitespace-nowrap ${mutedClass}`}>
+                        {r.documentId?.trim() || "—"}
+                      </td>
+                      <td className={`${tdClass} whitespace-nowrap ${mutedClass}`}>
+                        <CustomerKindLabel
+                          wholesale={r.customerKind === "wholesale"}
+                          discountPercent={r.wholesaleDiscountPercent}
+                        />
+                      </td>
+                      <td className={`${tdClass} text-right ${mutedClass}`}>
+                        <StaticInteger value={r.purchases} />
+                      </td>
+                      <td
+                        className={`${tdClass} whitespace-nowrap text-right font-medium ${strongClass}`}
                       >
-                        <td className={tdClass}>
-                          <div className="flex items-center gap-2.5">
-                            <CustomerKindIcon wholesale={isWholesale} />
-                            <Link
-                              href={`/admin/customers/${r.id}`}
-                              prefetch={false}
-                              className="font-medium text-zinc-900 hover:underline dark:text-zinc-100"
-                            >
-                              {r.name}
-                            </Link>
-                          </div>
-                        </td>
-                        <td
-                          className={`${tdClass} whitespace-nowrap tabular-nums text-zinc-600 dark:text-zinc-300`}
-                        >
-                          {r.documentId?.trim() || "—"}
-                        </td>
-                        <td className={`${tdClass} ${customerTipoClass(isWholesale)}`}>
-                          {tipoLabel}
-                          {isWholesale && r.wholesaleDiscountPercent > 0
-                            ? ` ${r.wholesaleDiscountPercent}%`
-                            : ""}
-                        </td>
-                        <td
-                          className={`${tdClass} text-right tabular-nums text-zinc-700 dark:text-zinc-300`}
-                        >
-                          <StaticInteger value={r.purchases} />
-                        </td>
-                        <td
-                          className={`${tdClass} text-right tabular-nums text-zinc-800 dark:text-zinc-200`}
-                        >
-                          {ticket != null ? (
-                            <StaticCopCents cents={ticket} />
-                          ) : (
-                            "—"
-                          )}
-                        </td>
-                        <td
-                          className={`${tdClass} whitespace-nowrap text-zinc-600 dark:text-zinc-300`}
-                        >
-                          {lastPurchaseLabel(r.lastPurchaseAt)}
-                        </td>
-                        <td
-                          className={`${tdClass} text-right tabular-nums font-medium text-zinc-900 dark:text-zinc-100`}
-                        >
-                          <StaticInteger value={puntos} />
-                        </td>
-                        <td className={`${tdClass} pr-0`}>
-                          <CustomerRowActions
-                            customerId={r.id}
-                            lastOrderId={r.lastOrderId}
-                            email={r.email ?? ""}
-                          />
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                        {ticket != null ? <StaticCopCents cents={ticket} /> : "—"}
+                      </td>
+                      <td className={`${tdClass} whitespace-nowrap ${mutedClass}`}>
+                        {lastPurchaseLabel(r.lastPurchaseAt)}
+                      </td>
+                      <td className={`${tdClass} text-right ${strongClass}`}>
+                        <StaticInteger
+                          value={customerPoints(r.totalSpent, r.purchases)}
+                        />
+                      </td>
+                      <td className="py-1.5">
+                        <CustomerRowActions
+                          customerId={r.id}
+                          lastOrderId={r.lastOrderId}
+                          email={r.email ?? ""}
+                        />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
 
-            <VentasPagination
-              page={page}
-              pageSize={CUSTOMERS_PAGE_SIZE}
-              total={totalFiltered}
-              buildHref={buildPageHref}
-            />
-          </>
-        ) : null}
-      </section>
+          <AdminPagination
+            page={page}
+            pageSize={CUSTOMERS_PAGE_SIZE}
+            total={totalFiltered}
+            buildHref={buildPageHref}
+          />
+        </section>
+      )}
     </div>
   );
 }

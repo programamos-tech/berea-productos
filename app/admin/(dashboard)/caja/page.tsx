@@ -1,10 +1,13 @@
 import Link from "next/link";
-import { Eye } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { Suspense } from "react";
 import { unstable_noStore as noStore } from "next/cache";
 import { CashRegisterFiltersBar } from "@/components/admin/CashRegisterFiltersBar";
 import { CashRegisterPageChrome } from "@/components/admin/CashRegisterPageChrome";
-import { StaticCopCents, StaticInteger } from "@/components/admin/ReportsAnimatedFigures";
+import { CashDifference } from "@/components/admin/CashRegisterForms";
+import { AdminPagination } from "@/components/admin/AdminPagination";
+import { StaticCopCents } from "@/components/admin/ReportsAnimatedFigures";
+import { StatusDot } from "@/components/admin/StatusDot";
 import {
   prettyReportDayShortLabel,
   todayYmdInReportStore,
@@ -19,7 +22,12 @@ import {
   toBlindCashSummary,
   type CashSessionStatus,
 } from "@/lib/cash-register";
-import { formatCop } from "@/lib/money";
+import {
+  panelMutedClass,
+  panelRowClass,
+  panelStrongClass,
+  panelThClass,
+} from "@/lib/panel-styles";
 import { requireAdminAnyPermission } from "@/lib/require-admin-permission";
 import { formatStoreDateTime } from "@/lib/store-datetime-format";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -43,23 +51,24 @@ function errorMessage(code: string | undefined): string | null {
     case "session":
       return "No se encontró la sesión de caja.";
     case "token":
-      return "No se pudo validar el envío. Recargá e intentá de nuevo.";
+      return "No se pudo validar el envío. Recarga e intenta de nuevo.";
     case "db":
-      return "No se pudo guardar el cierre. Intentá de nuevo.";
+      return "No se pudo guardar el cierre. Intenta de nuevo.";
     case "notes_required":
-      return "La nota del cierre es obligatoria. Escribí un resumen o comentario e intentá de nuevo.";
+      return "La nota del cierre es obligatoria. Escribe un resumen o comentario e intenta de nuevo.";
     case "need_open":
-      return "Primero abrí la caja del día para poder facturar y usar el panel.";
+      return "Primero abre la caja del día para poder facturar y usar el panel.";
     default:
       return null;
   }
 }
 
-function noteSummary(notes: string | null | undefined, max = 72): string | null {
-  const t = String(notes ?? "").replace(/\s+/g, " ").trim();
-  if (!t) return null;
-  if (t.length <= max) return t;
-  return `${t.slice(0, max - 1).trimEnd()}…`;
+function MoneyCell({ cents }: { cents: number | null | undefined }) {
+  return (
+    <td className={`whitespace-nowrap py-3 pr-4 text-right ${panelStrongClass}`}>
+      {cents != null ? <StaticCopCents cents={cents} /> : "—"}
+    </td>
+  );
 }
 
 function parseStatusFilter(
@@ -218,7 +227,7 @@ export default async function AdminCajaPage({
   }
 
   return (
-    <div className="flex min-h-0 w-full max-w-none flex-col gap-4">
+    <div className="flex w-full min-w-0 flex-col gap-3 pb-8">
       <CashRegisterPageChrome
         canManage={canManage}
         todayAlreadyClosed={todayAlreadyClosed}
@@ -239,234 +248,193 @@ export default async function AdminCajaPage({
       />
 
       {!open && !canManage && !todayAlreadyClosed ? (
-        <p className="text-sm text-zinc-500">
-          No hay caja abierta. Pedile a alguien con permiso de gestionar caja que
+        <p className={`text-[15px] ${panelMutedClass}`}>
+          No hay caja abierta. Pídele a alguien con permiso de gestionar caja que
           la abra.
         </p>
       ) : null}
 
-      {open && !canManage && blind ? (
-        <p className="text-sm text-zinc-500">
-          Caja abierta · {dayLabel} · {blind.salesCount} facturas ·{" "}
-          {blind.unitsSold} ud · {blind.expenseLines.length} egresos. El
-          resumen completo queda al cerrar.
+      {open ? (
+        <p
+          className={`flex flex-wrap gap-x-4 gap-y-1 text-[15px] ${panelMutedClass}`}
+        >
+          <span className={panelStrongClass}>
+            <StatusDot tone="amber">Caja abierta, {dayLabel}</StatusDot>
+          </span>
+          {!canManage && blind ? (
+            <span>
+              {blind.salesCount} facturas, {blind.unitsSold} unidades,{" "}
+              {blind.expenseLines.length} egresos. El resumen completo queda al
+              cerrar.
+            </span>
+          ) : null}
         </p>
       ) : null}
 
-      <section className="min-h-0 flex-1 border-t border-zinc-200/70 pt-4 dark:border-zinc-800">
-        <div className="mb-3">
-          <Suspense
-            fallback={
-              <div className="h-8 animate-pulse rounded-lg bg-zinc-100 dark:bg-zinc-900" />
-            }
-          >
-            <CashRegisterFiltersBar
-              initialQ={filterQ}
-              initialStatus={filterStatus}
-              initialFrom={filterFrom}
-              initialTo={filterTo}
-            />
-          </Suspense>
-        </div>
+      <Suspense fallback={<div className="h-11" />}>
+        <CashRegisterFiltersBar
+          initialQ={filterQ}
+          initialStatus={filterStatus}
+          initialFrom={filterFrom}
+          initialTo={filterTo}
+          today={today}
+        />
+      </Suspense>
 
-        {recent.length === 0 ? (
-          <p className="text-sm text-zinc-500">
-            {hasListFilters
-              ? "No hay cierres con esos filtros."
-              : "Todavía no hay cierres."}
-          </p>
-        ) : (
-          <>
-            <div className="min-w-0 overflow-x-auto">
-              <table className="min-w-full text-left text-sm">
-                <thead>
-                  <tr className="border-b border-zinc-200/70 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500 dark:border-zinc-800">
-                    <th className="px-3 pb-2 font-semibold first:pl-0">Día</th>
-                    <th className="px-3 pb-2 font-semibold">Estado</th>
-                    <th className="px-3 pb-2 font-semibold">Cerró</th>
-                    <th className="px-3 pb-2 text-right font-semibold">Transfer.</th>
-                    <th className="px-3 pb-2 text-right font-semibold">Datáfono</th>
-                    <th className="px-3 pb-2 text-right font-semibold">Esperado</th>
-                    <th className="px-3 pb-2 text-right font-semibold">Contado</th>
-                    <th className="px-3 pb-2 text-right font-semibold">Dif.</th>
-                    <th className="px-3 pb-2 text-right font-semibold">Ud</th>
-                    <th className="px-3 pb-2 font-semibold">Nota</th>
-                    <th className="px-3 pb-2 font-semibold last:pr-0" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {recent.map((s) => {
-                    const diff = s.cash_difference_cents;
-                    const note = noteSummary(s.notes);
-                    const closedBy =
-                      s.closed_by != null
-                        ? (profileLabel.get(s.closed_by) ?? null)
-                        : null;
-                    return (
-                      <tr
-                        key={s.id}
-                        className="border-b border-zinc-100/80 last:border-0 dark:border-zinc-800/80"
+      {recent.length === 0 ? (
+        <p className={`py-16 text-center text-[15px] ${panelMutedClass}`}>
+          {hasListFilters
+            ? "No hay cierres con esos filtros."
+            : "Todavía no hay cierres."}
+        </p>
+      ) : (
+        <section className="mt-3" aria-label="Cierres de caja">
+          <ul role="list" className="md:hidden">
+            {recent.map((s) => {
+              const day = prettyReportDayShortLabel(s.business_day);
+              const body = (
+                <>
+                  <span className="min-w-0 flex-1">
+                    <span className={`block text-[15px] font-medium ${panelStrongClass}`}>
+                      {day}
+                    </span>
+                    <span className={`mt-0.5 block truncate text-sm ${panelMutedClass}`}>
+                      {s.status === "open"
+                        ? "Abierta"
+                        : ((s.closed_by && profileLabel.get(s.closed_by)) ??
+                          "Cerrada")}
+                    </span>
+                    {s.notes?.trim() ? (
+                      <span
+                        className={`mt-0.5 block truncate text-sm ${panelMutedClass}`}
                       >
-                        <td className="whitespace-nowrap px-3 py-2.5 text-zinc-900 first:pl-0 dark:text-zinc-100">
-                          {prettyReportDayShortLabel(s.business_day)}
-                        </td>
-                        <td className="px-3 py-2.5">
-                          <span
-                            className={
-                              s.status === "open"
-                                ? "text-xs font-medium text-amber-700 dark:text-amber-300"
-                                : "text-xs font-medium text-zinc-500"
-                            }
-                          >
-                            {s.status === "open" ? "Abierta" : "Cerrada"}
-                          </span>
-                        </td>
-                        <td className="whitespace-nowrap px-3 py-2.5 text-sm text-zinc-800 dark:text-zinc-200">
-                          {closedBy ?? (
-                            <span className="text-zinc-400">—</span>
-                          )}
-                        </td>
-                        <td className="px-3 py-2.5 text-right tabular-nums text-zinc-800 dark:text-zinc-200">
-                          {s.sales_transfer_cents != null ? (
-                            <StaticCopCents cents={s.sales_transfer_cents} />
-                          ) : (
-                            "—"
-                          )}
-                        </td>
-                        <td className="px-3 py-2.5 text-right tabular-nums text-zinc-800 dark:text-zinc-200">
-                          {s.sales_card_cents != null ? (
-                            <StaticCopCents cents={s.sales_card_cents} />
-                          ) : (
-                            "—"
-                          )}
-                        </td>
-                        <td className="px-3 py-2.5 text-right tabular-nums text-zinc-800 dark:text-zinc-200">
-                          {s.expected_cash_cents != null ? (
-                            <StaticCopCents cents={s.expected_cash_cents} />
-                          ) : (
-                            "—"
-                          )}
-                        </td>
-                        <td className="px-3 py-2.5 text-right tabular-nums text-zinc-800 dark:text-zinc-200">
-                          {s.counted_cash_cents != null ? (
-                            <StaticCopCents cents={s.counted_cash_cents} />
-                          ) : (
-                            "—"
-                          )}
-                        </td>
-                        <td
-                          className={`px-3 py-2.5 text-right tabular-nums ${
-                            diff == null
-                              ? "text-zinc-400"
-                              : diff === 0
-                                ? "text-emerald-600 dark:text-emerald-400"
-                                : diff > 0
-                                  ? "text-emerald-600 dark:text-emerald-400"
-                                  : "text-red-600 dark:text-red-400"
-                          }`}
-                        >
-                          {diff == null
-                            ? "—"
-                            : diff === 0
-                              ? "OK"
-                              : `${diff > 0 ? "+" : "−"}${formatCop(Math.abs(diff)).replace(/^\$\s?/, "")}`}
-                        </td>
-                        <td className="px-3 py-2.5 text-right tabular-nums text-zinc-800 dark:text-zinc-200">
-                          {s.units_sold ?? "—"}
-                        </td>
-                        <td className="max-w-[14rem] px-3 py-2.5">
-                          {note ? (
-                            <p
-                              className="truncate text-xs text-zinc-600 dark:text-zinc-400"
-                              title={String(s.notes ?? "").trim()}
-                            >
-                              {note}
-                            </p>
-                          ) : (
-                            <span className="text-xs text-zinc-400">—</span>
-                          )}
-                        </td>
-                        <td className="px-3 py-2.5 text-right last:pr-0">
-                          {s.status === "closed" ? (
-                            <Link
-                              href={`/admin/caja/${s.id}`}
-                              prefetch={false}
-                              className="inline-flex size-8 items-center justify-center rounded-lg text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
-                              aria-label={`Ver cierre del ${prettyReportDayShortLabel(s.business_day)}`}
-                              title="Ver cierre"
-                            >
-                              <Eye className="size-4" strokeWidth={2} aria-hidden />
-                            </Link>
-                          ) : (
-                            <span className="inline-flex size-8 items-center justify-center text-xs text-zinc-400">
-                              —
-                            </span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="mt-4 flex flex-col gap-3 border-t border-zinc-200/70 pt-3 dark:border-zinc-800 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-[13px] tabular-nums text-zinc-500">
-                Mostrando{" "}
-                <span className="font-medium text-zinc-700 dark:text-zinc-300">
-                  <StaticInteger value={(page - 1) * PAGE_SIZE + 1} />
-                  –
-                  <StaticInteger
-                    value={Math.min(page * PAGE_SIZE, sessionsTotal)}
-                  />
-                </span>{" "}
-                de{" "}
-                <span className="font-medium text-zinc-700 dark:text-zinc-300">
-                  <StaticInteger value={sessionsTotal} />
-                </span>
-              </p>
-              {sessionsTotal > PAGE_SIZE ? (
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs text-zinc-500">
-                    Página{" "}
-                    <span className="font-medium tabular-nums text-zinc-700 dark:text-zinc-300">
-                      {page}
-                    </span>{" "}
-                    de{" "}
-                    <span className="font-medium tabular-nums text-zinc-700 dark:text-zinc-300">
-                      {Math.ceil(sessionsTotal / PAGE_SIZE)}
-                    </span>
+                        {s.notes.trim()}
+                      </span>
+                    ) : null}
                   </span>
-                  {page > 1 ? (
+                  <span className="shrink-0 text-right">
+                    <span className={`block text-[15px] font-medium ${panelStrongClass}`}>
+                      {s.counted_cash_cents != null ? (
+                        <StaticCopCents cents={s.counted_cash_cents} />
+                      ) : (
+                        "—"
+                      )}
+                    </span>
+                    <span className={`mt-0.5 block text-sm ${panelMutedClass}`}>
+                      efectivo contado
+                    </span>
+                    {s.cash_difference_cents != null ? (
+                      <span className={`mt-0.5 block text-sm ${panelStrongClass}`}>
+                        <CashDifference diff={s.cash_difference_cents} />
+                      </span>
+                    ) : null}
+                  </span>
+                </>
+              );
+              return (
+                <li key={s.id} className={`${panelRowClass} first:border-t-0`}>
+                  {s.status === "closed" ? (
                     <Link
-                      href={buildPageHref(page - 1)}
-                      className="inline-flex h-8 items-center rounded-lg border border-zinc-300 px-3 text-xs font-medium text-zinc-800 transition hover:bg-zinc-50 dark:border-zinc-600 dark:text-zinc-100 dark:hover:bg-zinc-800"
+                      href={`/admin/caja/${s.id}`}
+                      prefetch={false}
+                      className="flex items-center gap-3 py-3.5"
                     >
-                      Anterior
+                      {body}
+                      <ChevronRight
+                        className={`size-4 shrink-0 ${panelMutedClass}`}
+                        strokeWidth={1.75}
+                        aria-hidden
+                      />
                     </Link>
                   ) : (
-                    <span className="inline-flex h-8 cursor-not-allowed items-center rounded-lg border border-zinc-200 px-3 text-xs font-medium text-zinc-400 opacity-50 dark:border-zinc-700">
-                      Anterior
-                    </span>
+                    <div className="flex items-center gap-3 py-3.5 pr-7">{body}</div>
                   )}
-                  {page < Math.ceil(sessionsTotal / PAGE_SIZE) ? (
-                    <Link
-                      href={buildPageHref(page + 1)}
-                      className="inline-flex h-8 items-center rounded-lg border border-zinc-300 px-3 text-xs font-medium text-zinc-800 transition hover:bg-zinc-50 dark:border-zinc-600 dark:text-zinc-100 dark:hover:bg-zinc-800"
-                    >
-                      Siguiente
-                    </Link>
-                  ) : (
-                    <span className="inline-flex h-8 cursor-not-allowed items-center rounded-lg border border-zinc-200 px-3 text-xs font-medium text-zinc-400 opacity-50 dark:border-zinc-700">
-                      Siguiente
-                    </span>
-                  )}
-                </div>
-              ) : null}
-            </div>
-          </>
-        )}
-      </section>
+                </li>
+              );
+            })}
+          </ul>
+
+          <div className="hidden min-w-0 overflow-x-auto md:block">
+            <table className="w-full min-w-[840px] text-left text-[15px]">
+              <thead>
+                <tr>
+                  <th className={panelThClass}>Día</th>
+                  <th className={panelThClass}>Cerró</th>
+                  <th className={`${panelThClass} text-right`}>Transferencia</th>
+                  <th className={`${panelThClass} text-right`}>Datáfono</th>
+                  <th className={`${panelThClass} text-right`}>Esperado</th>
+                  <th className={`${panelThClass} text-right`}>Contado</th>
+                  <th className={panelThClass}>Diferencia</th>
+                  <th className={`${panelThClass} !pr-0 text-right`}>Unidades</th>
+                </tr>
+              </thead>
+              <tbody>
+                {recent.map((s) => {
+                  const note = String(s.notes ?? "").trim();
+                  const day = prettyReportDayShortLabel(s.business_day);
+                  return (
+                    <tr key={s.id} className={panelRowClass}>
+                      <td className={`whitespace-nowrap py-3 pr-4 ${panelStrongClass}`}>
+                        {s.status === "closed" ? (
+                          <Link
+                            href={`/admin/caja/${s.id}`}
+                            prefetch={false}
+                            className="text-[var(--admin-coral-hover)] underline-offset-2 hover:underline dark:text-[#b79cf6]"
+                            title="Ver cierre"
+                            aria-label={`Ver cierre del ${day}`}
+                          >
+                            {day}
+                          </Link>
+                        ) : (
+                          day
+                        )}
+                      </td>
+                      <td className="w-full max-w-0 py-3 pr-4">
+                        <span className={`block truncate ${panelStrongClass}`}>
+                          {s.status === "open" ? (
+                            <StatusDot tone="amber">Abierta</StatusDot>
+                          ) : (
+                            ((s.closed_by && profileLabel.get(s.closed_by)) ?? "—")
+                          )}
+                        </span>
+                        {note ? (
+                          <span
+                            className={`block truncate text-sm ${panelMutedClass}`}
+                            title={note}
+                          >
+                            {note}
+                          </span>
+                        ) : null}
+                      </td>
+                      <MoneyCell cents={s.sales_transfer_cents} />
+                      <MoneyCell cents={s.sales_card_cents} />
+                      <MoneyCell cents={s.expected_cash_cents} />
+                      <MoneyCell cents={s.counted_cash_cents} />
+                      <td className={`py-3 pr-4 ${panelStrongClass}`}>
+                        {s.cash_difference_cents == null ? (
+                          "—"
+                        ) : (
+                          <CashDifference diff={s.cash_difference_cents} />
+                        )}
+                      </td>
+                      <td className={`py-3 text-right ${panelMutedClass}`}>
+                        {s.units_sold ?? "—"}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          <AdminPagination
+            page={page}
+            pageSize={PAGE_SIZE}
+            total={sessionsTotal}
+            buildHref={buildPageHref}
+          />
+        </section>
+      )}
     </div>
   );
 }

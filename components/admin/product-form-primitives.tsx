@@ -48,12 +48,17 @@ export function ProductMoneyInput({
   onChange,
   required,
   disabled,
+  panel = false,
+  ariaLabel,
 }: {
   name: string;
   value: number;
   onChange: (n: number) => void;
   required?: boolean;
   disabled?: boolean;
+  /** Apariencia del diseño nuevo (Caja); los demás módulos siguen igual. */
+  panel?: boolean;
+  ariaLabel?: string;
 }) {
   const safe = Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
   const [text, setText] = useState(() => formatCopInputGrouping(safe));
@@ -64,11 +69,21 @@ export function ProductMoneyInput({
 
   return (
     <div
-      className={`flex rounded-lg border border-zinc-200 bg-white shadow-[0_1px_0_0_rgb(24_24_27/0.04)] focus-within:border-zinc-400 focus-within:ring-2 focus-within:ring-zinc-300/50 dark:border-zinc-700 dark:bg-zinc-950/80 dark:shadow-none dark:focus-within:border-zinc-500 dark:focus-within:ring-zinc-600/40 ${
+      className={`flex rounded-lg border ${
+        panel
+          ? "h-12 border-zinc-300 bg-white focus-within:border-[var(--admin-coral)] focus-within:ring-1 focus-within:ring-[var(--admin-coral)] dark:border-zinc-700 dark:bg-zinc-900"
+          : "border-zinc-200 bg-white shadow-[0_1px_0_0_rgb(24_24_27/0.04)] focus-within:border-zinc-400 focus-within:ring-2 focus-within:ring-zinc-300/50 dark:border-zinc-700 dark:bg-zinc-950/80 dark:shadow-none dark:focus-within:border-zinc-500 dark:focus-within:ring-zinc-600/40"
+      } ${
         disabled ? "opacity-60" : ""
       }`}
     >
-      <span className="flex items-center border-r border-zinc-200 bg-zinc-50 px-3 text-sm font-medium text-zinc-600 dark:border-zinc-700 dark:bg-zinc-900/90 dark:text-zinc-400">
+      <span
+        className={
+          panel
+            ? "flex items-center pl-3.5 text-base text-zinc-500 dark:text-zinc-400"
+            : "flex items-center border-r border-zinc-200 bg-zinc-50 px-3 text-sm font-medium text-zinc-600 dark:border-zinc-700 dark:bg-zinc-900/90 dark:text-zinc-400"
+        }
+      >
         $
       </span>
       <input type="hidden" name={name} value={String(safe)} required={required && !disabled} />
@@ -77,6 +92,7 @@ export function ProductMoneyInput({
         inputMode="numeric"
         autoComplete="off"
         aria-required={required}
+        aria-label={ariaLabel}
         placeholder="0"
         value={text}
         disabled={disabled}
@@ -85,7 +101,11 @@ export function ProductMoneyInput({
           onChange(n);
           setText(n <= 0 ? "" : formatCopInputGrouping(n));
         }}
-        className="min-w-0 flex-1 border-0 bg-transparent px-3 py-2.5 text-sm tabular-nums text-zinc-900 placeholder:text-zinc-500 focus:outline-none focus:ring-0 disabled:cursor-not-allowed dark:text-zinc-100 dark:placeholder:text-zinc-500"
+        className={
+          panel
+            ? "min-w-0 flex-1 border-0 bg-transparent px-2 text-base text-zinc-900 placeholder:text-zinc-500 focus:outline-none focus:ring-0 disabled:cursor-not-allowed dark:text-zinc-100 dark:placeholder:text-zinc-400"
+            : "min-w-0 flex-1 border-0 bg-transparent px-3 py-2.5 text-sm tabular-nums text-zinc-900 placeholder:text-zinc-500 focus:outline-none focus:ring-0 disabled:cursor-not-allowed dark:text-zinc-100 dark:placeholder:text-zinc-500"
+        }
       />
     </div>
   );

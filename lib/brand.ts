@@ -170,3 +170,6 @@ export const adminSupportWhatsAppUrl = `https://wa.me/${adminSupportWhatsAppDigi
 export const adminSupportWhatsAppPrefilledText =
   process.env.NEXT_PUBLIC_ADMIN_SUPPORT_WHATSAPP_TEXT?.trim() ||
   "Hola, escribo desde Berea Comercios. Necesito ayuda con el panel.";
+
+/** Chat de soporte con el mensaje ya escrito. */
+export const adminSupportWhatsAppHref = `${adminSupportWhatsAppUrl}?text=${encodeURIComponent(adminSupportWhatsAppPrefilledText)}`;

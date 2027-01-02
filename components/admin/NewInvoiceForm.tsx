@@ -8,19 +8,41 @@ import {
   useMemo,
   useRef,
   useState,
+  type ReactNode,
 } from "react";
+import {
+  ArrowLeftRight,
+  Banknote,
+  ChevronLeft,
+  CreditCard,
+  FileText,
+  HandCoins,
+  Layers,
+  Minus,
+  Plus,
+  Trash2,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import { createPortal } from "react-dom";
 import { createQuickStoreCustomer } from "@/app/actions/admin/store-customers";
 import { AdminFormSubmitButton } from "@/components/admin/AdminFormSubmitButton";
 import { AdminPortalRoot } from "@/components/admin/AdminPortalRoot";
 import { createPosInvoiceAction } from "@/app/actions/admin/pos-invoice";
 import { adminCreateFailedMessage } from "@/lib/admin-create-failed-messages";
+import { AdminModuleHeader } from "@/components/admin/AdminModuleHeader";
 import {
-  productInputClass as inputClass,
-  productLabelClass as labelClass,
-  productSectionTitle as sectionTitle,
-} from "@/components/admin/product-form-primitives";
-import { adminButtonCancelClass } from "@/lib/admin-ui";
+  panelErrorTextClass,
+  panelInputClass as inputClass,
+  panelLabelClass as labelClass,
+  panelLinkClass,
+  panelMutedClass,
+  panelPrimaryBtnClass,
+  panelRowClass,
+  panelSecondaryBtnClass,
+  panelStrongClass,
+  panelWarnTextClass,
+} from "@/lib/panel-styles";
 import {
   formatCop,
   formatCopInputGrouping,
@@ -52,20 +74,63 @@ import {
   POS_PRICE_NOT_ALLOWED_MESSAGE,
 } from "@/lib/pos-line-price";
 
-const sectionClass =
-  "border-t border-zinc-200/70 pt-4 dark:border-zinc-800";
+/** Opciones de pago, billetes y descuento: borde fino; la elegida, en morado suave. */
+function optionClass(active: boolean): string {
+  return [
+    "inline-flex h-11 min-w-0 items-center justify-center rounded-lg border px-1.5 text-[15px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--admin-coral)]/50",
+    panelStrongClass,
+    active
+      ? "border-[var(--admin-coral)] bg-[#f6f3fe] dark:bg-[#7a4fe0]/20"
+      : "border-zinc-300 bg-white hover:bg-zinc-50 dark:border-zinc-700 dark:bg-transparent dark:hover:bg-zinc-800",
+  ].join(" ");
+}
 
-const btnIdle =
-  "inline-flex items-center justify-center rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-800 transition hover:border-zinc-400 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:border-zinc-600 dark:hover:bg-zinc-800";
+const resultsPanelClass =
+  "absolute z-20 mt-1 max-h-72 w-full overflow-auto rounded-lg border border-zinc-300 bg-white py-1 shadow-lg shadow-zinc-900/5 dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-black/30";
+const resultBtnClass =
+  "flex w-full flex-col items-start gap-0.5 px-4 py-2.5 text-left text-[15px] transition-colors hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-zinc-800";
+const resultNoteClass = `px-4 py-2.5 text-[15px] ${panelMutedClass}`;
 
-const segmentTrackClass =
-  "mt-3 flex gap-1 rounded-lg border border-zinc-200/80 bg-zinc-50/80 p-1 dark:border-zinc-800 dark:bg-zinc-900/50";
+const textBtnClass =
+  "inline-flex min-h-11 items-center text-[15px] underline-offset-2 hover:underline";
 
-const segmentBtnActive =
-  "border border-zinc-300 bg-white text-zinc-900 shadow-sm dark:border-zinc-600 dark:bg-zinc-950 dark:text-zinc-100 dark:shadow-none";
+const stepBtnClass =
+  "inline-flex size-10 items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-35 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100";
 
-const segmentBtnIdle =
-  "text-zinc-600 hover:bg-white/70 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-950/70 dark:hover:text-zinc-100";
+/** Cliente y entrega: nombre al lado en celular y encima en pantallas anchas. */
+const topFieldClass =
+  "grid min-w-0 grid-cols-[4rem_minmax(0,1fr)] gap-x-2 sm:block";
+const topLabelClass = `text-[15px] max-sm:leading-[44px] sm:mb-1.5 sm:block ${panelMutedClass}`;
+
+/** Columnas de los productos en pantallas anchas. */
+const lineGridClass =
+  "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 sm:grid-cols-[minmax(0,1fr)_7rem_6.5rem_2.5rem]";
+
+const PAYMENT_OPTIONS: {
+  id: "cash" | "transfer" | "card" | "mixed";
+  label: string;
+  icon: LucideIcon;
+}[] = [
+  { id: "cash", label: "Efectivo", icon: Banknote },
+  { id: "transfer", label: "Transferencia", icon: ArrowLeftRight },
+  { id: "card", label: "Datáfono", icon: CreditCard },
+  { id: "mixed", label: "Mixto", icon: Layers },
+];
+
+/** Dos montos redondos por encima del total: con qué billetes suelen pagar. */
+function suggestedCashAmounts(total: number): number[] {
+  if (total <= 0) return [];
+  const above = [10_000, 50_000, 100_000]
+    .map((step) => Math.ceil(total / step) * step)
+    .filter((n) => n > total);
+  const out = [...new Set(above)].sort((a, b) => a - b);
+  while (out.length < 2) {
+    const last = out[out.length - 1] ?? total;
+    const step = last >= 200_000 ? 100_000 : 50_000;
+    out.push((Math.floor(last / step) + 1) * step);
+  }
+  return [out[0]!, out[out.length - 1]!];
+}
 
 type ProductHit = {
   id: string;
@@ -216,86 +281,96 @@ function effectiveLineDiscountAmountCents(
 
 type PaymentTab = "cash" | "transfer" | "card" | "mixed" | "credit";
 
-function IconCoin() {
+/** Una fila de la factura: producto o kit. */
+function InvoiceLine({
+  name,
+  badge,
+  detail,
+  quantity,
+  maxQuantity,
+  total,
+  onQuantity,
+  onRemove,
+  children,
+}: {
+  name: string;
+  badge?: string;
+  detail: ReactNode;
+  quantity: number;
+  maxQuantity: number;
+  total: number;
+  onQuantity: (next: number) => void;
+  onRemove: () => void;
+  children?: ReactNode;
+}) {
   return (
-    <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth={1.8}>
-      <circle cx="12" cy="12" r="8" />
-      <path d="M12 8v8M9.5 10h5M9.5 14h5" strokeLinecap="round" />
-    </svg>
+    <li className={`py-4 ${panelRowClass}`}>
+      <div className={lineGridClass}>
+        <div className="min-w-0">
+          <p className={`break-words text-base ${panelStrongClass}`}>
+            {name}
+            {badge ? (
+              <span className={`ml-2 text-sm ${panelMutedClass}`}>{badge}</span>
+            ) : null}
+          </p>
+          <p className={`mt-0.5 text-sm ${panelMutedClass}`}>{detail}</p>
+        </div>
+        <div className="flex items-center justify-between max-sm:-mr-2.5">
+          <button
+            type="button"
+            className={stepBtnClass}
+            onClick={() => onQuantity(quantity - 1)}
+            disabled={quantity <= 1}
+            aria-label={`Quitar una unidad de ${name}`}
+          >
+            <Minus className="size-4" strokeWidth={1.75} aria-hidden />
+          </button>
+          <span
+            className={`min-w-6 text-center text-base font-medium ${panelStrongClass}`}
+            aria-label={`Cantidad: ${quantity}`}
+          >
+            {quantity}
+          </span>
+          <button
+            type="button"
+            className={stepBtnClass}
+            onClick={() => onQuantity(quantity + 1)}
+            disabled={quantity >= maxQuantity}
+            aria-label={`Agregar una unidad de ${name}`}
+          >
+            <Plus className="size-4" strokeWidth={1.75} aria-hidden />
+          </button>
+        </div>
+        <p
+          className={`text-base font-medium max-sm:order-4 max-sm:text-right sm:text-right ${panelStrongClass}`}
+        >
+          {formatCop(total)}
+        </p>
+        <button
+          type="button"
+          onClick={onRemove}
+          className="inline-flex min-h-10 items-center justify-self-start rounded-lg text-zinc-500 transition-colors hover:text-[var(--admin-loss)] max-sm:order-3 sm:w-10 sm:justify-center sm:justify-self-end sm:hover:bg-zinc-100 dark:text-zinc-400 dark:hover:text-[var(--admin-loss-dark)] dark:sm:hover:bg-zinc-800"
+          title="Quitar"
+          aria-label={`Quitar ${name}`}
+        >
+          <span className="text-sm sm:hidden">Quitar</span>
+          <Trash2
+            className="size-[18px] max-sm:hidden"
+            strokeWidth={1.65}
+            aria-hidden
+          />
+        </button>
+      </div>
+      {children}
+    </li>
   );
 }
 
-function IconCard() {
-  return (
-    <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth={1.8}>
-      <rect x="3" y="5" width="18" height="14" rx="2" />
-      <path d="M3 10h18" />
-    </svg>
-  );
+function focusWithoutTouchKeyboard(input: HTMLInputElement | null) {
+  if (window.matchMedia("(pointer: fine)").matches) {
+    input?.focus({ preventScroll: true });
+  }
 }
-
-function IconTransfer() {
-  return (
-    <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth={1.8}>
-      <path
-        d="M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function IconGrid() {
-  return (
-    <svg viewBox="0 0 24 24" className="size-4" fill="currentColor">
-      <rect x="4" y="4" width="6" height="6" rx="1" />
-      <rect x="14" y="4" width="6" height="6" rx="1" />
-      <rect x="4" y="14" width="6" height="6" rx="1" />
-      <rect x="14" y="14" width="6" height="6" rx="1" />
-    </svg>
-  );
-}
-
-function IconNotebook() {
-  return (
-    <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth={1.8}>
-      <path d="M6 4h12v16H6z" />
-      <path d="M9 8h6M9 12h6M9 16h4" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function IconHome() {
-  return (
-    <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth={1.8}>
-      <path d="M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1v-8.5Z" />
-    </svg>
-  );
-}
-
-function IconTrash({ className = "size-3.5" }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.8}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <path d="M3 6h18" />
-      <path d="M8 6V4h8v2" />
-      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
-      <path d="M10 11v6M14 11v6" />
-    </svg>
-  );
-}
-
-const removeLineBtnClass =
-  "inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-red-600 transition hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40";
 
 function useDebounced<T>(value: T, ms: number): T {
   const [v, setV] = useState(value);
@@ -311,70 +386,27 @@ export function NewInvoiceHeader({
 }: {
   editQuotation?: QuotationEditDraft;
 }) {
-  const editing = Boolean(editQuotation);
+  const ref = editQuotation?.invoiceRef;
   return (
-    <header className="mb-4 flex flex-wrap items-center justify-between gap-2 gap-y-2">
-      <div className="min-w-0">
-        <p className="text-[11px] text-zinc-500">
-          <Link
-            href="/admin/ventas"
-            className="hover:text-zinc-800 dark:hover:text-zinc-200"
-          >
-            Ventas
-          </Link>
-          <span className="mx-1.5 text-zinc-400">/</span>
-          {editing && editQuotation ? (
-            <>
-              <Link
-                href={`/admin/orders/${editQuotation.orderId}`}
-                className="hover:text-zinc-800 dark:hover:text-zinc-200"
-              >
-                Cotización #{editQuotation.invoiceRef}
-              </Link>
-              <span className="mx-1.5 text-zinc-400">/</span>
-              Editar
-            </>
-          ) : (
-            "Nueva factura"
-          )}
-        </p>
-        <h1 className="mt-0.5 text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 sm:text-2xl">
-          {editing && editQuotation
-            ? `Editar cotización #${editQuotation.invoiceRef}`
-            : "Nueva factura"}
-        </h1>
-        {editing ? (
-          <p className="mt-1 text-sm text-zinc-500">
-            Modificá cliente, productos o cantidades y guardá.
-          </p>
-        ) : null}
-      </div>
+    <>
       <Link
         href={
-          editing && editQuotation
-            ? `/admin/orders/${editQuotation.orderId}`
-            : "/admin/ventas"
+          editQuotation ? `/admin/orders/${editQuotation.orderId}` : "/admin/ventas"
         }
-        className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-zinc-300 bg-white text-zinc-700 transition hover:border-zinc-400 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:border-zinc-600 dark:hover:bg-zinc-800"
-        title={editing ? "Volver a la cotización" : "Volver a ventas"}
-        aria-label={editing ? "Volver a la cotización" : "Volver a ventas"}
+        className={`-ml-1 mb-2 inline-flex min-h-9 items-center gap-1 text-[15px] transition-colors hover:text-zinc-900 dark:hover:text-zinc-100 ${panelMutedClass}`}
       >
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={2}
-          className="size-4"
-          aria-hidden
-        >
-          <path
-            d="m15 18-6-6 6-6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
+        <ChevronLeft className="size-4 shrink-0" strokeWidth={1.75} aria-hidden />
+        {editQuotation ? `Cotización ${ref}` : "Ventas"}
       </Link>
-    </header>
+      <AdminModuleHeader
+        title={editQuotation ? `Editar cotización ${ref}` : "Nueva factura"}
+        subtitle={
+          editQuotation
+            ? "Cambia el cliente, los productos o las cantidades y guarda."
+            : undefined
+        }
+      />
+    </>
   );
 }
 
@@ -398,7 +430,7 @@ function errorMessage(code: string | undefined): string | null {
     case "credit_full":
       return "Si el abono cubre el total, usa Efectivo, Transferencia, Datáfono o Mixto.";
     case "kits_forbidden":
-      return "Kits está apagado en Configuración. Quitá los combos de la factura.";
+      return "Kits está apagado en Configuración. Quita los combos de la factura.";
     case "price_floor":
       return POS_PRICE_NOT_ALLOWED_MESSAGE;
     case "below_cost":
@@ -412,13 +444,11 @@ function errorMessage(code: string | undefined): string | null {
 
 function ConfirmInvoiceButton({
   disabled,
-  documentKind,
-  editingQuotation,
+  label,
   onConfirmIntent,
 }: {
   disabled: boolean;
-  documentKind: "sale" | "quotation";
-  editingQuotation?: boolean;
+  label: string;
   onConfirmIntent: () => void;
 }) {
   return (
@@ -430,13 +460,9 @@ function ConfirmInvoiceButton({
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") onConfirmIntent();
       }}
-      className="mt-4 w-full rounded-lg border border-[var(--admin-coral)] bg-[var(--admin-coral)] py-2.5 text-base font-semibold text-white transition hover:border-[var(--admin-coral-hover)] hover:bg-[var(--admin-coral-hover)] disabled:cursor-not-allowed disabled:opacity-45 sm:text-sm"
+      className={`${panelPrimaryBtnClass} h-[52px] w-full`}
     >
-      {editingQuotation
-        ? "Guardar cambios"
-        : documentKind === "quotation"
-          ? "Guardar cotización"
-          : "Confirmar factura"}
+      {label}
     </AdminFormSubmitButton>
   );
 }
@@ -482,6 +508,8 @@ export function NewInvoiceForm({
   const editingQuotation = Boolean(editQuotation);
   const quickNameInputRef = useRef<HTMLInputElement>(null);
   const customerSearchInputRef = useRef<HTMLInputElement>(null);
+  const productSearchInputRef = useRef<HTMLInputElement>(null);
+  const [previousCustomer, setPreviousCustomer] = useState<CustomerHit | null>(null);
   const confirmTapAtRef = useRef(0);
   const [quickModalOpen, setQuickModalOpen] = useState(false);
   const [quickName, setQuickName] = useState("");
@@ -492,11 +520,10 @@ export function NewInvoiceForm({
   const [productQuery, setProductQuery] = useState("");
   const debouncedProductQ = useDebounced(productQuery, 280);
   const [productHits, setProductHits] = useState<ProductHit[]>([]);
+  const [pricingOpenKey, setPricingOpenKey] = useState<string | null>(null);
   const [stockNotice, setStockNotice] = useState<string | null>(null);
   const [productLoading, setProductLoading] = useState(false);
 
-  const [kitQuery, setKitQuery] = useState("");
-  const debouncedKitQ = useDebounced(kitQuery, 280);
   const [kitHits, setKitHits] = useState<KitHit[]>([]);
   const [kitLoading, setKitLoading] = useState(false);
 
@@ -600,6 +627,10 @@ export function NewInvoiceForm({
     useState<PosElectronicMethod>("transfer");
   const [creditCashRaw, setCreditCashRaw] = useState("");
   const [creditTransferRaw, setCreditTransferRaw] = useState("");
+
+  useEffect(() => {
+    focusWithoutTouchKeyboard(productSearchInputRef.current);
+  }, []);
 
   const closeQuickCustomerModal = useCallback(() => {
     setQuickModalOpen(false);
@@ -711,8 +742,8 @@ export function NewInvoiceForm({
           setCustomerHits([]);
           setCustomerSearchError(
             res.status === 401
-              ? "Sesión expirada. Recargá e iniciá sesión."
-              : "No se pudo buscar. Tocá para reintentar.",
+              ? "Sesión expirada. Recarga e inicia sesión."
+              : "No se pudo buscar. Toca para reintentar.",
           );
         }
         return;
@@ -727,12 +758,12 @@ export function NewInvoiceForm({
         // Abort del useEffect (cleanup): no mostrar error.
         if (signal?.aborted) return;
         setCustomerHits([]);
-        setCustomerSearchError("La búsqueda tardó demasiado. Reintentá.");
+        setCustomerSearchError("La búsqueda tardó demasiado. Reintenta.");
         return;
       }
       if (!signal?.aborted) {
         setCustomerHits([]);
-        setCustomerSearchError("No se pudo buscar. Reintentá.");
+        setCustomerSearchError("No se pudo buscar. Reintenta.");
       }
     } finally {
       cleanup();
@@ -831,7 +862,7 @@ export function NewInvoiceForm({
       if (res.code === "auth") {
         setQuickError("Sesión expirada. Recarga la página e inicia sesión de nuevo.");
       } else if (res.code === "forbidden") {
-        setQuickError("No tenés permiso para crear clientes.");
+        setQuickError("No tienes permiso para crear clientes.");
       } else if (res.code === "duplicate_document") {
         setQuickError("Ya existe un cliente con esa cédula o documento.");
       } else if (res.code === "name") {
@@ -895,7 +926,7 @@ export function NewInvoiceForm({
       setKitLoading(false);
       return;
     }
-    const q = debouncedKitQ.trim();
+    const q = debouncedProductQ.trim();
     if (q.length < 1) {
       setKitHits([]);
       return;
@@ -928,7 +959,7 @@ export function NewInvoiceForm({
       ac.abort();
       cleanup();
     };
-  }, [debouncedKitQ, canUseKits]);
+  }, [debouncedProductQ, canUseKits]);
 
   useEffect(() => {
     const ac = new AbortController();
@@ -1040,11 +1071,6 @@ export function NewInvoiceForm({
     [shipOptions, shipChoice],
   );
 
-  const savedAddressOptions = useMemo(
-    () => shipOptions.filter((o): o is Extract<ShipOption, { kind: "address" }> => o.kind === "address"),
-    [shipOptions],
-  );
-
   const cashGivenCents = parseCopInputDigitsToInt(cashGivenRaw);
   const mixedCashCents = parseCopInputDigitsToInt(mixedCashRaw);
   const mixedTransferCents = parseCopInputDigitsToInt(mixedTransferRaw);
@@ -1061,6 +1087,8 @@ export function NewInvoiceForm({
     payment === "cash" && cashGivenCents >= totalCents
       ? cashGivenCents - totalCents
       : null;
+
+  const cashShort = cashGivenCents > 0 && cashGivenCents < totalCents;
 
   const mixedOk =
     mixedCashCents + mixedTransferCents === totalCents && totalCents > 0;
@@ -1090,6 +1118,17 @@ export function NewInvoiceForm({
     setCustomerHits([]);
   }
 
+  function openQuickCustomer() {
+    setQuickError(null);
+    setQuickModalOpen(true);
+  }
+
+  /** «Cambiar» recuerda el cliente para poder volver con «Cancelar». */
+  function changeCustomer() {
+    setPreviousCustomer(customer);
+    clearCustomer();
+  }
+
   function clearCustomer() {
     setCustomer(null);
     setCustomerWholesalePct(0);
@@ -1101,20 +1140,22 @@ export function NewInvoiceForm({
     window.setTimeout(() => customerSearchInputRef.current?.focus(), 0);
   }
 
+  /** Lo escrito todavía no se ha buscado: los resultados son de la búsqueda anterior. */
+  const searchTyping = productQuery.trim() !== debouncedProductQ.trim();
+  /** «kit…» o «combo…»: los kits van de primeros para no quedar debajo de los productos. */
+  const kitsFirst = canUseKits && /^(kit|combo)/i.test(productQuery.trim());
+
   function onProductSearchKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     if (e.key !== "Enter") return;
     e.preventDefault();
-    if (productLoading) return;
-    const first = productHits.find((p) => productStock(p) >= 1) ?? productHits[0];
-    if (first) addProduct(first);
-  }
-
-  function onKitSearchKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (e.key !== "Enter") return;
-    e.preventDefault();
-    if (kitLoading) return;
-    const first = kitHits.find((k) => k.available && k.max_stock >= 1);
-    if (first) addKit(first);
+    if (searchTyping || productLoading) return;
+    const product =
+      productHits.find((p) => productStock(p) >= 1) ?? productHits[0];
+    const kit = kitHits.find((k) => k.available && k.max_stock >= 1);
+    if (kitLoading && (kitsFirst || !product)) return;
+    // Enter agrega lo primero que se ve en la lista.
+    if (kit && (kitsFirst || !product)) addKit(kit);
+    else if (product) addProduct(product);
   }
 
   function onCustomerSearchKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
@@ -1175,6 +1216,8 @@ export function NewInvoiceForm({
     });
     setProductQuery("");
     setProductHits([]);
+    setKitHits([]);
+    focusWithoutTouchKeyboard(productSearchInputRef.current);
   }
 
   function setQty(key: string, q: number) {
@@ -1217,8 +1260,10 @@ export function NewInvoiceForm({
         { key: crypto.randomUUID(), kit: k, quantity: 1 },
       ];
     });
-    setKitQuery("");
+    setProductQuery("");
+    setProductHits([]);
     setKitHits([]);
+    focusWithoutTouchKeyboard(productSearchInputRef.current);
   }
 
   function setKitQty(key: string, q: number) {
@@ -1352,921 +1397,872 @@ export function NewInvoiceForm({
 
   const banner = errorMessage(initialError);
 
+  const isQuotation = documentKind === "quotation";
+  const productResults = productHits.map((p) => {
+    const stock = Number(p.stock_local ?? p.stock_quantity ?? 0);
+    return (
+      <button
+        key={p.id}
+        type="button"
+        onClick={() => addProduct(p)}
+        disabled={stock < 1}
+        className={resultBtnClass}
+      >
+        <span className={panelStrongClass}>{p.name}</span>
+        <span className={`text-sm ${panelMutedClass}`}>
+          {p.reference ? `${p.reference} · ` : null}
+          {formatCop(unitFinalCents(p, customerWholesalePct))}
+          {stock < 1
+            ? " · Agotado"
+            : stock < 6
+              ? ` · Quedan ${stock}`
+              : null}
+        </span>
+      </button>
+    );
+  });
+  const kitResults = kitHits.map((k) => (
+    <button
+      key={k.id}
+      type="button"
+      onClick={() => addKit(k)}
+      disabled={!k.available || k.max_stock < 1}
+      className={resultBtnClass}
+    >
+      <span className={panelStrongClass}>{k.name}</span>
+      <span className={`text-sm ${panelMutedClass}`}>
+        Kit · {formatCop(k.price_cents)}
+        {k.item_count > 0 ? ` · ${k.item_count} productos` : null}
+        {k.max_stock < 1
+            ? " · Agotado"
+            : k.max_stock < 6
+              ? ` · Quedan ${k.max_stock}`
+              : null}
+        {!k.is_published ? " · Borrador" : null}
+      </span>
+    </button>
+  ));
+  const searchLabel = canUseKits
+    ? "Buscar producto o kit por nombre o código"
+    : "Buscar producto por nombre o código";
+  const hasItems = lines.length > 0 || kitLines.length > 0;
+  const cashSuggestions = suggestedCashAmounts(totalCents);
+  const totalLabel = isQuotation ? "Total cotizado" : "Total";
+  const confirmLabel = editingQuotation
+    ? "Guardar cambios"
+    : isQuotation
+      ? "Guardar cotización"
+      : payment === "credit"
+        ? "Facturar a crédito"
+        : "Cobrar";
+  const blockedReason = canSubmit
+    ? null
+    : !hasItems
+      ? "Agrega al menos un producto."
+      : customer == null
+        ? "Elige un cliente."
+        : shipChoice == null || shipChoice === ""
+          ? "Elige cómo se entrega."
+          : priceBlocked
+            ? priceBlockedMessage
+            : !isQuotation && cartStockExceeded
+              ? "Hay líneas sin inventario. Ajusta las cantidades o guarda como cotización."
+              : !paymentOk
+                ? "Revisa el pago."
+                : "Revisa los datos para poder guardar.";
+
   return (
-    <div className="flex flex-col gap-4">
+    <div className="mt-4">
       {banner ? (
-        <p className="text-sm text-red-600 dark:text-red-400">{banner}</p>
+        <p role="alert" className={`mb-4 text-[15px] ${panelErrorTextClass}`}>
+          {banner}
+        </p>
       ) : null}
 
       <form
         action={createPosInvoiceAction}
-        className="flex flex-col gap-0"
         onSubmit={(e) =>
           onInvoiceFormSubmit(e, payloadJson, confirmTapAtRef.current)
         }
       >
         <input type="hidden" name="payload" value={payloadJson} readOnly />
 
-        <div className="grid min-w-0 grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(28rem,32rem)] xl:items-start xl:gap-10">
-          <section
-            className={`${sectionClass} order-2 min-w-0 xl:order-none xl:col-start-1 xl:row-start-1`}
-          >
-            <h2 className={sectionTitle}>
-              {canUseKits ? "Productos y kits" : "Productos"}
-            </h2>
-            <div className="relative mt-3">
-              <input
-                value={productQuery}
-                onChange={(e) => setProductQuery(e.target.value)}
-                onKeyDown={onProductSearchKeyDown}
-                placeholder="Buscar producto por nombre o código"
-                className={inputClass}
-                autoComplete="off"
-              />
-              {productQuery.trim().length > 0 ? (
-                <div className="absolute z-20 mt-1 max-h-64 w-full overflow-auto rounded-lg border border-zinc-200 bg-white py-1 shadow-md shadow-zinc-900/10 dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-lg dark:shadow-black/30">
-                  {productLoading ? (
-                    <p className="px-3 py-2 text-sm text-zinc-500 dark:text-zinc-400">
-                      Buscando…
-                    </p>
-                  ) : productHits.length === 0 ? (
-                    <p className="px-3 py-2 text-sm text-zinc-500 dark:text-zinc-400">
-                      Sin resultados.
-                    </p>
-                  ) : (
-                    productHits.map((p) => {
-                      const stock = Number(p.stock_local ?? p.stock_quantity ?? 0);
-                      return (
-                        <button
-                          key={p.id}
-                          type="button"
-                          onClick={() => addProduct(p)}
-                          disabled={stock < 1}
-                          className="flex w-full flex-col items-start gap-0.5 px-3 py-2.5 text-left text-sm transition hover:bg-zinc-50/80 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-zinc-800/90"
-                        >
-                          <span className="font-medium text-zinc-900 dark:text-zinc-100">
-                            {p.name}
-                          </span>
-                          <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                            {p.reference ? `${p.reference} · ` : null}
-                            {formatCop(unitFinalCents(p, customerWholesalePct))}
-                            {stock < 1
-                              ? " · Agotado"
-                              : stock < 6
-                                ? ` · Stock tienda: ${stock}`
-                                : null}
-                          </span>
-                        </button>
-                      );
-                    })
-                  )}
-                </div>
-              ) : null}
-            </div>
-            {stockNotice ? (
-              <p
-                role="alert"
-                className="mt-2 text-sm font-medium text-amber-700 dark:text-amber-300"
-              >
-                {stockNotice}
-              </p>
-            ) : null}
-            {canUseKits ? (
-            <div className="relative mt-4">
-              <input
-                value={kitQuery}
-                onChange={(e) => setKitQuery(e.target.value)}
-                onKeyDown={onKitSearchKeyDown}
-                placeholder="Buscar kit / combo"
-                className={inputClass}
-                autoComplete="off"
-              />
-              {kitQuery.trim().length > 0 ? (
-                <div className="absolute z-20 mt-1 max-h-64 w-full overflow-auto rounded-lg border border-zinc-200 bg-white py-1 shadow-md shadow-zinc-900/10 dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-lg dark:shadow-black/30">
-                  {kitLoading ? (
-                    <p className="px-3 py-2 text-sm text-zinc-500 dark:text-zinc-400">
-                      Buscando…
-                    </p>
-                  ) : kitHits.length === 0 ? (
-                    <p className="px-3 py-2 text-sm text-zinc-500 dark:text-zinc-400">
-                      Sin kits disponibles.
-                    </p>
-                  ) : (
-                    kitHits.map((k) => (
-                      <button
-                        key={k.id}
-                        type="button"
-                        onClick={() => addKit(k)}
-                        disabled={!k.available || k.max_stock < 1}
-                        className="flex w-full flex-col items-start gap-0.5 px-3 py-2.5 text-left text-sm transition hover:bg-zinc-50/80 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-zinc-800/90"
-                      >
-                        <span className="font-medium text-zinc-900 dark:text-zinc-100">
-                          {k.name}
-                          <span className="ml-1.5 text-[11px] font-semibold uppercase tracking-wide text-violet-700 dark:text-violet-300">
-                            Kit
-                          </span>
-                        </span>
-                        <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                          {formatCop(k.price_cents)}
-                          {k.item_count > 0 ? ` · ${k.item_count} productos` : null}
-                          {k.max_stock < 6 ? ` · Stock: ${k.max_stock}` : null}
-                          {!k.is_published ? " · Borrador" : null}
-                        </span>
-                      </button>
-                    ))
-                  )}
-                </div>
-              ) : null}
-            </div>
-            ) : null}
-          </section>
-
-          <section
-            className={`${sectionClass} order-3 min-w-0 xl:order-none xl:col-start-1 xl:row-start-2`}
-          >
-            <h2 className={sectionTitle}>Ítems seleccionados</h2>
-            {lines.length === 0 && kitLines.length === 0 ? (
-              <p className="mt-3 text-sm text-zinc-500 dark:text-zinc-400">
-                {canUseKits
-                  ? "Agrega productos o kits desde la búsqueda."
-                  : "Agrega productos desde la búsqueda."}
-              </p>
-            ) : (
-              <>
-                <ul className="mt-3 divide-y divide-zinc-100 dark:divide-zinc-800">
-                {lines.map((line) => {
-                  const stock = Number(
-                    line.product.stock_local ?? line.product.stock_quantity ?? 0,
-                  );
-                  const w = customerWholesalePct;
-                  let usedElsewhere = 0;
-                  for (const l of lines) {
-                    if (l.product.id === line.product.id && l.key !== line.key) {
-                      usedElsewhere += l.quantity;
-                    }
-                  }
-                  const maxQtyThisLine = Math.max(1, stock - usedElsewhere);
-                  const priced =
-                    pricingByKey.get(line.key) ?? linePricing(line, w, pricePolicy);
-                  const lineTotal = priced.unitFinal * line.quantity;
-                  const unitCatalogGross = priced.catalogGross;
-                  const unitLineGross = priced.unitFinal;
-                  const hasLineDiscount = priced.lineNetAfter < priced.lineNetBefore;
-                  const maxDiscNet = priced.lineNetBefore;
-                  const lineBlocked = priced.violatesPolicy || priced.belowCost;
-                  const showChargedInput =
-                    canEditLinePrice || line.chargedGrossRaw !== "";
-                  const showDiscountControls =
-                    pricePolicy.allowBelow || line.discountMode !== "none";
-                  const discBtn =
-                    "rounded-md px-2 py-1 text-[11px] font-medium transition";
-                  return (
-                    <li key={line.key} className="space-y-2 py-3 first:pt-0">
-                      <div className="flex flex-wrap items-center gap-3">
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm text-zinc-800 dark:text-zinc-200">
-                            {line.product.name}
-                          </p>
-                          <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                            {hasLineDiscount ||
-                            unitLineGross !== unitCatalogGross ? (
-                              <>
-                                <span className="mr-1 line-through opacity-60">
-                                  {formatCop(unitCatalogGross)}
-                                </span>
-                                <span className="font-medium text-zinc-700 dark:text-zinc-200">
-                                  {formatCop(unitLineGross)} c/u
-                                </span>
-                              </>
-                            ) : (
-                              <span>{formatCop(unitCatalogGross)} c/u</span>
-                            )}
-                            {line.product.has_vat
-                              ? ` · IVA ${String(saleVatPercentLabel(line.product.has_vat) ?? 0).replace(/\.0+$/, "")}%`
-                              : ""}
-                          </p>
-                          {showChargedInput ? (
-                            <label className="mt-1.5 flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-300">
-                              <span className="shrink-0">Cobrar</span>
-                              <input
-                                type="text"
-                                inputMode="numeric"
-                                placeholder={formatCopInputGrouping(unitCatalogGross)}
-                                value={line.chargedGrossRaw}
-                                onChange={(e) =>
-                                  setLineChargedGross(
-                                    line.key,
-                                    sanitizeCopIntegerTyping(e.target.value),
-                                  )
-                                }
-                                onBlur={() => {
-                                  const n = parseCopChargedPesos(line.chargedGrossRaw);
-                                  if (n > 0) {
-                                    setLineChargedGross(
-                                      line.key,
-                                      formatCopInputGrouping(n),
-                                    );
-                                  }
-                                }}
-                                className={[
-                                  "w-40 rounded-md border bg-white px-3 py-1.5 text-base tabular-nums text-zinc-900 sm:text-sm dark:bg-zinc-950 dark:text-zinc-100",
-                                  lineBlocked
-                                    ? "border-red-300 dark:border-red-800"
-                                    : "border-zinc-200/90 dark:border-zinc-700",
-                                ].join(" ")}
-                                aria-invalid={lineBlocked ? true : undefined}
-                              />
-                            </label>
-                          ) : null}
-                          {lineBlocked ? (
-                            <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">
-                              {priced.belowCost
-                                ? POS_BELOW_COST_MESSAGE
-                                : POS_PRICE_NOT_ALLOWED_MESSAGE}
-                            </p>
-                          ) : null}
-                          {line.quantity >= maxQtyThisLine ? (
-                            <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
-                              {stock < 1
-                                ? "Agotado en inventario"
-                                : stock === 1
-                                  ? "Solo hay 1 unidad en inventario"
-                                  : `Solo hay ${stock} unidades en inventario`}
-                            </p>
-                          ) : null}
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            className={btnIdle}
-                            onClick={() => setQty(line.key, line.quantity - 1)}
-                          >
-                            −
-                          </button>
-                          <span className="w-8 text-center text-sm tabular-nums text-zinc-900 dark:text-zinc-100">
-                            {line.quantity}
-                          </span>
-                          <button
-                            type="button"
-                            className={btnIdle}
-                            onClick={() => setQty(line.key, line.quantity + 1)}
-                            disabled={line.quantity >= maxQtyThisLine}
-                          >
-                            +
-                          </button>
-                        </div>
-                        <p className="text-sm tabular-nums text-zinc-800 dark:text-zinc-200">
-                          {formatCop(lineTotal)}
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => removeLine(line.key)}
-                          className={removeLineBtnClass}
-                          title="Quitar"
-                          aria-label={`Quitar ${line.product.name}`}
-                        >
-                          <IconTrash />
-                        </button>
-                      </div>
-                      {showDiscountControls ? (
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
-                        <span className="font-medium text-zinc-600 dark:text-zinc-300">
-                          Descuento (neto línea)
-                        </span>
-                        <span className="inline-flex rounded-lg border border-zinc-200 p-0.5 dark:border-zinc-700">
-                          {(["none", "percent", "amount"] as const).map((mode) => (
-                            <button
-                              key={mode}
-                              type="button"
-                              onClick={() => setLineDiscountMode(line.key, mode)}
-                              className={`${discBtn} ${
-                                line.discountMode === mode
-                                  ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950"
-                                  : "text-zinc-600 hover:bg-zinc-50 dark:text-zinc-300 dark:hover:bg-zinc-800"
-                              }`}
-                            >
-                              {mode === "none" ? "Ninguno" : mode === "percent" ? "%" : "$ COP"}
-                            </button>
-                          ))}
-                        </span>
-                        {line.discountMode === "percent" ? (
-                          <label className="inline-flex items-center gap-1.5 text-zinc-600 dark:text-zinc-300">
-                            <span>%</span>
-                            <input
-                              type="number"
-                              min={1}
-                              max={100}
-                              inputMode="numeric"
-                              value={line.discountPercent > 0 ? line.discountPercent : ""}
-                              onChange={(e) =>
-                                setLineDiscountPercent(
-                                  line.key,
-                                  Math.min(100, Math.max(0, Math.floor(Number(e.target.value) || 0))),
-                                )
-                              }
-                              className="w-16 rounded-md border border-zinc-200/90 bg-white px-2 py-1.5 text-base tabular-nums text-zinc-900 sm:w-14 sm:py-1 sm:text-xs dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
-                            />
-                          </label>
-                        ) : null}
-                        {line.discountMode === "amount" ? (
-                          <label className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 sm:max-w-xs">
-                            <span className="shrink-0 text-zinc-600 dark:text-zinc-300">Monto</span>
-                            <input
-                              type="text"
-                              inputMode="numeric"
-                              placeholder="0"
-                              value={line.discountAmountRaw}
-                              onChange={(e) =>
-                                setLineDiscountAmountRaw(line.key, e.target.value.replace(/\D/g, ""))
-                              }
-                              className="min-w-0 flex-1 rounded-md border border-zinc-200/90 bg-white px-2 py-1.5 text-base tabular-nums text-zinc-900 sm:py-1 sm:text-xs dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
-                            />
-                            <span className="shrink-0 text-[10px] text-zinc-400">
-                              máx. {formatCop(maxDiscNet)}
-                            </span>
-                          </label>
-                        ) : null}
-                      </div>
-                      ) : null}
-                    </li>
-                  );
-                })}
-                {kitLines.map((line) => {
-                  let usedElsewhere = 0;
-                  for (const l of kitLines) {
-                    if (l.kit.id === line.kit.id && l.key !== line.key) {
-                      usedElsewhere += l.quantity;
-                    }
-                  }
-                  const maxQtyThisLine = Math.max(1, line.kit.max_stock - usedElsewhere);
-                  const lineTotal = line.kit.price_cents * line.quantity;
-                  return (
-                    <li key={line.key} className="py-4">
-                      <div className="flex flex-wrap items-center gap-3">
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm text-zinc-800 dark:text-zinc-200">
-                            {line.kit.name}
-                            <span className="ml-1.5 text-[11px] font-semibold uppercase tracking-wide text-violet-700 dark:text-violet-300">
-                              Kit
-                            </span>
-                          </p>
-                          <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                            {formatCop(line.kit.price_cents)} c/u
-                            {line.kit.max_stock < 6
-                              ? ` · Stock: ${line.kit.max_stock}`
-                              : null}
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            className={btnIdle}
-                            onClick={() => setKitQty(line.key, line.quantity - 1)}
-                          >
-                            −
-                          </button>
-                          <span className="w-8 text-center text-sm tabular-nums text-zinc-900 dark:text-zinc-100">
-                            {line.quantity}
-                          </span>
-                          <button
-                            type="button"
-                            className={btnIdle}
-                            onClick={() => setKitQty(line.key, line.quantity + 1)}
-                            disabled={line.quantity >= maxQtyThisLine}
-                          >
-                            +
-                          </button>
-                        </div>
-                        <p className="text-sm tabular-nums text-zinc-800 dark:text-zinc-200">
-                          {formatCop(lineTotal)}
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => removeKitLine(line.key)}
-                          className={removeLineBtnClass}
-                          title="Quitar"
-                          aria-label={`Quitar ${line.kit.name}`}
-                        >
-                          <IconTrash />
-                        </button>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-              {cartStockExceeded ? (
-                <p className="mt-3 text-sm text-red-600 dark:text-red-400">
-                  {documentKind === "quotation"
-                    ? "Hay líneas sin stock suficiente. Podés guardar la cotización; al facturar se validará el inventario."
-                    : "La cantidad supera el stock disponible. Ajustá cantidades o quitá líneas."}
-                </p>
-              ) : null}
-              </>
-            )}
-          </section>
-
-          <div className="contents xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:flex xl:min-w-0 xl:flex-col xl:self-start xl:border-l xl:border-zinc-200/70 xl:pl-8 dark:xl:border-zinc-800 2xl:pl-10">
-            <section className={`${sectionClass} order-1 min-w-0 xl:border-t-0 xl:pt-0`}>
-              <h2 className={sectionTitle}>
-                Cliente <span className="text-red-600 dark:text-red-400">*</span>
-              </h2>
-              <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-stretch">
-                <div className="relative min-w-0 flex-1">
-                  {customer && customerQuery.trim().length === 0 ? (
-                    <div
-                      className={`${inputClass} flex items-center gap-2 pr-2`}
-                    >
+        <div className="flex min-w-0 flex-col xl:grid xl:grid-cols-[minmax(0,1fr)_23rem] xl:items-start xl:gap-x-12 2xl:gap-x-[72px]">
+          <div className="min-w-0">
+            <section
+              className="mb-4 grid gap-x-5 gap-y-2 sm:mb-5 sm:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]"
+              aria-label="Cliente y entrega"
+            >
+              <div className={topFieldClass}>
+                <p className={topLabelClass}>Cliente</p>
+                {customer && customerQuery.trim().length === 0 ? (
+                  <div className="flex h-11 min-w-0 items-center gap-3 rounded-lg border border-zinc-300 px-3 text-[15px] dark:border-zinc-700 dark:bg-zinc-900">
+                    <span className="min-w-0 flex-1 truncate">
                       <Link
                         href={`/admin/customers/${customer.id}`}
-                        className="min-w-0 flex-1 truncate font-medium text-zinc-900 underline-offset-2 hover:underline dark:text-zinc-100"
-                        title="Ver ficha del cliente"
+                        className={`underline-offset-2 hover:underline ${panelStrongClass}`}
+                        title={`Ver ficha de ${customer.name}`}
                       >
                         {customer.name}
                       </Link>
                       {posCustomerKind === "wholesale" ? (
-                        <span className="shrink-0 text-[11px] font-medium text-amber-700 dark:text-amber-300">
-                          Mayorista
-                          {customerWholesalePct > 0
-                            ? ` ${customerWholesalePct}%`
-                            : ""}
+                        <span className={panelMutedClass}>
+                          {" "}
+                          · Mayorista
+                          {customerWholesalePct > 0 ? ` ${customerWholesalePct}%` : ""}
                         </span>
                       ) : null}
-                      <button
-                        type="button"
-                        onClick={clearCustomer}
-                        className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
-                        title="Quitar cliente"
-                        aria-label="Quitar cliente y buscar otro"
-                      >
-                        <svg
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth={2}
-                          className="size-3.5"
-                          aria-hidden
-                        >
-                          <path
-                            d="M18 6 6 18M6 6l12 12"
-                            strokeLinecap="round"
-                          />
-                        </svg>
-                      </button>
-                    </div>
-                  ) : (
-                    <>
-                      <input
-                        ref={customerSearchInputRef}
-                        value={customerQuery}
-                        onChange={(e) => setCustomerQuery(e.target.value)}
-                        onKeyDown={onCustomerSearchKeyDown}
-                        placeholder="Buscar por nombre, cédula, email o teléfono"
-                        className={inputClass}
-                        autoComplete="off"
-                      />
-                      {customerQuery.trim().length > 0 ? (
-                        <div className="absolute z-20 mt-1 max-h-52 w-full overflow-auto rounded-lg border border-zinc-200 bg-white py-1 shadow-md shadow-zinc-900/10 dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-lg dark:shadow-black/30">
-                          {customerLoading ? (
-                            <p className="px-3 py-2 text-sm text-zinc-500 dark:text-zinc-400">
-                              Buscando…
-                            </p>
-                          ) : customerSearchError ? (
+                    </span>
+                    <button
+                      type="button"
+                      onClick={changeCustomer}
+                      className={`${textBtnClass} shrink-0 ${panelLinkClass}`}
+                      aria-label="Cambiar cliente"
+                    >
+                      Cambiar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={openQuickCustomer}
+                      className={`${textBtnClass} shrink-0 ${panelLinkClass}`}
+                      aria-label="Nuevo cliente"
+                    >
+                      Nuevo
+                    </button>
+                  </div>
+                ) : (
+                  <div className="relative min-w-0">
+                    <input
+                      ref={customerSearchInputRef}
+                      value={customerQuery}
+                      onChange={(e) => setCustomerQuery(e.target.value)}
+                      onKeyDown={onCustomerSearchKeyDown}
+                      placeholder="Nombre o cédula"
+                      aria-label="Buscar cliente por nombre, cédula, correo o teléfono"
+                      className={`${inputClass} !pr-20`}
+                      autoComplete="off"
+                    />
+                    <button
+                      type="button"
+                      onClick={
+                        previousCustomer
+                          ? () => selectCustomer(previousCustomer)
+                          : openQuickCustomer
+                      }
+                      className={`${textBtnClass} absolute right-3 top-0 ${panelLinkClass}`}
+                    >
+                      {previousCustomer ? "Cancelar" : "Nuevo"}
+                    </button>
+                    {customerQuery.trim().length > 0 ? (
+                      <div className={resultsPanelClass}>
+                        {customerLoading ? (
+                          <p className={resultNoteClass}>Buscando…</p>
+                        ) : customerSearchError ? (
+                          <button
+                            type="button"
+                            onClick={() => void searchCustomers(customerQuery.trim())}
+                            className={`${resultBtnClass} ${panelWarnTextClass}`}
+                          >
+                            {customerSearchError}
+                          </button>
+                        ) : customerHits.length === 0 ? (
+                          <>
+                            <p className={resultNoteClass}>Sin resultados.</p>
                             <button
                               type="button"
-                              onClick={() =>
-                                void searchCustomers(customerQuery.trim())
-                              }
-                              className="w-full px-3 py-2 text-left text-sm text-amber-800 hover:bg-amber-50 dark:text-amber-200 dark:hover:bg-amber-950/40"
+                              onClick={openQuickCustomer}
+                              className={`${resultBtnClass} ${panelLinkClass}`}
                             >
-                              {customerSearchError}
+                              Crear cliente nuevo
                             </button>
-                          ) : customerHits.length === 0 ? (
-                            <p className="px-3 py-2 text-sm text-zinc-500 dark:text-zinc-400">
-                              Sin resultados.
-                            </p>
-                          ) : (
-                            customerHits.map((c) => (
-                              <button
-                                key={c.id}
-                                type="button"
-                                onClick={() => selectCustomer(c)}
-                                className="flex w-full flex-col items-start gap-0.5 px-3 py-2.5 text-left text-sm transition hover:bg-zinc-50/80 dark:hover:bg-zinc-800/90"
+                          </>
+                        ) : (
+                          customerHits.map((c) => (
+                            <button
+                              key={c.id}
+                              type="button"
+                              onClick={() => selectCustomer(c)}
+                              className={resultBtnClass}
+                            >
+                              <span className={panelStrongClass}>{c.name}</span>
+                              <span
+                                className={`break-all text-sm ${panelMutedClass}`}
                               >
-                                <span className="font-medium text-zinc-900 dark:text-zinc-100">
-                                  {c.name}
-                                </span>
-                                <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                                  {[c.document_id, c.email, c.phone]
-                                    .filter(Boolean)
-                                    .join(" · ")}
-                                </span>
-                              </button>
-                            ))
-                          )}
-                        </div>
-                      ) : null}
-                    </>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setQuickError(null);
-                    setQuickModalOpen(true);
-                  }}
-                  className={`${btnIdle} shrink-0 px-3 py-2.5`}
-                >
-                  + Nuevo cliente
-                </button>
+                                {[c.document_id, c.email, c.phone]
+                                  .filter(Boolean)
+                                  .join(" · ")}
+                              </span>
+                            </button>
+                          ))
+                        )}
+                      </div>
+                    ) : null}
+                  </div>
+                )}
               </div>
-            </section>
 
-          <div className="order-4 flex min-w-0 flex-col xl:sticky xl:top-20 xl:z-10">
-            <section className={`${sectionClass} xl:order-none`}>
-              <h2 className={`${sectionTitle} flex items-center gap-2`}>
-                <IconHome />
-                Envío
-              </h2>
-              {!customer ? (
-                <p className="mt-3 text-sm text-zinc-500 dark:text-zinc-400">
-                  Selecciona un cliente para habilitar el envío
-                </p>
-              ) : (
-                <div className="mt-3 space-y-3">
-                  {shipLoading ? (
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                      Actualizando direcciones…
-                    </p>
-                  ) : null}
-                  <div>
-                    <label className={labelClass}>Entrega</label>
+              <div className={topFieldClass}>
+                <label htmlFor="invoice-ship" className={topLabelClass}>
+                  Entrega
+                </label>
+                <div className="min-w-0">
+                {!customer ? (
+                  <p className={`py-2.5 text-[15px] ${panelMutedClass}`}>
+                    Elige primero un cliente.
+                  </p>
+                ) : (
+                  <>
                     <select
+                      id="invoice-ship"
                       value={shipChoice ?? shipOptions[0]?.id ?? "pickup"}
                       onChange={(e) => setShipChoice(e.target.value || null)}
                       className={inputClass}
                     >
-                      {(shipOptions.length > 0 ? shipOptions : [PICKUP_SHIP_OPTION]).map(
-                        (o) => (
-                          <option key={o.id} value={o.id}>
-                            {o.label}
-                            {o.kind === "address" ? ` — ${o.detail}` : ""}
-                          </option>
-                        ),
-                      )}
+                      {(shipOptions.length > 0
+                        ? shipOptions
+                        : [PICKUP_SHIP_OPTION]
+                      ).map((o) => (
+                        <option key={o.id} value={o.id}>
+                          {o.label}
+                          {o.kind === "address" ? ` — ${o.detail}` : ""}
+                        </option>
+                      ))}
                     </select>
-                  </div>
-                  {selectedShipOption ? (
-                    <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                      <span className="font-medium text-zinc-800 dark:text-zinc-200">
-                        {selectedShipOption.label}
-                      </span>
-                      <span className="mx-1.5 text-zinc-400">·</span>
-                      <span className="whitespace-pre-line">
-                        {selectedShipOption.detail}
-                      </span>
-                    </p>
-                  ) : null}
-                  {shipChoice === "pickup" && savedAddressOptions.length > 0 ? (
-                    <div className="border-t border-dashed border-zinc-200/80 pt-3 dark:border-zinc-700">
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
-                        Otras direcciones guardadas
+                    {shipLoading ? (
+                      <p className={`mt-1.5 text-sm ${panelMutedClass}`}>
+                        Buscando direcciones…
                       </p>
-                      <ul className="mt-2 space-y-1.5 text-sm text-zinc-600 dark:text-zinc-400">
-                        {savedAddressOptions.map((o) => (
-                          <li key={o.id}>
-                            <span className="font-medium text-zinc-800 dark:text-zinc-200">
-                              {o.label}
-                            </span>
-                            <span className="text-zinc-400"> — </span>
-                            <span className="whitespace-pre-line">{o.detail}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ) : null}
+                    ) : selectedShipOption?.kind === "address" ? (
+                      <p
+                        className={`mt-1.5 whitespace-pre-line break-words text-sm ${panelMutedClass}`}
+                      >
+                        {selectedShipOption.detail}
+                      </p>
+                    ) : null}
+                  </>
+                )}
                 </div>
-              )}
+              </div>
             </section>
 
-            <section className={`${sectionClass} order-5 xl:order-none`}>
-              <h2 className={sectionTitle}>Tipo de documento</h2>
-              {editingQuotation ? (
-                <p className="mt-3 text-sm text-amber-700 dark:text-amber-300">
-                  Estás editando una cotización. Al guardar se actualiza la misma
-                  pre-factura (sin cobro ni descuento de stock).
+            <section aria-label={canUseKits ? "Productos y kits" : "Productos"}>
+              <div className="relative">
+                <input
+                  ref={productSearchInputRef}
+                  value={productQuery}
+                  onChange={(e) => setProductQuery(e.target.value)}
+                  onKeyDown={onProductSearchKeyDown}
+                  placeholder={searchLabel}
+                  aria-label={searchLabel}
+                  className={`${inputClass} !h-[52px] !px-4 !text-base`}
+                  autoComplete="off"
+                />
+                {productQuery.trim().length > 0 ? (
+                  <div className={resultsPanelClass}>
+                    {(productHits.length === 0 || (kitsFirst && kitLoading)) &&
+                    kitHits.length === 0 ? (
+                      <p className={resultNoteClass}>
+                        {searchTyping || productLoading || kitLoading
+                          ? "Buscando…"
+                          : "Sin resultados."}
+                      </p>
+                    ) : null}
+                    {kitsFirst ? kitResults : null}
+                    {kitsFirst && kitLoading ? null : productResults}
+                    {kitsFirst ? null : kitResults}
+                  </div>
+                ) : null}
+              </div>
+              {stockNotice ? (
+                <p
+                  role="alert"
+                  className={`mt-2 text-[15px] ${panelWarnTextClass}`}
+                >
+                  {stockNotice}
+                </p>
+              ) : null}
+            </section>
+
+            <section className="mt-7" aria-label="Productos de la factura">
+              <div
+                className={`${lineGridClass} pb-3 text-sm max-sm:hidden ${panelMutedClass}`}
+                aria-hidden
+              >
+                <span>Producto</span>
+                <span className="text-center">Cantidad</span>
+                <span className="text-right">Total</span>
+                <span />
+              </div>
+              {!hasItems ? (
+                <p
+                  className={`py-12 text-center text-[15px] ${panelRowClass} ${panelMutedClass}`}
+                >
+                  {canUseKits
+                    ? "Busca un producto o un kit para agregarlo."
+                    : "Busca un producto para agregarlo."}
                 </p>
               ) : (
-                <>
-              <div className={segmentTrackClass}>
-                {(
-                  [
-                    {
-                      id: "sale" as const,
-                      label: "Venta",
-                      hint: "Cobra y descuenta stock",
-                    },
-                    {
-                      id: "quotation" as const,
-                      label: "Cotización",
-                      hint: "Pre-factura sin cobro",
-                    },
-                  ] as const
-                ).map((tab) => {
-                  const active = documentKind === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => {
-                        setDocumentKind(tab.id);
-                        if (tab.id === "quotation" && payment === "credit") {
-                          setPayment("cash");
+                <ul role="list">
+                  {lines.map((line) => {
+                    const stock = Number(
+                      line.product.stock_local ?? line.product.stock_quantity ?? 0,
+                    );
+                    let usedElsewhere = 0;
+                    for (const l of lines) {
+                      if (l.product.id === line.product.id && l.key !== line.key) {
+                        usedElsewhere += l.quantity;
+                      }
+                    }
+                    const maxQtyThisLine = Math.max(1, stock - usedElsewhere);
+                    const priced =
+                      pricingByKey.get(line.key) ??
+                      linePricing(line, customerWholesalePct, pricePolicy);
+                    const unitCatalogGross = priced.catalogGross;
+                    const unitLineGross = priced.unitFinal;
+                    const priceChanged =
+                      priced.lineNetAfter < priced.lineNetBefore ||
+                      unitLineGross !== unitCatalogGross;
+                    const lineBlocked = priced.violatesPolicy || priced.belowCost;
+                    const showChargedInput =
+                      canEditLinePrice || line.chargedGrossRaw !== "";
+                    const showDiscountControls =
+                      pricePolicy.allowBelow || line.discountMode !== "none";
+                    const pricingOpen =
+                      pricingOpenKey === line.key ||
+                      line.discountMode !== "none" ||
+                      line.chargedGrossRaw !== "";
+                    return (
+                      <InvoiceLine
+                        key={line.key}
+                        name={line.product.name}
+                        quantity={line.quantity}
+                        maxQuantity={maxQtyThisLine}
+                        total={unitLineGross * line.quantity}
+                        onQuantity={(q) => setQty(line.key, q)}
+                        onRemove={() => removeLine(line.key)}
+                        detail={
+                          <>
+                            {priceChanged ? (
+                              <>
+                                <span className="mr-1.5 line-through">
+                                  {formatCop(unitCatalogGross)}
+                                </span>
+                                <span className={panelStrongClass}>
+                                  {formatCop(unitLineGross)}
+                                </span>
+                              </>
+                            ) : (
+                              formatCop(unitCatalogGross)
+                            )}
+                            {line.product.has_vat
+                              ? ` · IVA ${String(saleVatPercentLabel(line.product.has_vat) ?? 0).replace(/\.0+$/, "")}%`
+                              : ""}
+                          </>
                         }
-                      }}
-                      className={[
-                        "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-md px-2 py-2.5 text-center transition",
-                        active ? segmentBtnActive : segmentBtnIdle,
-                      ].join(" ")}
-                    >
-                      <span className="text-xs font-semibold sm:text-sm">{tab.label}</span>
-                      <span className="text-[10px] font-medium text-zinc-500 dark:text-zinc-400">
-                        {tab.hint}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-              {documentKind === "quotation" ? (
-                <p className="mt-2 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
-                  Queda como pre-factura: sin descontar stock ni registrar cobro.
+                      >
+                        {lineBlocked ? (
+                          <p
+                            role="alert"
+                            className={`mt-1 text-sm ${panelErrorTextClass}`}
+                          >
+                            {priced.belowCost
+                              ? POS_BELOW_COST_MESSAGE
+                              : POS_PRICE_NOT_ALLOWED_MESSAGE}
+                          </p>
+                        ) : null}
+                        {line.quantity >= maxQtyThisLine ? (
+                          <p className={`mt-1 text-sm ${panelWarnTextClass}`}>
+                            {stock < 1
+                              ? "Agotado en inventario"
+                              : stock === 1
+                                ? "Solo hay 1 unidad en inventario"
+                                : `Solo hay ${stock} unidades en inventario`}
+                          </p>
+                        ) : null}
+                        {!showChargedInput &&
+                        !showDiscountControls ? null : !pricingOpen ? (
+                          <button
+                            type="button"
+                            onClick={() => setPricingOpenKey(line.key)}
+                            className={`inline-flex min-h-9 items-center text-sm ${panelLinkClass}`}
+                          >
+                            {showDiscountControls
+                              ? "Cambiar precio o descuento"
+                              : "Cambiar precio"}
+                          </button>
+                        ) : (
+                          <div className="mt-3 flex flex-wrap items-end gap-x-5 gap-y-3">
+                            {showChargedInput ? (
+                              <label className="block w-36">
+                                <span className={`mb-1 block text-sm ${panelMutedClass}`}>
+                                  Precio a cobrar
+                                </span>
+                                <input
+                                  type="text"
+                                  inputMode="numeric"
+                                  placeholder={formatCopInputGrouping(unitCatalogGross)}
+                                  value={line.chargedGrossRaw}
+                                  onChange={(e) =>
+                                    setLineChargedGross(
+                                      line.key,
+                                      sanitizeCopIntegerTyping(e.target.value),
+                                    )
+                                  }
+                                  onBlur={() => {
+                                    const n = parseCopChargedPesos(line.chargedGrossRaw);
+                                    if (n > 0) {
+                                      setLineChargedGross(
+                                        line.key,
+                                        formatCopInputGrouping(n),
+                                      );
+                                    }
+                                  }}
+                                  className={`${inputClass} !h-10 ${
+                                    lineBlocked
+                                      ? "!border-[var(--admin-loss)] dark:!border-[var(--admin-loss-dark)]"
+                                      : ""
+                                  }`}
+                                  aria-invalid={lineBlocked ? true : undefined}
+                                />
+                              </label>
+                            ) : null}
+                            {showDiscountControls ? (
+                              <div>
+                                <span className={`mb-1 block text-sm ${panelMutedClass}`}>
+                                  Descuento
+                                  {line.discountMode === "amount"
+                                    ? ` (máximo ${formatCop(priced.lineNetBefore)})`
+                                    : ""}
+                                </span>
+                                <div className="flex flex-wrap gap-1.5">
+                                  {(
+                                    [
+                                      ["none", "Ninguno"],
+                                      ["percent", "%"],
+                                      ["amount", "$"],
+                                    ] as const
+                                  ).map(([mode, label]) => (
+                                    <button
+                                      key={mode}
+                                      type="button"
+                                      onClick={() => setLineDiscountMode(line.key, mode)}
+                                      aria-pressed={line.discountMode === mode}
+                                      className={`${optionClass(line.discountMode === mode)} !h-10 min-w-10 !px-3 !text-sm`}
+                                    >
+                                      {label}
+                                    </button>
+                                  ))}
+                                  {line.discountMode === "percent" ? (
+                                    <input
+                                      type="number"
+                                      min={1}
+                                      max={100}
+                                      inputMode="numeric"
+                                      aria-label="Porcentaje de descuento"
+                                      placeholder="0"
+                                      value={
+                                        line.discountPercent > 0
+                                          ? line.discountPercent
+                                          : ""
+                                      }
+                                      onChange={(e) =>
+                                        setLineDiscountPercent(
+                                          line.key,
+                                          Math.min(
+                                            100,
+                                            Math.max(
+                                              0,
+                                              Math.floor(Number(e.target.value) || 0),
+                                            ),
+                                          ),
+                                        )
+                                      }
+                                      className={`${inputClass} !h-10 !w-20`}
+                                    />
+                                  ) : null}
+                                  {line.discountMode === "amount" ? (
+                                    <input
+                                      type="text"
+                                      inputMode="numeric"
+                                      aria-label="Monto del descuento"
+                                      placeholder="0"
+                                      value={line.discountAmountRaw}
+                                      onChange={(e) =>
+                                        setLineDiscountAmountRaw(
+                                          line.key,
+                                          e.target.value.replace(/\D/g, ""),
+                                        )
+                                      }
+                                      className={`${inputClass} !h-10 !w-28`}
+                                    />
+                                  ) : null}
+                                </div>
+                              </div>
+                            ) : null}
+                          </div>
+                        )}
+                      </InvoiceLine>
+                    );
+                  })}
+                  {kitLines.map((line) => {
+                    let usedElsewhere = 0;
+                    for (const l of kitLines) {
+                      if (l.kit.id === line.kit.id && l.key !== line.key) {
+                        usedElsewhere += l.quantity;
+                      }
+                    }
+                    return (
+                      <InvoiceLine
+                        key={line.key}
+                        name={line.kit.name}
+                        badge="Kit"
+                        detail={
+                          <>
+                            {formatCop(line.kit.price_cents)}
+                            {line.kit.max_stock < 6
+                              ? ` · Quedan ${line.kit.max_stock}`
+                              : null}
+                          </>
+                        }
+                        quantity={line.quantity}
+                        maxQuantity={Math.max(1, line.kit.max_stock - usedElsewhere)}
+                        total={line.kit.price_cents * line.quantity}
+                        onQuantity={(q) => setKitQty(line.key, q)}
+                        onRemove={() => removeKitLine(line.key)}
+                      />
+                    );
+                  })}
+                </ul>
+              )}
+              {cartStockExceeded ? (
+                <p className={`pb-4 text-[15px] ${panelErrorTextClass}`}>
+                  {isQuotation
+                    ? "Hay líneas sin inventario suficiente. Puedes guardar la cotización; al facturar se revisa el inventario."
+                    : "La cantidad supera el inventario disponible. Ajusta las cantidades o quita líneas."}
                 </p>
               ) : null}
-                </>
-              )}
+            </section>
+          </div>
+
+          <div className="contents xl:sticky xl:top-20 xl:block xl:min-w-0">
+            <section className="max-xl:hidden" aria-label="Total de la factura">
+              <p className={`text-[15px] ${panelMutedClass}`}>{totalLabel}</p>
+              <p
+                className={`mt-1 whitespace-nowrap font-medium leading-none tracking-[-0.02em] ${panelStrongClass} ${
+                  totalCents >= 10_000_000 ? "text-[42px]" : "text-[52px]"
+                }`}
+              >
+                {formatCop(totalCents)}
+              </p>
             </section>
 
-            {documentKind === "sale" ? (
-            <section className={`${sectionClass} order-5 xl:order-none`}>
-              <h2 className={sectionTitle}>Método de pago</h2>
-              <div className={segmentTrackClass}>
-                {(
-                  [
-                    { id: "cash" as const, label: "Efectivo", icon: <IconCoin /> },
-                    { id: "transfer" as const, label: "Transferencia", icon: <IconTransfer /> },
-                    { id: "card" as const, label: "Datáfono", icon: <IconCard /> },
-                    { id: "mixed" as const, label: "Mixto", icon: <IconGrid /> },
-                    ...(canUseCredit
-                      ? [
-                          {
-                            id: "credit" as const,
-                            label: "Crédito",
-                            icon: <IconNotebook />,
-                          },
-                        ]
-                      : []),
-                  ]
-                ).map((tab) => {
-                  const active = payment === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => setPayment(tab.id)}
-                      className={[
-                        "flex flex-auto flex-col items-center justify-center gap-1 rounded-md px-1 py-2.5 text-center text-[11px] font-medium transition sm:flex-row sm:px-2 sm:text-sm xl:flex-col xl:text-xs [&>svg]:shrink-0",
-                        active ? segmentBtnActive : segmentBtnIdle,
-                      ].join(" ")}
-                    >
-                      {tab.icon}
-                      {tab.label}
-                    </button>
-                  );
-                })}
-              </div>
+            <div
+              className={`space-y-1 text-sm empty:hidden max-xl:border-t max-xl:border-zinc-200 max-xl:pt-5 max-xl:dark:border-zinc-800 xl:mt-3 ${panelMutedClass}`}
+            >
+              {wholesaleSavingsNetCents > 0 ? (
+                <p>
+                  Precio de lista {formatCop(catalogNetSubtotalCents)}, menos{" "}
+                  {formatCop(wholesaleSavingsNetCents)} de mayorista (
+                  {customerWholesalePct}%)
+                </p>
+              ) : posCustomerKind === "wholesale" &&
+                customerWholesalePct <= 0 &&
+                lines.length > 0 ? (
+                <p className={panelWarnTextClass}>
+                  Este mayorista no tiene porcentaje de descuento en su ficha.
+                </p>
+              ) : null}
+              <p>
+                {vatCents > 0
+                  ? `Subtotal ${formatCop(subtotalCents)}, IVA ${formatCop(vatCents)}`
+                  : "Sin IVA"}
+              </p>
+            </div>
 
-              {payment === "cash" ? (
-                <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                  <div>
-                    <label className={labelClass}>Cuánto me dieron</label>
+            {isQuotation ? (
+              <p className={`mt-5 text-[15px] leading-relaxed xl:mt-7 ${panelMutedClass}`}>
+                {editingQuotation
+                  ? "Al guardar se actualiza la misma cotización, sin cobrar ni descontar inventario. Después puedes facturarla desde su detalle."
+                  : "Se guarda como cotización, sin cobrar ni descontar inventario."}
+              </p>
+            ) : (
+              <section className="mt-5 xl:mt-7" aria-label="Pago">
+                <p className={labelClass}>Método de pago</p>
+                <div className="grid grid-cols-[1fr_1.3fr_1fr_1fr] gap-1.5">
+                  {PAYMENT_OPTIONS.map(({ id, label, icon: Icon }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setPayment(id)}
+                      aria-pressed={payment === id}
+                      className={`${optionClass(payment === id)} !h-[68px] flex-col gap-1.5 !px-0 !text-[13px]`}
+                    >
+                      <Icon
+                        className={`size-5 shrink-0 ${
+                          payment === id
+                            ? "text-[var(--admin-coral)] dark:text-[#b79cf6]"
+                            : panelMutedClass
+                        }`}
+                        strokeWidth={1.65}
+                        aria-hidden
+                      />
+                      {label}
+                    </button>
+                  ))}
+                  {canUseCredit ? (
+                    <button
+                      type="button"
+                      onClick={() => setPayment("credit")}
+                      aria-pressed={payment === "credit"}
+                      className={`${optionClass(payment === "credit")} col-span-4 gap-2 !text-[13px]`}
+                    >
+                      <HandCoins
+                        className={`size-5 shrink-0 ${
+                          payment === "credit"
+                            ? "text-[var(--admin-coral)] dark:text-[#b79cf6]"
+                            : panelMutedClass
+                        }`}
+                        strokeWidth={1.65}
+                        aria-hidden
+                      />
+                      Crédito
+                    </button>
+                  ) : null}
+                </div>
+
+                {payment === "cash" ? (
+                  <div className="mt-6">
+                    <label htmlFor="cash-given" className={labelClass}>
+                      Cuánto me dieron
+                    </label>
                     <input
+                      id="cash-given"
                       value={cashGivenRaw}
-                      onChange={(e) => setCashGivenRaw(e.target.value)}
+                      onChange={(e) =>
+                        setCashGivenRaw(sanitizeCopIntegerTyping(e.target.value))
+                      }
                       inputMode="numeric"
-                      placeholder="Opcional"
+                      placeholder="$ 0"
+                      autoComplete="off"
+                      className={`${inputClass} !h-[52px] !px-4 !text-xl font-medium`}
+                    />
+                    {totalCents > 0 ? (
+                      <div className="mt-2 grid grid-cols-3 gap-2">
+                        {[totalCents, ...cashSuggestions].map((amount, i) => (
+                          <button
+                            key={i}
+                            type="button"
+                            onClick={() =>
+                              setCashGivenRaw(formatCopInputGrouping(amount))
+                            }
+                            aria-pressed={cashGivenCents === amount}
+                            className={optionClass(cashGivenCents === amount)}
+                          >
+                            {i === 0 ? "Exacto" : formatCop(amount)}
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
+                    <p className="mt-3 flex items-baseline justify-between gap-3 text-base">
+                      <span className={panelMutedClass}>
+                        {cashShort ? "Falta" : "Cuánto regreso"}
+                      </span>
+                      <span
+                        className={`font-medium ${cashShort ? panelWarnTextClass : panelStrongClass}`}
+                      >
+                        {cashShort
+                          ? formatCop(totalCents - cashGivenCents)
+                          : changeCents !== null && hasItems
+                            ? formatCop(changeCents)
+                            : "—"}
+                      </span>
+                    </p>
+                  </div>
+                ) : null}
+
+                {payment === "transfer" ? (
+                  <div className="mt-6">
+                    <label htmlFor="transfer-ref" className={labelClass}>
+                      Referencia (opcional)
+                    </label>
+                    <input
+                      id="transfer-ref"
+                      value={transferRef}
+                      onChange={(e) => setTransferRef(e.target.value)}
                       className={inputClass}
+                      placeholder="Ej. comprobante 12345"
                     />
                   </div>
-                  <div>
-                    <label className={labelClass}>Cuánto regreso</label>
-                    <p className="mt-1.5 text-sm font-medium tabular-nums text-zinc-900 dark:text-zinc-100">
-                      {changeCents !== null ? formatCop(changeCents) : "—"}
-                    </p>
-                  </div>
-                </div>
-              ) : null}
+                ) : null}
 
-              {payment === "transfer" ? (
-                <div className="mt-4">
-                  <label className={labelClass}>Referencia (opcional)</label>
-                  <input
-                    value={transferRef}
-                    onChange={(e) => setTransferRef(e.target.value)}
-                    className={inputClass}
-                    placeholder="Ej. comprobante #12345"
-                  />
-                </div>
-              ) : null}
-
-              {payment === "mixed" ? (
-                <div className="mt-4 space-y-3">
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                    Los dos importes deben sumar el total exacto.
-                  </p>
-                  <div>
-                    <label htmlFor="mixed-electronic" className={labelClass}>
-                      La otra parte entra por
-                    </label>
-                    <select
-                      id="mixed-electronic"
-                      value={mixedElectronic}
-                      onChange={(e) =>
-                        setMixedElectronic(e.target.value as PosElectronicMethod)
-                      }
-                      className={inputClass}
-                    >
-                      <option value="transfer">Transferencia</option>
-                      <option value="card">Datáfono</option>
-                    </select>
-                  </div>
-                  <div className="grid gap-3 sm:grid-cols-2">
+                {payment === "mixed" ? (
+                  <div className="mt-6 space-y-4">
                     <div>
-                      <label className={labelClass}>Efectivo</label>
-                      <input
-                        value={mixedCashRaw}
-                        onChange={(e) => setMixedCashRaw(e.target.value)}
-                        inputMode="numeric"
-                        className={inputClass}
-                      />
-                    </div>
-                    <div>
-                      <label className={labelClass}>
-                        {mixedElectronic === "card" ? "Datáfono" : "Transferencia"}
+                      <label htmlFor="mixed-electronic" className={labelClass}>
+                        Además del efectivo, pagan por
                       </label>
-                      <input
-                        value={mixedTransferRaw}
-                        onChange={(e) => setMixedTransferRaw(e.target.value)}
-                        inputMode="numeric"
+                      <select
+                        id="mixed-electronic"
+                        value={mixedElectronic}
+                        onChange={(e) =>
+                          setMixedElectronic(e.target.value as PosElectronicMethod)
+                        }
                         className={inputClass}
-                      />
+                      >
+                        <option value="transfer">Transferencia</option>
+                        <option value="card">Datáfono</option>
+                      </select>
                     </div>
-                  </div>
-                  {!mixedOk && totalCents > 0 ? (
-                    <p className="text-xs font-medium text-amber-700 dark:text-amber-300">
-                      La suma debe ser {formatCop(totalCents)}.
-                    </p>
-                  ) : null}
-                </div>
-              ) : null}
-
-              {payment === "credit" ? (
-                <div className="mt-4 space-y-3">
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                    La venta cuenta hoy y baja stock. Caja solo se mueve con el
-                    abono inicial. El resto queda como deuda del cliente.
-                  </p>
-                  {creditCustomerBlocked ? (
-                    <p className="text-xs font-medium text-amber-700 dark:text-amber-300">
-                      Elegí un cliente nominado. Cliente Final no puede llevar crédito.
-                    </p>
-                  ) : null}
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div>
-                      <label className={labelClass}>Abono efectivo</label>
-                      <input
-                        value={creditCashRaw}
-                        onChange={(e) => setCreditCashRaw(e.target.value)}
-                        inputMode="numeric"
-                        placeholder="0"
-                        className={inputClass}
-                      />
-                    </div>
-                    <div>
-                      <label className={labelClass}>Abono transferencia</label>
-                      <input
-                        value={creditTransferRaw}
-                        onChange={(e) => setCreditTransferRaw(e.target.value)}
-                        inputMode="numeric"
-                        placeholder="0"
-                        className={inputClass}
-                      />
-                    </div>
-                  </div>
-                  <p className="text-sm tabular-nums text-zinc-700 dark:text-zinc-300">
-                    Pendiente:{" "}
-                    <span className="font-semibold text-zinc-900 dark:text-zinc-100">
-                      {formatCop(creditPendingCents)}
-                    </span>
-                  </p>
-                  {!creditDownOk && totalCents > 0 ? (
-                    <p className="text-xs font-medium text-amber-700 dark:text-amber-300">
-                      El abono tiene que ser menor al total. Si cubre todo, usá
-                      Efectivo, Transferencia, Datáfono o Mixto.
-                    </p>
-                  ) : null}
-                </div>
-              ) : null}
-            </section>
-            ) : null}
-
-            <section className={`${sectionClass} order-6 xl:order-none`}>
-              <h2 className={sectionTitle}>Resumen</h2>
-              <dl className="mt-3 space-y-2 text-sm text-zinc-600 dark:text-zinc-400">
-                  {wholesaleSavingsNetCents > 0 ? (
-                    <>
-                      <div className="flex justify-between gap-2">
-                        <dt>Subtotal (precio de lista)</dt>
-                        <dd className="tabular-nums font-medium text-zinc-900 dark:text-zinc-100">
-                          {formatCop(catalogNetSubtotalCents)}
-                        </dd>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label htmlFor="mixed-cash" className={labelClass}>
+                          Efectivo
+                        </label>
+                        <input
+                          id="mixed-cash"
+                          value={mixedCashRaw}
+                          onChange={(e) => setMixedCashRaw(e.target.value)}
+                          inputMode="numeric"
+                          placeholder="0"
+                          className={inputClass}
+                        />
                       </div>
-                      <div className="flex justify-between gap-2">
-                        <dt className="text-emerald-700 dark:text-emerald-400">
-                          Descuento mayorista ({customerWholesalePct}%)
-                        </dt>
-                        <dd className="tabular-nums font-medium text-emerald-800 dark:text-emerald-300">
-                          −{formatCop(wholesaleSavingsNetCents)}
-                        </dd>
+                      <div>
+                        <label htmlFor="mixed-transfer" className={labelClass}>
+                          {mixedElectronic === "card" ? "Datáfono" : "Transferencia"}
+                        </label>
+                        <input
+                          id="mixed-transfer"
+                          value={mixedTransferRaw}
+                          onChange={(e) => setMixedTransferRaw(e.target.value)}
+                          inputMode="numeric"
+                          placeholder="0"
+                          className={inputClass}
+                        />
                       </div>
-                    </>
-                  ) : posCustomerKind === "wholesale" &&
-                    customerWholesalePct <= 0 &&
-                    lines.length > 0 ? (
-                    <p className="text-xs text-amber-700 dark:text-amber-300">
-                      Cliente mayorista sin porcentaje de descuento configurado en su ficha.
+                    </div>
+                    <p
+                      className={`text-sm ${
+                        !mixedOk && totalCents > 0
+                          ? panelWarnTextClass
+                          : panelMutedClass
+                      }`}
+                    >
+                      {totalCents > 0
+                        ? `Los dos valores deben sumar ${formatCop(totalCents)}.`
+                        : "Los dos valores deben sumar el total."}
                     </p>
-                  ) : null}
-                  <div className="flex justify-between gap-2">
-                    <dt>
-                      Subtotal
-                      {customerWholesalePct > 0 ? (
-                        <span className="mt-0.5 block text-[10px] font-normal normal-case text-zinc-400 dark:text-zinc-500">
-                          (neto mercancía)
-                        </span>
-                      ) : null}
-                    </dt>
-                    <dd className="tabular-nums font-medium text-zinc-900 dark:text-zinc-100">
-                      {formatCop(subtotalCents)}
-                    </dd>
                   </div>
-                  <div className="flex justify-between gap-2 border-t border-zinc-200/70 pt-2 dark:border-zinc-800">
-                    <dt>IVA</dt>
-                    <dd className="tabular-nums font-medium text-zinc-900 dark:text-zinc-100">
-                      {formatCop(vatCents)}
-                    </dd>
+                ) : null}
+
+                {payment === "credit" ? (
+                  <div className="mt-6 space-y-4">
+                    {creditCustomerBlocked ? (
+                      <p className={`text-[15px] ${panelWarnTextClass}`}>
+                        Elige un cliente con nombre. Cliente Final no puede llevar
+                        crédito.
+                      </p>
+                    ) : null}
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label htmlFor="credit-cash" className={labelClass}>
+                          Abono efectivo
+                        </label>
+                        <input
+                          id="credit-cash"
+                          value={creditCashRaw}
+                          onChange={(e) => setCreditCashRaw(e.target.value)}
+                          inputMode="numeric"
+                          placeholder="0"
+                          className={inputClass}
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="credit-transfer" className={labelClass}>
+                          Abono transfer.
+                        </label>
+                        <input
+                          id="credit-transfer"
+                          value={creditTransferRaw}
+                          onChange={(e) => setCreditTransferRaw(e.target.value)}
+                          inputMode="numeric"
+                          placeholder="0"
+                          className={inputClass}
+                        />
+                      </div>
+                    </div>
+                    <p className="flex items-baseline justify-between gap-3 text-base">
+                      <span className={panelMutedClass}>Queda debiendo</span>
+                      <span className={`font-medium ${panelStrongClass}`}>
+                        {formatCop(creditPendingCents)}
+                      </span>
+                    </p>
+                    {!creditDownOk && totalCents > 0 ? (
+                      <p className={`text-sm ${panelWarnTextClass}`}>
+                        El abono debe ser menor al total. Si lo cubre todo, usa
+                        Efectivo, Transferencia, Datáfono o Mixto.
+                      </p>
+                    ) : null}
+                    <p className={`text-sm ${panelMutedClass}`}>
+                      La venta cuenta hoy y descuenta inventario. A la caja solo entra
+                      el abono.
+                    </p>
                   </div>
-                  <div className="flex justify-between gap-2 border-t border-zinc-200/70 pt-2 dark:border-zinc-800">
-                    <dt className="font-medium text-zinc-800 dark:text-zinc-200">
-                      {documentKind === "quotation" ? "Total cotizado" : "Total a cobrar"}
-                    </dt>
-                    <dd className="text-xl font-semibold tabular-nums tracking-tight text-zinc-900 dark:text-zinc-50">
-                      {formatCop(totalCents)}
-                    </dd>
-                  </div>
-              </dl>
-              <p className="mt-4 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
-                {editingQuotation
-                  ? "Los cambios reemplazan la cotización actual. Después podés facturarla desde el detalle."
-                  : documentKind === "quotation"
-                    ? "Se guarda como cotización (pre-factura) sin cobro ni descuento de stock."
-                    : "Verificá cliente, productos y pago antes de confirmar."}
+                ) : null}
+              </section>
+            )}
+
+            {/* Celular: el total y el botón quedan fijos sobre el menú. */}
+            <div className="max-xl:sticky max-xl:bottom-[calc(4.3rem+env(safe-area-inset-bottom,0px))] max-xl:z-10 max-xl:order-last max-xl:-mx-4 max-xl:mt-2 max-xl:border-t max-xl:border-zinc-200 max-xl:bg-white max-xl:px-4 max-xl:py-3 md:max-xl:-mx-6 md:max-xl:px-6 lg:max-xl:bottom-0 lg:max-xl:-mx-10 lg:max-xl:px-10 max-xl:dark:border-zinc-800 max-xl:dark:bg-zinc-950 xl:mt-6">
+              <p className="mb-2 flex items-baseline justify-between gap-3 xl:hidden">
+                <span className={`text-[15px] ${panelMutedClass}`}>{totalLabel}</span>
+                <span className={`text-[26px] font-medium leading-none ${panelStrongClass}`}>
+                  {formatCop(totalCents)}
+                </span>
               </p>
-              {!canSubmit ? (
-                <p className="mt-3 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
-                  {customer == null
-                    ? "Elegí un cliente para poder guardar."
-                    : lines.length === 0 && kitLines.length === 0
-                      ? "Agregá al menos un producto."
-                      : shipChoice == null || shipChoice === ""
-                        ? "Elegí cómo se entrega."
-                        : priceBlocked
-                          ? priceBlockedMessage
-                          : documentKind !== "quotation" && cartStockExceeded
-                            ? "Hay líneas sin stock. Ajustá cantidades o guardá como cotización."
-                            : !paymentOk
-                              ? "Revisá el pago antes de confirmar."
-                              : "Revisá los datos para poder guardar."}
-                </p>
-              ) : null}
               <ConfirmInvoiceButton
                 disabled={!canSubmit}
-                documentKind={documentKind}
-                editingQuotation={editingQuotation}
+                label={confirmLabel}
                 onConfirmIntent={() => {
                   confirmTapAtRef.current = Date.now();
                 }}
               />
-            </section>
-          </div>
+              {blockedReason ? (
+                <p
+                  role="status"
+                  className={`mt-2 text-center text-sm ${panelMutedClass}`}
+                >
+                  {blockedReason}
+                </p>
+              ) : null}
+            </div>
+
+            {editingQuotation ? null : (
+              <div className="mt-5 xl:mt-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDocumentKind(isQuotation ? "sale" : "quotation");
+                    if (!isQuotation && payment === "credit") setPayment("cash");
+                  }}
+                  className={`${panelSecondaryBtnClass} w-full gap-2`}
+                >
+                  {isQuotation ? null : (
+                    <FileText
+                      className={`size-[18px] shrink-0 ${panelMutedClass}`}
+                      strokeWidth={1.65}
+                      aria-hidden
+                    />
+                  )}
+                  {isQuotation ? "Volver a venta" : "Hacer una cotización"}
+                </button>
+                {isQuotation ? null : (
+                  <p className={`mt-2 text-center text-sm ${panelMutedClass}`}>
+                    Para dar el precio sin cobrar ni descontar inventario.
+                  </p>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </form>
@@ -2277,13 +2273,13 @@ export function NewInvoiceForm({
               <>
                 <button
                   type="button"
-                  className="fixed inset-x-0 bottom-0 top-14 z-[100] bg-zinc-950/40 backdrop-blur-sm dark:bg-black/50 sm:top-16 lg:left-64"
+                  className="fixed inset-0 z-[100] bg-zinc-950/30 lg:left-64 dark:bg-black/50"
                   aria-label="Cerrar"
                   onClick={closeQuickCustomerModal}
                 />
                 <div className="pointer-events-none fixed inset-x-0 bottom-0 top-14 z-[101] flex items-center justify-center p-4 sm:top-16 sm:p-6 lg:left-64">
                   <div
-                    className="pointer-events-auto relative w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-[0_24px_64px_-24px_rgba(0,0,0,0.6)]"
+                    className="pointer-events-auto relative w-full max-w-md rounded-xl border border-zinc-200 bg-white p-6 shadow-lg shadow-zinc-900/10 dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-black/40"
                     role="dialog"
                     aria-modal="true"
                     aria-labelledby="quick-customer-title"
@@ -2291,33 +2287,32 @@ export function NewInvoiceForm({
                     <div className="flex items-start justify-between gap-4">
                       <h2
                         id="quick-customer-title"
-                        className="text-lg font-semibold text-zinc-900 dark:text-zinc-100"
+                        className={`text-xl font-medium ${panelStrongClass}`}
                       >
                         Nuevo cliente rápido
                       </h2>
                       <button
                         type="button"
                         onClick={closeQuickCustomerModal}
-                        className="rounded-lg p-1.5 text-lg leading-none text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-700 dark:text-zinc-500 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+                        className={`${stepBtnClass} -mr-2 -mt-1.5`}
                         aria-label="Cerrar"
                       >
-                        ×
+                        <X className="size-5" strokeWidth={1.65} aria-hidden />
                       </button>
                     </div>
-                    <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+                    <p className={`mt-1 text-[15px] ${panelMutedClass}`}>
                       Nombre y cédula para facturar ya. La factura en curso no se
                       pierde.
                     </p>
                     <form onSubmit={submitQuickCustomer} className="mt-5 space-y-4">
                       {quickError ? (
-                        <p className="text-sm text-red-600 dark:text-red-400">
+                        <p role="alert" className={`text-[15px] ${panelErrorTextClass}`}>
                           {quickError}
                         </p>
                       ) : null}
                       <div>
                         <label htmlFor="quick-customer-name" className={labelClass}>
-                          Nombre{" "}
-                          <span className="text-red-600 dark:text-red-400">*</span>
+                          Nombre (obligatorio)
                         </label>
                         <input
                           ref={quickNameInputRef}
@@ -2346,22 +2341,22 @@ export function NewInvoiceForm({
                         <button
                           type="button"
                           onClick={closeQuickCustomerModal}
-                          className={adminButtonCancelClass}
+                          className={`${panelSecondaryBtnClass} px-4`}
                         >
                           Cancelar
                         </button>
                         <button
                           type="submit"
                           disabled={quickPending}
-                          className="rounded-lg border border-[var(--admin-coral)] bg-[var(--admin-coral)] px-4 py-2.5 text-sm font-medium text-white transition hover:border-[var(--admin-coral-hover)] hover:bg-[var(--admin-coral-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+                          className={`${panelPrimaryBtnClass} h-11 !text-[15px]`}
                         >
                           {quickPending ? "Guardando…" : "Crear y usar"}
                         </button>
                       </div>
-                      <p className="text-center text-xs text-zinc-500 dark:text-zinc-400">
+                      <p className="text-center text-[15px]">
                         <Link
                           href="/admin/customers/new?return=%2Fadmin%2Fventas%2Fnueva"
-                          className="font-medium text-zinc-700 underline decoration-zinc-300 underline-offset-2 hover:text-zinc-900 dark:text-zinc-300 dark:decoration-zinc-600 dark:hover:text-zinc-100"
+                          className={panelLinkClass}
                           onClick={closeQuickCustomerModal}
                         >
                           Ficha completa con direcciones y más datos

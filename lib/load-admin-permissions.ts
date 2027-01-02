@@ -34,6 +34,7 @@ export type AdminSession = {
   tenantLogoSrc: string;
   tenantLogoPlate: string;
   tenantLogoFullColor: boolean;
+  tenantLogoOnWhite: boolean;
   displayName: string;
   email: string;
   isPlatformOperator: boolean;
@@ -169,6 +170,7 @@ async function loadAdminPermissionsUncached(): Promise<AdminSession | null> {
     tenantLogoSrc: chrome.logoSrc,
     tenantLogoPlate: chrome.plateColor,
     tenantLogoFullColor: chrome.logoFullColor,
+    tenantLogoOnWhite: chrome.logoOnWhite,
     displayName,
     email,
     isPlatformOperator,

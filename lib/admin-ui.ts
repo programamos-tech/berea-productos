@@ -32,7 +32,7 @@ export const adminButtonToolbarOutlineClass =
 
 /** Título de páginas de listado admin (Reportes, Caja, Ventas, etc.). */
 export const adminPageTitleClass =
-  "text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100";
+  "text-[22px] font-medium leading-tight tracking-[-0.01em] text-zinc-900 sm:text-[28px] dark:text-zinc-100";
 
 /** Subtítulo bajo el título de listado. */
 export const adminPageSubtitleClass =

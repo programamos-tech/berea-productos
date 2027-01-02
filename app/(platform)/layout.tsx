@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BereaWord } from "@/components/brand/BereaWord";
+import { BereaLogo } from "@/components/brand/BereaLogo";
 
 export const metadata: Metadata = {
   title: {
@@ -20,7 +20,7 @@ export default function PlatformLayout({
       <header className="border-b border-zinc-200/80 bg-white">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
           <Link href="/empezar" className="inline-flex items-center gap-2 no-underline">
-            <BereaWord className="text-[1.7rem] text-[#0197b2]" />
+            <BereaLogo accent className="h-7 text-zinc-900 dark:text-white" />
           </Link>
           <Link
             href="/admin/login"

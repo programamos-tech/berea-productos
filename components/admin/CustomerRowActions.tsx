@@ -8,9 +8,12 @@ type Props = {
 };
 
 const actionBtnClass =
-  "inline-flex size-8 items-center justify-center rounded-md text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/50 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100";
+  "inline-flex size-9 items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--admin-coral)] dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100";
 
-const actionIconClass = "size-4 shrink-0";
+/** Hueco del mismo ancho: los íconos quedan en columna aunque falte uno. */
+const emptySlot = <span className="size-9" aria-hidden />;
+
+const actionIconClass = "size-[18px] shrink-0";
 
 export function CustomerRowActions({
   customerId,
@@ -18,7 +21,7 @@ export function CustomerRowActions({
   email,
 }: Props) {
   return (
-    <div className="flex justify-end gap-0.5">
+    <div className="flex justify-end">
       <Link
         href={`/admin/customers/${customerId}`}
         prefetch={false}
@@ -26,7 +29,7 @@ export function CustomerRowActions({
         title="Ver cliente"
         aria-label="Ver ficha del cliente"
       >
-        <Eye className={actionIconClass} strokeWidth={1.75} aria-hidden />
+        <Eye className={actionIconClass} strokeWidth={1.65} aria-hidden />
       </Link>
       <Link
         href={`/admin/customers/${customerId}/edit`}
@@ -35,7 +38,7 @@ export function CustomerRowActions({
         title="Editar cliente"
         aria-label="Editar cliente"
       >
-        <Pencil className={actionIconClass} strokeWidth={1.75} aria-hidden />
+        <Pencil className={actionIconClass} strokeWidth={1.65} aria-hidden />
       </Link>
       {lastOrderId ? (
         <Link
@@ -47,21 +50,25 @@ export function CustomerRowActions({
         >
           <ShoppingBag
             className={actionIconClass}
-            strokeWidth={1.75}
+            strokeWidth={1.65}
             aria-hidden
           />
         </Link>
-      ) : null}
+      ) : (
+        emptySlot
+      )}
       {email ? (
         <a
           href={`mailto:${email}`}
           className={actionBtnClass}
-          title="Email"
-          aria-label="Enviar email"
+          title="Enviar correo"
+          aria-label="Enviar correo"
         >
-          <Mail className={actionIconClass} strokeWidth={1.75} aria-hidden />
+          <Mail className={actionIconClass} strokeWidth={1.65} aria-hidden />
         </a>
-      ) : null}
+      ) : (
+        emptySlot
+      )}
     </div>
   );
 }

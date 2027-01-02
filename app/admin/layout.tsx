@@ -1,7 +1,19 @@
 import type { Metadata, Viewport } from "next";
+import { Fira_Sans } from "next/font/google";
 import Script from "next/script";
 import { AccountSwitchLoadingProvider } from "@/components/admin/AccountSwitchLoading";
 import { AdminThemeProvider } from "@/components/admin/AdminThemeProvider";
+
+const firaSans = Fira_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+});
+
+/**
+ * La tienda y la landing usan Poppins con la misma variable. Se cambia en `:root`
+ * (y no en un contenedor) para que también la tomen los modales en `document.body`.
+ */
+const ADMIN_FONT_CSS = `html:root{--font-poppins:${firaSans.style.fontFamily}}`;
 
 export const metadata: Metadata = {
   title: {
@@ -16,10 +28,10 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+      { url: "/berea/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/berea/icon-512.png", sizes: "512x512", type: "image/png" },
     ],
-    apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
+    apple: [{ url: "/berea/apple-icon.png", sizes: "180x180", type: "image/png" }],
   },
   manifest: "/admin/manifest.webmanifest",
 };
@@ -42,6 +54,7 @@ export default function AdminRootLayout({
 }) {
   return (
     <>
+      <style dangerouslySetInnerHTML={{ __html: ADMIN_FONT_CSS }} />
       <Script
         id="admin-theme-boot"
         strategy="beforeInteractive"

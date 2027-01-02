@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { X } from "lucide-react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { loadCashCloseBlindSummary } from "@/app/actions/admin/cash-register";
@@ -10,6 +11,12 @@ import {
   CashRegisterOpenForm,
 } from "@/components/admin/CashRegisterForms";
 import type { CashDayBlindSummary } from "@/lib/cash-register";
+import {
+  panelErrorTextClass,
+  panelMutedClass,
+  panelSecondaryBtnClass,
+  panelStrongClass,
+} from "@/lib/panel-styles";
 
 export type CashRegisterModalMode = "open" | "close";
 
@@ -123,21 +130,19 @@ export function CashRegisterSessionModal({
   return (
     <>
       {mode && dismissed && !hideStickyBanner ? (
-        <div className="sticky top-0 z-20 -mx-3 mb-4 border-b border-zinc-200/80 bg-white/95 px-3 py-3 backdrop-blur-sm dark:border-zinc-800 dark:bg-zinc-950/95 sm:-mx-4 sm:px-4 md:-mx-6 md:px-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200/80 bg-amber-50/90 px-4 py-3 dark:border-amber-900/50 dark:bg-amber-950/40">
-            <p className="text-sm text-amber-950 dark:text-amber-100">
-              {mode === "close"
-                ? `Caja abierta · ${businessDayLabel}. Contá el efectivo cuando estés lista.`
-                : `Falta abrir la caja de ${businessDayLabel}.`}
-            </p>
-            <button
-              type="button"
-              onClick={reopen}
-              className="inline-flex items-center justify-center rounded-lg border border-zinc-900 bg-zinc-900 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:border-zinc-800 hover:bg-zinc-800 dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white"
-            >
-              {mode === "close" ? "Continuar cierre" : "Abrir caja"}
-            </button>
-          </div>
+        <div className="sticky top-0 z-20 -mx-3 mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 bg-white px-3 py-3 sm:-mx-4 sm:px-4 md:-mx-6 md:px-6 dark:border-zinc-800 dark:bg-zinc-950">
+          <p className={`text-[15px] ${panelStrongClass}`}>
+            {mode === "close"
+              ? `Caja abierta, ${businessDayLabel}. Cuenta el efectivo cuando termines el día.`
+              : `Falta abrir la caja de ${businessDayLabel}.`}
+          </p>
+          <button
+            type="button"
+            onClick={reopen}
+            className={`${panelSecondaryBtnClass} px-4`}
+          >
+            {mode === "close" ? "Continuar cierre" : "Abrir caja"}
+          </button>
         </div>
       ) : null}
 
@@ -147,7 +152,7 @@ export function CashRegisterSessionModal({
             <>
               <button
                 type="button"
-                className="fixed inset-x-0 bottom-0 top-14 z-[100] bg-zinc-950/25 backdrop-blur-[1px] dark:bg-black/35 sm:top-16 lg:left-64"
+                className="fixed inset-0 z-[100] bg-zinc-950/30 lg:left-64 dark:bg-black/50"
                 aria-label="Cerrar"
                 onClick={dismiss}
               />
@@ -156,38 +161,36 @@ export function CashRegisterSessionModal({
                   role="dialog"
                   aria-modal="true"
                   aria-labelledby="caja-session-modal-title"
-                  className={`pointer-events-auto flex max-h-[min(94dvh,960px)] w-full flex-col overflow-hidden rounded-2xl border border-zinc-200/90 bg-white shadow-2xl dark:border-zinc-700 dark:bg-zinc-950 ${
-                    mode === "close" ? "max-w-5xl" : "max-w-lg"
+                  className={`pointer-events-auto flex max-h-[min(94dvh,960px)] w-full flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-lg shadow-zinc-900/10 dark:border-zinc-700 dark:bg-zinc-950 dark:shadow-black/40 ${
+                    mode === "close" ? "max-w-5xl" : "max-w-md"
                   }`}
                 >
-                  <div className="flex shrink-0 items-start justify-between gap-3 border-b border-zinc-200/70 px-5 py-4 dark:border-zinc-800 sm:px-6">
+                  <div className="flex shrink-0 items-start justify-between gap-3 px-6 pb-2 pt-5 sm:px-8 sm:pt-6">
                     <div className="min-w-0">
                       <h2
                         id="caja-session-modal-title"
-                        className="text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-100"
+                        className={`text-[22px] font-medium leading-tight ${panelStrongClass}`}
                       >
                         {mode === "close" ? "Cerrar caja" : "Abrir caja"}
                       </h2>
-                      <p className="mt-0.5 text-sm text-zinc-500 dark:text-zinc-400">
+                      <p className={`mt-1 text-[15px] ${panelMutedClass}`}>
                         {subtitle}
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={dismiss}
-                      className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                      className="-mr-2 inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
                       aria-label="Cerrar"
                     >
-                      <span className="text-xl leading-none" aria-hidden>
-                        ×
-                      </span>
+                      <X className="size-5" strokeWidth={1.65} aria-hidden />
                     </button>
                   </div>
 
                   {mode === "open" ? (
-                    <div className="admin-panel-scroll min-h-0 flex-1 overflow-y-auto px-5 py-4 sm:px-6">
+                    <div className="admin-panel-scroll min-h-0 flex-1 overflow-y-auto px-6 pb-6 pt-3 sm:px-8 sm:pb-8">
                       {errorBanner ? (
-                        <p className="mb-4 text-sm text-red-700 dark:text-red-400">
+                        <p role="alert" className={`mb-4 text-[15px] ${panelErrorTextClass}`}>
                           {errorBanner}
                         </p>
                       ) : null}
@@ -198,9 +201,6 @@ export function CashRegisterSessionModal({
                   ) : sessionId && liveBlind ? (
                     <CashRegisterClosePanel
                       sessionId={sessionId}
-                      businessDayLabel={businessDayLabel}
-                      openedAtLabel={openedAtLabel}
-                      openedByLabel={openedByLabel}
                       blind={liveBlind}
                       errorBanner={errorBanner}
                       onDismiss={dismiss}

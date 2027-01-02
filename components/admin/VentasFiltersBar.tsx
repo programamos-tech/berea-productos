@@ -1,33 +1,15 @@
 "use client";
 
-import { RefreshCw } from "lucide-react";
+import { RefreshCw, Search } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { AdminPeriodFilter } from "@/components/admin/AdminPeriodFilter";
 import {
-  AdminDateInput,
-} from "@/components/admin/product-form-primitives";
-import {
-  adminFilterInputClass,
-  adminFilterLabelClass,
-  adminToolbarIconBtnClass,
-} from "@/lib/admin-ui";
+  panelInputClass,
+  panelMutedClass,
+  panelSecondaryBtnClass,
+} from "@/lib/panel-styles";
 import type { VentaEstadoFilter, VentaPagoFilter } from "@/lib/ventas-sales";
-
-function IconSearch() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className="pointer-events-none size-4 text-zinc-400 dark:text-zinc-500"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.8}
-      aria-hidden
-    >
-      <circle cx="11" cy="11" r="7" />
-      <path d="m20 20-3.2-3.2" strokeLinecap="round" />
-    </svg>
-  );
-}
 
 function buildQuery(
   pathname: string,
@@ -76,18 +58,19 @@ function buildQuery(
   return qs ? `${pathname}?${qs}` : pathname;
 }
 
-const filterLabelClass = adminFilterLabelClass;
-
 type VentasFiltersBarProps = {
   initialQ: string;
   initialFrom: string;
   initialTo: string;
+  /** Día de hoy en la hora de la tienda. */
+  today: string;
 };
 
 export function VentasFiltersBar({
   initialQ,
   initialFrom,
   initialTo,
+  today,
 }: VentasFiltersBarProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -131,101 +114,65 @@ export function VentasFiltersBar({
   }, [q, pushQuery, searchParams]);
 
   return (
-    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-12 lg:items-end lg:gap-3">
-      <div className="relative min-w-0 sm:col-span-2 lg:col-span-4">
-        <label htmlFor="ventas-q" className={filterLabelClass}>
-          Buscar
-        </label>
-        <div className="relative">
-          <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2">
-            <IconSearch />
-          </span>
-          <input
-            id="ventas-q"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Factura, cliente…"
-            className={`${adminFilterInputClass} pl-8`}
-            autoComplete="off"
-            aria-label="Buscar por factura o cliente"
-          />
-        </div>
-      </div>
-      <div className="min-w-0 lg:col-span-2">
-        <label htmlFor="ventas-status" className={filterLabelClass}>
-          Estado
-        </label>
-        <select
-          id="ventas-status"
-          value={status}
-          onChange={(e) =>
-            pushQuery({ status: e.target.value as VentaEstadoFilter })
-          }
-          className={adminFilterInputClass}
-        >
-          <option value="all">Todas</option>
-          <option value="paid">Finalizada</option>
-          <option value="quotation">Cotización</option>
-          <option value="cancelled">Anulada</option>
-          <option value="pending">Pendiente</option>
-          <option value="failed">Fallida</option>
-        </select>
-      </div>
-      <div className="min-w-0 lg:col-span-2">
-        <label htmlFor="ventas-payment" className={filterLabelClass}>
-          Forma de pago
-        </label>
-        <select
-          id="ventas-payment"
-          value={payment}
-          onChange={(e) =>
-            pushQuery({ payment: e.target.value as VentaPagoFilter })
-          }
-          className={adminFilterInputClass}
-        >
-          <option value="all">Todas</option>
-          <option value="cash">Efectivo</option>
-          <option value="transfer">Transferencia</option>
-          <option value="card">Datáfono</option>
-          <option value="mixed">Mixto</option>
-          <option value="credit">Crédito</option>
-          <option value="online">En línea</option>
-        </select>
-      </div>
-      <div className="min-w-0 lg:col-span-2">
-        <label htmlFor="ventas-from" className={filterLabelClass}>
-          Desde
-        </label>
-        <AdminDateInput
-          id="ventas-from"
-          name="from"
-          value={from}
-          allowEmpty
-          emptyLabel="dd/mm/aaaa"
-          className={adminFilterInputClass}
-          onChange={(next) => {
-            setFrom(next);
-            pushQuery({ from: next });
-          }}
+    <div className="grid grid-cols-2 gap-2 lg:flex lg:flex-wrap">
+      <div className="relative col-span-2 min-w-0 lg:flex-1">
+        <Search
+          className={`pointer-events-none absolute left-3.5 top-1/2 size-[18px] -translate-y-1/2 ${panelMutedClass}`}
+          strokeWidth={1.65}
+          aria-hidden
+        />
+        <input
+          type="search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Factura o cliente"
+          className={`${panelInputClass} !pl-10`}
+          autoComplete="off"
+          aria-label="Buscar por factura o cliente"
         />
       </div>
-      <div className="min-w-0 lg:col-span-2">
-        <label htmlFor="ventas-to" className={filterLabelClass}>
-          Hasta
-        </label>
-        <AdminDateInput
-          id="ventas-to"
-          name="to"
-          value={to}
-          allowEmpty
-          emptyLabel="dd/mm/aaaa"
-          className={adminFilterInputClass}
-          onChange={(next) => {
-            setTo(next);
-            pushQuery({ to: next });
-          }}
-        />
-      </div>
+      <AdminPeriodFilter
+        today={today}
+        from={from}
+        to={to}
+        className="max-lg:col-span-2 lg:!w-44"
+        onChange={(next) => {
+          if (next.from !== undefined) setFrom(next.from);
+          if (next.to !== undefined) setTo(next.to);
+          pushQuery(next);
+        }}
+      />
+      <select
+        value={status}
+        onChange={(e) =>
+          pushQuery({ status: e.target.value as VentaEstadoFilter })
+        }
+        className={`${panelInputClass} lg:!w-44`}
+        aria-label="Filtrar por estado"
+      >
+        <option value="all">Todos los estados</option>
+        <option value="paid">Finalizada</option>
+        <option value="quotation">Cotización</option>
+        <option value="cancelled">Anulada</option>
+        <option value="pending">Pendiente</option>
+        <option value="failed">Fallida</option>
+      </select>
+      <select
+        value={payment}
+        onChange={(e) =>
+          pushQuery({ payment: e.target.value as VentaPagoFilter })
+        }
+        className={`${panelInputClass} lg:!w-44`}
+        aria-label="Filtrar por forma de pago"
+      >
+        <option value="all">Todos los pagos</option>
+        <option value="cash">Efectivo</option>
+        <option value="transfer">Transferencia</option>
+        <option value="card">Datáfono</option>
+        <option value="mixed">Mixto</option>
+        <option value="credit">Crédito</option>
+        <option value="online">En línea</option>
+      </select>
     </div>
   );
 }
@@ -236,11 +183,11 @@ export function VentasRefreshButton() {
     <button
       type="button"
       onClick={() => router.refresh()}
-      className={adminToolbarIconBtnClass}
+      className={`${panelSecondaryBtnClass} w-11`}
       aria-label="Actualizar ventas"
       title="Actualizar"
     >
-      <RefreshCw className="size-4 shrink-0" strokeWidth={2.25} aria-hidden />
+      <RefreshCw className="size-[18px] shrink-0" strokeWidth={1.65} aria-hidden />
     </button>
   );
 }

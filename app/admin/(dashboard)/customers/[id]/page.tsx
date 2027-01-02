@@ -1,7 +1,12 @@
 import { accountAllowsCredit } from "@/lib/admin-account-modules";
 import { loadAdminPermissions } from "@/lib/load-admin-permissions";
+import type { ReactNode } from "react";
+import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AdminModuleHeader } from "@/components/admin/AdminModuleHeader";
+import { WhatsAppIcon } from "@/components/brand/WhatsAppIcon";
+import { CustomerKindLabel } from "@/components/admin/CustomerKindLabel";
 import { CustomerDetailHeaderActions } from "@/components/admin/CustomerDetailHeaderActions";
 import { fetchAdminCustomerDetail } from "@/lib/supabase/admin-customer-detail";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -14,10 +19,7 @@ import {
   ticketTrendMonthOverMonthPercent,
 } from "@/lib/customer-ticket-trend";
 import { CustomerTicketTrendChart } from "@/components/admin/CustomerTicketTrendChart";
-import { isPosCreditSale } from "@/lib/order-credit";
-import { ventaPagoIcon } from "@/lib/venta-pago-icon";
 import {
-  ventaCreditoToneClass,
   ventaFormaPagoBadge,
   ventaNumeroReferencia,
 } from "@/lib/ventas-sales";
@@ -30,16 +32,73 @@ import {
 
 export const dynamic = "force-dynamic";
 
-const viewportClass =
-  "flex h-[calc(100dvh-3.5rem-1.5rem)] flex-col gap-3 overflow-x-hidden overflow-y-auto sm:h-[calc(100dvh-4rem-2rem)] md:h-[calc(100dvh-4rem-3rem)] lg:overflow-hidden";
+const mutedClass = "text-zinc-500 dark:text-zinc-400";
 
-const labelClass =
-  "text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500";
+const sectionTitleClass =
+  "text-[17px] font-medium text-zinc-900 dark:text-zinc-100";
 
-const thClass =
-  "pb-2 pr-3 text-left text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500";
+const figureClass =
+  "mt-1 text-2xl font-medium tracking-tight text-zinc-900 dark:text-zinc-100";
 
-const metaSep = "text-zinc-300 dark:text-zinc-600";
+const linkClass =
+  "text-[var(--admin-coral-hover)] underline-offset-2 hover:underline dark:text-[#b79cf6]";
+
+const thClass = `pb-3 pr-4 text-left text-sm font-normal ${mutedClass}`;
+
+const rowClass =
+  "border-t border-zinc-200 dark:border-zinc-800";
+
+const DOT = {
+  green: "bg-[#2a9a7c]",
+  amber: "bg-[#d9920a]",
+  red: "bg-[#c4565c]",
+  gray: "bg-[#a8a4b3]",
+} as const;
+
+const orderStatusDot: Record<string, string> = {
+  pending: DOT.amber,
+  paid: DOT.green,
+  failed: DOT.red,
+  cancelled: DOT.red,
+};
+
+function StatusDot({ color, children }: { color: string; children: ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-2 whitespace-nowrap">
+      <span className={`size-[7px] shrink-0 rounded-full ${color}`} aria-hidden />
+      {children}
+    </span>
+  );
+}
+
+function Figure({
+  label,
+  value,
+  note,
+}: {
+  label: string;
+  value: ReactNode;
+  note?: ReactNode;
+}) {
+  return (
+    <div className="min-w-0">
+      <p className={`text-[15px] ${mutedClass}`}>{label}</p>
+      <p className={figureClass}>{value}</p>
+      {note ? <p className={`mt-1 text-sm ${mutedClass}`}>{note}</p> : null}
+    </div>
+  );
+}
+
+function DataRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className={`flex gap-4 py-3 text-[15px] first:border-t-0 ${rowClass}`}>
+      <dt className={`w-28 shrink-0 ${mutedClass}`}>{label}</dt>
+      <dd className="min-w-0 flex-1 break-words text-zinc-900 dark:text-zinc-100">
+        {children}
+      </dd>
+    </div>
+  );
+}
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -51,19 +110,6 @@ function whatsappHref(phone: string): string | null {
   if (d.length < 8) return null;
   const withCc = d.startsWith("57") ? d : `57${d}`;
   return `https://wa.me/${withCc}`;
-}
-
-function WhatsAppIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      aria-hidden
-    >
-      <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.435 9.884-9.883 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z" />
-    </svg>
-  );
 }
 
 export default async function AdminCustomerDetailPage({
@@ -213,19 +259,9 @@ export default async function AdminCustomerDetailPage({
       ? whatsappHref(customer.phone)
       : null;
 
-  const tipoLabel = isWholesale ? "Mayorista" : "Minorista";
-  const tipoClass = isWholesale
-    ? "text-amber-800 dark:text-amber-300"
-    : "text-sky-800 dark:text-sky-300";
-
   const actividadLabel =
     ventas <= 0 ? "Sin compras" : activoReciente ? "Activo" : "Inactivo";
-  const actividadClass =
-    actividadLabel === "Activo"
-      ? "text-emerald-700 dark:text-emerald-400"
-      : actividadLabel === "Inactivo"
-        ? "text-zinc-500"
-        : "text-zinc-500";
+  const actividadDot = actividadLabel === "Activo" ? DOT.green : DOT.gray;
 
   const birthLabel =
     customer.birth_date != null && String(customer.birth_date).trim() !== ""
@@ -235,424 +271,299 @@ export default async function AdminCustomerDetailPage({
         )
       : null;
 
-  const crumb =
-    customer.name.trim().length > 36
-      ? `${customer.name.trim().slice(0, 35)}…`
-      : customer.name.trim();
-
   const recentOrders = customerOrders.slice(0, 40);
   const topRows = topProducts.slice(0, 6);
 
+  const phone =
+    customer.phone?.trim() && customer.phone !== "—"
+      ? customer.phone.trim()
+      : null;
+  const email = customer.email?.trim() || null;
+
   return (
-    <div className={viewportClass}>
+    <div className="pb-8">
       {sp.error === "delete" ? (
-        <p className="shrink-0 text-sm text-red-600 dark:text-red-400">
+        <p className="mb-4 text-[15px] text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">
           No se pudo eliminar el cliente. Intenta de nuevo.
         </p>
       ) : null}
 
-      <header className="flex shrink-0 flex-wrap items-start justify-between gap-2 gap-y-2">
-        <div className="min-w-0">
-          <p className="text-[11px] text-zinc-500">
-            <Link
-              href="/admin/customers"
-              className="hover:text-zinc-800 dark:hover:text-zinc-200"
-            >
-              Clientes
-            </Link>
-            <span className="mx-1.5 text-zinc-400">/</span>
-            <span className="text-zinc-600 dark:text-zinc-400" title={customer.name}>
-              {crumb}
-            </span>
-          </p>
-          <h1 className="mt-0.5 text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 sm:text-xl">
-            {customer.name}
-          </h1>
-          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-500">
-            <span className={tipoClass}>{tipoLabel}</span>
-            {isWholesale && customer.wholesale_discount_percent > 0 ? (
-              <span className={tipoClass}>
-                {customer.wholesale_discount_percent}%
-              </span>
-            ) : null}
-            <span className={metaSep} aria-hidden>
-              ·
-            </span>
-            <span className={actividadClass}>{actividadLabel}</span>
-            <span className={metaSep} aria-hidden>
-              ·
-            </span>
-            <span className="tabular-nums font-semibold text-zinc-900 dark:text-zinc-100">
+      <Link
+        href="/admin/customers"
+        className={`-ml-1 mb-2 inline-flex min-h-9 items-center gap-1 text-[15px] transition-colors hover:text-zinc-900 dark:hover:text-zinc-100 ${mutedClass}`}
+      >
+        <ChevronLeft className="size-4" strokeWidth={1.75} aria-hidden />
+        Clientes
+      </Link>
+
+      <AdminModuleHeader
+        title={customer.name}
+        subtitle={
+          <span className="inline-flex flex-wrap items-center gap-x-5 gap-y-1">
+            <StatusDot color={actividadDot}>{actividadLabel}</StatusDot>
+            <CustomerKindLabel
+              wholesale={isWholesale}
+              discountPercent={customer.wholesale_discount_percent}
+            />
+            <span>
               {puntosRef.toLocaleString("es-CO")}{" "}
-              <span className="font-medium text-zinc-600 dark:text-zinc-300">
-                pts
-              </span>
+              {puntosRef === 1 ? "punto" : "puntos"}
             </span>
-            {trendPct != null ? (
-              <>
-                <span className={metaSep} aria-hidden>
-                  ·
-                </span>
-                <span
-                  className={
-                    trendPct >= 0
-                      ? "tabular-nums text-emerald-700 dark:text-emerald-400"
-                      : "tabular-nums text-rose-700 dark:text-rose-400"
-                  }
-                >
-                  {trendPct >= 0 ? "+" : ""}
-                  {trendPct}% ticket
-                </span>
-              </>
-            ) : null}
             {matchedOrdersByEmailFallback ? (
-              <>
-                <span className={metaSep} aria-hidden>
-                  ·
-                </span>
-                <span className="text-amber-700 dark:text-amber-300">
-                  Pedidos por email
-                </span>
-              </>
+              <StatusDot color={DOT.amber}>Pedidos encontrados por correo</StatusDot>
             ) : null}
+          </span>
+        }
+        actions={
+          <CustomerDetailHeaderActions
+            customerId={id}
+            customerName={customer.name}
+          />
+        }
+      />
+
+      <section
+        aria-label="Resumen de compras"
+        className="mt-6 flex flex-col gap-x-12 gap-y-6 border-b border-zinc-200 pb-8 lg:flex-row lg:items-start dark:border-zinc-800"
+      >
+        <div className="min-w-0 shrink-0">
+          <p className={`text-[15px] ${mutedClass}`}>Total comprado</p>
+          <p className="mt-1 text-[40px] font-medium leading-none tracking-[-0.02em] text-zinc-900 sm:text-[56px] dark:text-zinc-100">
+            {formatCop(totalCents)}
           </p>
         </div>
-        <CustomerDetailHeaderActions
-          customerId={id}
-          customerName={customer.name}
-        />
-      </header>
-
-      {isWholesale && customer.storefront_access_code ? (
-        <section className="rounded-xl border border-zinc-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-950">
-          <p className={labelClass}>Código de la tienda</p>
-          <p className="mt-1 font-mono text-lg tracking-[0.18em] text-zinc-900 dark:text-zinc-100">
-            {customer.storefront_access_code}
-          </p>
-          {wholesaleStorePath ? (
-            <p className="mt-1 text-xs text-zinc-500">
-              Enlace:{" "}
-              <a
-                href={wholesaleStorePath}
-                target="_blank"
-                rel="noreferrer"
-                className="font-medium text-zinc-800 underline-offset-2 hover:underline dark:text-zinc-100"
-              >
-                {storefrontUrlLabel(wholesaleStorePath)}
-              </a>
-            </p>
-          ) : null}
-        </section>
-      ) : null}
-
-      <div className="flex shrink-0 flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-zinc-200/70 pb-2.5 text-xs text-zinc-600 dark:border-zinc-800 dark:text-zinc-300">
-        <span className="inline-flex min-w-0 items-baseline gap-1.5">
-          <span className="shrink-0 text-zinc-400">
-            {customer.document_type === "nit" ? "NIT" : "Cédula"}
-          </span>
-          <span className="truncate tabular-nums text-zinc-900 dark:text-zinc-100">
-            {customer.document_id?.trim() || "—"}
-          </span>
-        </span>
-        <span className={metaSep} aria-hidden>
-          ·
-        </span>
-        <span className="inline-flex min-w-0 items-center gap-1.5">
-          <span className="shrink-0 text-zinc-400">WhatsApp</span>
-          {customer.phone?.trim() && customer.phone !== "—" ? (
-            <span className="inline-flex min-w-0 items-center gap-1.5">
-              <a
-                href={`tel:${phoneDigits}`}
-                className="truncate text-zinc-900 hover:underline dark:text-zinc-100"
-              >
-                {customer.phone.trim()}
-              </a>
-              {wa ? (
-                <a
-                  href={wa}
-                  target="_blank"
-                  rel="noreferrer"
-                  title="WhatsApp"
-                  aria-label="Abrir WhatsApp"
-                  className="inline-flex shrink-0 text-[#25D366] transition hover:opacity-80"
-                >
-                  <WhatsAppIcon className="size-3.5" />
-                </a>
-              ) : null}
-            </span>
-          ) : (
-            <span className="text-zinc-900 dark:text-zinc-100">—</span>
-          )}
-        </span>
-        <span className={metaSep} aria-hidden>
-          ·
-        </span>
-        <span className="inline-flex min-w-0 items-baseline gap-1.5">
-          <span className="shrink-0 text-zinc-400">Email</span>
-          {customer.email?.trim() ? (
-            <a
-              href={`mailto:${customer.email.trim()}`}
-              className="max-w-[16rem] truncate text-zinc-900 hover:underline dark:text-zinc-100 sm:max-w-[20rem]"
-            >
-              {customer.email.trim()}
-            </a>
-          ) : (
-            <span className="text-zinc-900 dark:text-zinc-100">—</span>
-          )}
-        </span>
-        <span className={metaSep} aria-hidden>
-          ·
-        </span>
-        <span className="inline-flex min-w-0 items-baseline gap-1.5">
-          <span className="shrink-0 text-zinc-400">Factura electrónica</span>
-          <span
-            className={
-              customer.requires_electronic_invoice
-                ? "font-medium text-emerald-700 dark:text-emerald-400"
-                : "text-zinc-900 dark:text-zinc-100"
+        <div className="grid min-w-0 flex-1 grid-cols-2 items-start gap-x-6 gap-y-6 sm:grid-cols-4">
+          <Figure
+            label="Compras"
+            value={ventas}
+            note={
+              ventas === 0
+                ? null
+                : domiCount === 0
+                  ? "En tienda"
+                  : tiendaCount === 0
+                    ? "A domicilio"
+                    : `${tiendaCount} en tienda, ${domiCount} a domicilio`
             }
-          >
-            {customer.requires_electronic_invoice ? "Sí" : "No"}
-          </span>
-        </span>
-        <span className={metaSep} aria-hidden>
-          ·
-        </span>
-        <span className="inline-flex min-w-0 max-w-full items-baseline gap-1.5 sm:max-w-[28rem]">
-          <span className="shrink-0 text-zinc-400">Dir.</span>
-          <span
-            className="truncate text-zinc-900 dark:text-zinc-100"
-            title={addressLine ?? undefined}
-          >
-            {addressLine || "—"}
-          </span>
-        </span>
-        <span className={metaSep} aria-hidden>
-          ·
-        </span>
-        {birthLabel ? (
-          <>
-            <span className="inline-flex items-baseline gap-1.5">
-              <span className="shrink-0 text-zinc-400">Cumple</span>
-              <span className="text-zinc-900 dark:text-zinc-100">
-                {birthLabel}
-              </span>
-            </span>
-            <span className={metaSep} aria-hidden>
-              ·
-            </span>
-          </>
-        ) : null}
-        <span className="inline-flex items-baseline gap-1.5">
-          <span className="shrink-0 text-zinc-400">Desde</span>
-          <span className="text-zinc-900 dark:text-zinc-100">
-            {formatStoreDateTime(customer.created_at, {
-              month: "short",
-              year: "numeric",
-            })}
-          </span>
-        </span>
-      </div>
+          />
+          <Figure
+            label="Ticket promedio"
+            value={ticketCents != null ? formatCop(ticketCents) : "—"}
+            note={
+              trendPct != null
+                ? `${trendPct >= 0 ? "+" : ""}${trendPct.toLocaleString("es-CO")}% frente al mes anterior con compras`
+                : null
+            }
+          />
+          <Figure
+            label="Última compra"
+            value={
+              daysSincePurchaseUnit
+                ? `${daysSincePurchaseMain} ${daysSincePurchaseUnit}`
+                : daysSincePurchaseMain
+            }
+            note={lastPurchaseLabel !== "—" ? lastPurchaseLabel : null}
+          />
+          <Figure
+            label="Deuda a crédito"
+            value={creditDebtCents > 0 ? formatCop(creditDebtCents) : "Sin deuda"}
+            note={
+              creditDebtCents > 0 && accountAllowsCredit(perm?.permissions ?? {}) ? (
+                <Link
+                  href={`/admin/creditos?cliente=${encodeURIComponent(id)}`}
+                  className={linkClass}
+                >
+                  Ver créditos
+                </Link>
+              ) : null
+            }
+          />
+        </div>
+      </section>
 
-      <div className="grid shrink-0 grid-cols-2 gap-x-5 gap-y-3 sm:grid-cols-3 xl:grid-cols-7">
-        <div className="min-w-0">
-          <p className={labelClass}>Compras</p>
-          <p className="mt-1 text-xl font-semibold tabular-nums tracking-tight text-zinc-900 dark:text-zinc-50">
-            {ventas}
-          </p>
-        </div>
-        <div className="min-w-0">
-          <p className={labelClass}>Gastado</p>
-          <p className="mt-1 text-xl font-semibold tabular-nums tracking-tight text-zinc-900 dark:text-zinc-50">
-            {ventas > 0 ? formatCop(totalCents) : "—"}
-          </p>
-        </div>
-        <div className="min-w-0">
-          <p className={labelClass}>Ticket prom.</p>
-          <p className="mt-1 text-xl font-semibold tabular-nums tracking-tight text-zinc-900 dark:text-zinc-50">
-            {ticketCents != null ? formatCop(ticketCents) : "—"}
-          </p>
-        </div>
-        <div className="min-w-0">
-          <p className={labelClass}>Última compra</p>
-          <p className="mt-1 flex items-baseline gap-1 text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-            <span className="tabular-nums">{daysSincePurchaseMain}</span>
-            {daysSincePurchaseUnit ? (
-              <span className="text-sm font-medium text-zinc-500">
-                {daysSincePurchaseUnit}
-              </span>
-            ) : null}
-          </p>
-          {lastPurchaseLabel !== "—" ? (
-            <p className="mt-0.5 text-[11px] tabular-nums text-zinc-500">
-              {lastPurchaseLabel}
-            </p>
-          ) : null}
-        </div>
-        <div className="min-w-0">
-          <p className={labelClass}>Tienda</p>
-          <p className="mt-1 text-xl font-semibold tabular-nums tracking-tight text-zinc-900 dark:text-zinc-50">
-            {tiendaCount}
-          </p>
-        </div>
-        <div className="min-w-0">
-          <p className={labelClass}>Domicilio</p>
-          <p className="mt-1 text-xl font-semibold tabular-nums tracking-tight text-zinc-900 dark:text-zinc-50">
-            {domiCount}
-          </p>
-        </div>
-        <div className="min-w-0">
-          <p className={labelClass}>Deuda crédito</p>
-          <p
-            className={`mt-1 text-xl tabular-nums tracking-tight ${
-              creditDebtCents > 0
-                ? ventaCreditoToneClass
-                : "font-semibold text-zinc-900 dark:text-zinc-50"
-            }`}
-          >
-            {creditDebtCents > 0 ? formatCop(creditDebtCents) : "—"}
-          </p>
-          {creditDebtCents > 0 && accountAllowsCredit(perm?.permissions ?? {}) ? (
-            <Link
-              href={`/admin/creditos?cliente=${encodeURIComponent(id)}`}
-              className="mt-0.5 inline-block text-[11px] font-medium text-zinc-600 underline-offset-2 hover:underline dark:text-zinc-300"
-            >
-              Ver créditos
-            </Link>
-          ) : null}
-        </div>
-      </div>
-
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 border-t border-zinc-200/70 pt-3 dark:border-zinc-800 lg:grid-cols-12 lg:gap-6">
-        <div className="flex min-h-0 flex-col gap-2 lg:col-span-7">
-          <section className="shrink-0">
-            <h2 className={labelClass}>Ticket por día</h2>
-            <div className="mt-1">
-              {ticketTrendPoints.length > 0 ? (
-                <CustomerTicketTrendChart
-                  points={ticketTrendPoints}
-                  seriesKind="day"
-                  compact
-                  secondaryCaption={null}
-                  fillGradientId={`customerTicket-${id}`}
-                />
-              ) : (
-                <p className="text-sm text-zinc-500">
-                  Sin días con ventas pagadas para graficar.
-                </p>
-              )}
-            </div>
-          </section>
-
-          <section className="flex min-h-0 flex-1 flex-col border-t border-zinc-200/70 pt-2 dark:border-zinc-800">
-            <h2 className={labelClass}>Top productos</h2>
-            <div className="mt-1.5 min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-              {topRows.length === 0 ? (
-                <p className="text-sm text-zinc-500">Sin ventas pagadas aún.</p>
-              ) : (
-                <table className="min-w-full text-left text-[13px] leading-snug sm:text-sm">
-                  <thead className="sticky top-0 z-[1] bg-white dark:bg-zinc-950">
-                    <tr className="border-b border-zinc-200/70 dark:border-zinc-800">
-                      <th className={thClass}>#</th>
-                      <th className={thClass}>Producto</th>
-                      <th className={`${thClass} text-right`}>Ud</th>
-                      <th className={`${thClass} pr-0 text-right`}>Total</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {topRows.map((row, i) => (
-                      <tr
-                        key={`${row.name}-${i}`}
-                        className="border-b border-zinc-100/80 last:border-0 dark:border-zinc-800/80"
+      <div className="mt-8 grid grid-cols-1 gap-x-14 gap-y-10 lg:grid-cols-12">
+        <div className="flex min-w-0 flex-col gap-10 lg:order-2 lg:col-span-5">
+          <section>
+            <h2 className={sectionTitleClass}>Datos</h2>
+            <dl className="mt-2">
+              <DataRow label={customer.document_type === "nit" ? "NIT" : "Cédula"}>
+                {customer.document_id?.trim() || "—"}
+              </DataRow>
+              <DataRow label="Teléfono">
+                {phone ? (
+                  <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                    <a href={`tel:${phoneDigits}`} className="hover:underline">
+                      {phone}
+                    </a>
+                    {wa ? (
+                      <a
+                        href={wa}
+                        target="_blank"
+                        rel="noreferrer"
+                        className={`inline-flex items-center gap-1.5 ${linkClass}`}
                       >
-                        <td className="py-1.5 pr-3 tabular-nums text-zinc-400">
-                          {i + 1}
-                        </td>
-                        <td className="max-w-[14rem] truncate py-1.5 pr-3 text-zinc-800 dark:text-zinc-200">
-                          {row.name}
-                        </td>
-                        <td className="py-1.5 pr-3 text-right tabular-nums text-zinc-600 dark:text-zinc-300">
-                          {row.quantity}
-                        </td>
-                        <td className="py-1.5 text-right tabular-nums text-zinc-900 dark:text-zinc-100">
-                          {formatCop(row.totalCents)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </div>
+                        <WhatsAppIcon className="size-4 shrink-0" />
+                        WhatsApp
+                      </a>
+                    ) : null}
+                  </span>
+                ) : (
+                  "—"
+                )}
+              </DataRow>
+              <DataRow label="Correo">
+                {email ? (
+                  <a href={`mailto:${email}`} className="hover:underline">
+                    {email.split("@")[0]}
+                    <wbr />
+                    {email.includes("@") ? email.slice(email.indexOf("@")) : null}
+                  </a>
+                ) : (
+                  "—"
+                )}
+              </DataRow>
+              <DataRow label="Dirección">{addressLine || "—"}</DataRow>
+              {birthLabel ? (
+                <DataRow label="Cumpleaños">{birthLabel}</DataRow>
+              ) : null}
+              <DataRow label="Factura electrónica">
+                {customer.requires_electronic_invoice ? "Sí" : "No"}
+              </DataRow>
+              <DataRow label="Cliente desde">
+                {formatStoreDateTime(customer.created_at, {
+                  month: "long",
+                  year: "numeric",
+                })}
+              </DataRow>
+              {isWholesale && customer.storefront_access_code ? (
+                <DataRow label="Código de la tienda">
+                  <span className="font-medium tracking-[0.12em]">
+                    {customer.storefront_access_code}
+                  </span>
+                  {wholesaleStorePath ? (
+                    <a
+                      href={wholesaleStorePath}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={`mt-1 block break-all ${linkClass}`}
+                    >
+                      {storefrontUrlLabel(wholesaleStorePath)}
+                    </a>
+                  ) : null}
+                </DataRow>
+              ) : null}
+            </dl>
+          </section>
+
+          <section>
+            <h2 className={sectionTitleClass}>Productos más comprados</h2>
+            {topRows.length === 0 ? (
+              <p className={`mt-3 text-[15px] ${mutedClass}`}>
+                Todavía no tiene compras pagadas.
+              </p>
+            ) : (
+              <table className="mt-4 w-full text-[15px]">
+                <thead>
+                  <tr>
+                    <th className={thClass}>Producto</th>
+                    <th className={`${thClass} !text-right`}>Unidades</th>
+                    <th className={`${thClass} !pr-0 !text-right`}>Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {topRows.map((row, i) => (
+                    <tr key={`${row.name}-${i}`} className={rowClass}>
+                      <td className="py-3 pr-4 text-zinc-900 dark:text-zinc-100">
+                        {row.name}
+                      </td>
+                      <td className={`py-3 pr-4 text-right ${mutedClass}`}>
+                        {row.quantity}
+                      </td>
+                      <td className="whitespace-nowrap py-3 text-right font-medium text-zinc-900 dark:text-zinc-100">
+                        {formatCop(row.totalCents)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
           </section>
         </div>
 
-        <section className="flex min-h-0 flex-col border-zinc-200/70 dark:border-zinc-800 lg:col-span-5 lg:border-l lg:pl-6">
-          <h2 className={labelClass}>Pedidos</h2>
-          <div className="mt-1.5 min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+        <div className="flex min-w-0 flex-col gap-10 lg:order-1 lg:col-span-7">
+          {ticketTrendPoints.length > 1 ? (
+            <section>
+              <h2 className={sectionTitleClass}>Ticket por día</h2>
+              <div className="mt-5">
+                <CustomerTicketTrendChart points={ticketTrendPoints} />
+              </div>
+            </section>
+          ) : null}
+
+          <section>
+            <h2 className={sectionTitleClass}>Pedidos</h2>
             {recentOrders.length === 0 ? (
-              <p className="text-sm text-zinc-500">Sin pedidos vinculados.</p>
+              <p className={`mt-3 text-[15px] ${mutedClass}`}>
+                Todavía no tiene pedidos.
+              </p>
             ) : (
-              <table className="min-w-full text-left text-[13px] leading-snug sm:text-sm">
-                <thead className="sticky top-0 z-[1] bg-white dark:bg-zinc-950">
-                  <tr className="border-b border-zinc-200/70 dark:border-zinc-800">
+              <table className="mt-4 w-full text-[15px]">
+                <thead>
+                  <tr>
                     <th className={thClass}>Factura</th>
-                    <th className={thClass}>Fecha</th>
+                    <th className={`${thClass} hidden sm:table-cell`}>Pago</th>
                     <th className={thClass}>Estado</th>
-                    <th className={`${thClass} pr-0 text-right`}>Total</th>
+                    <th className={`${thClass} hidden sm:table-cell`}>Fecha</th>
+                    <th className={`${thClass} !pr-0 !text-right`}>Total</th>
                   </tr>
                 </thead>
                 <tbody>
                   {recentOrders.map((o) => {
-                    const ref = ventaNumeroReferencia(o.id);
                     const created =
                       typeof o.created_at === "string"
                         ? formatStoreDateTime(o.created_at, {
                             day: "numeric",
                             month: "short",
+                            year: "numeric",
                           })
                         : "—";
-                    const st = orderStatusLabel[o.status] ?? o.status;
                     const pago = ventaFormaPagoBadge(o.wompi_reference, {
                       checkoutPaymentMethod: o.checkout_payment_method,
                     });
-                    const pagoIcon = ventaPagoIcon(o.wompi_reference, {
-                      checkoutPaymentMethod: o.checkout_payment_method,
-                    });
-                    const PagoIcon = pagoIcon.Icon;
-                    const isCredit = isPosCreditSale(o.wompi_reference);
+                    const voided =
+                      o.status === "cancelled" || o.status === "failed";
                     return (
-                      <tr
-                        key={o.id}
-                        className="border-b border-zinc-100/80 last:border-0 dark:border-zinc-800/80"
-                      >
-                        <td className="py-1.5 pr-3 align-middle">
+                      <tr key={o.id} className={rowClass}>
+                        <td className="py-3.5 pr-4">
                           <Link
                             href={`/admin/orders/${o.id}`}
                             prefetch={false}
-                            className="inline-flex items-center gap-2 font-medium text-zinc-900 hover:underline dark:text-zinc-100"
+                            className={linkClass}
                           >
-                            <PagoIcon
-                              className="size-4 shrink-0 text-zinc-400 dark:text-zinc-500"
-                              strokeWidth={2.25}
-                              aria-label={pagoIcon.label}
-                            />
-                            <span>#{ref}</span>
+                            {ventaNumeroReferencia(o.id)}
                           </Link>
-                          <span className="mt-0.5 block text-[11px] text-zinc-400">
-                            {pago.label}
+                          <span className={`mt-0.5 block text-sm sm:hidden ${mutedClass}`}>
+                            {created}, {pago.label}
                           </span>
                         </td>
-                        <td className="whitespace-nowrap py-1.5 pr-3 align-middle text-zinc-600 dark:text-zinc-300">
-                          {created}
+                        <td className={`hidden py-3.5 pr-4 sm:table-cell ${mutedClass}`}>
+                          {pago.label}
                         </td>
-                        <td className="py-1.5 pr-3 align-middle text-zinc-600 dark:text-zinc-300">
-                          {st}
+                        <td className="py-3.5 pr-4 text-zinc-900 dark:text-zinc-100">
+                          <StatusDot color={orderStatusDot[o.status] ?? DOT.gray}>
+                            {orderStatusLabel[o.status] ?? o.status}
+                          </StatusDot>
                         </td>
                         <td
-                          className={`py-1.5 text-right align-middle tabular-nums ${
-                            isCredit
-                              ? ventaCreditoToneClass
-                              : "text-zinc-900 dark:text-zinc-100"
+                          className={`hidden whitespace-nowrap py-3.5 pr-4 sm:table-cell ${mutedClass}`}
+                        >
+                          {created}
+                        </td>
+                        <td
+                          className={`whitespace-nowrap py-3.5 text-right ${
+                            voided
+                              ? `line-through ${mutedClass}`
+                              : "font-medium text-zinc-900 dark:text-zinc-100"
                           }`}
                         >
                           {formatCop(Number(o.total_cents ?? 0))}
@@ -663,8 +574,8 @@ export default async function AdminCustomerDetailPage({
                 </tbody>
               </table>
             )}
-          </div>
-        </section>
+          </section>
+        </div>
       </div>
     </div>
   );

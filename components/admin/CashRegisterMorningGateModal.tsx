@@ -1,16 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { PiggyBank } from "lucide-react";
 import { openCashRegisterSession } from "@/app/actions/admin/cash-register";
+import { AdminFormSubmitButton } from "@/components/admin/AdminFormSubmitButton";
+import { ProductMoneyInput } from "@/components/admin/product-form-primitives";
 import {
-  AdminFormSubmitButton,
-  adminPrimarySubmitButtonFullWidthClass,
-} from "@/components/admin/AdminFormSubmitButton";
-import {
-  ProductMoneyInput,
-  productLabelClass as labelClass,
-} from "@/components/admin/product-form-primitives";
+  panelLabelClass as labelClass,
+  panelMutedClass,
+  panelPrimaryBtnClass,
+  panelStrongClass,
+  panelWarnTextClass,
+} from "@/lib/panel-styles";
 import { formatCop } from "@/lib/money";
 
 function newSubmissionId() {
@@ -57,47 +57,35 @@ export function CashRegisterMorningGateModal({
 
   return (
     <div
-      className="fixed inset-0 z-[80] flex items-center justify-center bg-zinc-950/55 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-[80] flex items-center justify-center bg-zinc-950/40 p-4 dark:bg-black/60"
       role="dialog"
       aria-modal="true"
       aria-labelledby="caja-morning-title"
     >
-      <div className="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl dark:border-zinc-700 dark:bg-zinc-900">
+      <div className="w-full max-w-md rounded-xl border border-zinc-200 bg-white p-6 shadow-lg shadow-zinc-900/10 sm:p-8 dark:border-zinc-700 dark:bg-zinc-950 dark:shadow-black/40">
         {demoMode ? (
-          <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-100">
+          <p className={`mb-4 text-sm ${panelWarnTextClass}`}>
             Simulación · así lo ve {name} al entrar mañana (sin caja abierta).
           </p>
         ) : null}
-        <div className="flex items-start gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-950/50">
-            <PiggyBank
-              className="h-5 w-5 text-rose-800/70 dark:text-rose-300/80"
-              aria-hidden
-            />
-          </span>
-          <div className="min-w-0">
-            <h2
-              id="caja-morning-title"
-              className="text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-50"
-            >
-              Hola, {hello}
-            </h2>
-            <p className="mt-1 text-sm font-medium text-zinc-800 dark:text-zinc-200">
-              {name}
-            </p>
-            <p className="mt-1.5 text-sm leading-snug text-zinc-600 dark:text-zinc-300">
-              {businessDayLabel} · confirmá el arrastre. El cambio de $100.000 no
-              se carga.
-            </p>
-          </div>
-        </div>
+        <h2
+          id="caja-morning-title"
+          className={`text-[22px] font-medium leading-tight ${panelStrongClass}`}
+        >
+          Hola, {hello}
+        </h2>
+        <p className={`mt-1 text-[15px] ${panelStrongClass}`}>{name}</p>
+        <p className={`mt-3 text-[15px] leading-relaxed ${panelMutedClass}`}>
+          Abre la caja de {businessDayLabel}. Confirma el efectivo que quedó del
+          cierre anterior, sin sumar el cambio de $100.000.
+        </p>
 
         {demoDone ? (
-          <div className="mt-6 space-y-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm text-emerald-950 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-100">
+          <div className={`mt-6 space-y-2 text-[15px] ${panelStrongClass}`}>
             <p className="font-medium">Caja abierta (simulado).</p>
-            <p className="opacity-90">
-              En producción, al confirmar, ya podría ir a Ventas a facturar. El menú dejaría de
-              estar bloqueado.
+            <p className={panelMutedClass}>
+              En producción, al confirmar, ya podría ir a Ventas a facturar. El menú
+              dejaría de estar bloqueado.
             </p>
           </div>
         ) : (
@@ -107,7 +95,7 @@ export function CashRegisterMorningGateModal({
             onSubmit={(e) => {
               if (floatCents === 0) {
                 const ok = window.confirm(
-                  "El arrastre está en $0.\n\n¿Abrir caja en 0? (El cambio de $100.000 no se carga acá.)",
+                  "El arrastre está en $0.\n\n¿Abrir caja en 0? (El cambio de $100.000 no se suma.)",
                 );
                 if (!ok) {
                   e.preventDefault();
@@ -125,8 +113,10 @@ export function CashRegisterMorningGateModal({
             ) : null}
             <div>
               <span className={labelClass}>Efectivo del día anterior</span>
-              <div className="mt-2">
+              <div>
                 <ProductMoneyInput
+                  panel
+                  ariaLabel="Efectivo del día anterior"
                   name="opening_float_cents"
                   value={floatCents}
                   onChange={setFloatCents}
@@ -134,14 +124,14 @@ export function CashRegisterMorningGateModal({
                 />
               </div>
               {suggestedOpeningFloatCents > 0 ? (
-                <p className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
+                <p className={`mt-1.5 text-sm ${panelMutedClass}`}>
                   Último cierre: {formatCop(suggestedOpeningFloatCents)}
                 </p>
               ) : null}
             </div>
             <AdminFormSubmitButton
               pendingLabel="Abriendo…"
-              className={adminPrimarySubmitButtonFullWidthClass}
+              className={`${panelPrimaryBtnClass} h-12 w-full`}
             >
               Abrir caja
             </AdminFormSubmitButton>

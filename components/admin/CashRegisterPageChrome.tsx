@@ -6,14 +6,12 @@ import { AdminModuleHeader } from "@/components/admin/AdminModuleHeader";
 import { CashRegisterSessionModal } from "@/components/admin/CashRegisterSessionModal";
 import type { CashDayBlindSummary } from "@/lib/cash-register";
 import {
-  adminToolbarBtnBaseClass,
-  adminToolbarBtnActiveClass,
-  adminToolbarBtnIdleClass,
-} from "@/lib/admin-ui";
+  panelErrorTextClass,
+  panelMutedClass,
+  panelSecondaryBtnClass,
+} from "@/lib/panel-styles";
 
-const btnBase = `${adminToolbarBtnBaseClass} disabled:cursor-not-allowed disabled:opacity-45`;
-const btnIdle = adminToolbarBtnIdleClass;
-const btnPrimary = adminToolbarBtnActiveClass;
+const btnClass = `${panelSecondaryBtnClass} px-4`;
 
 type Props = {
   canManage: boolean;
@@ -63,21 +61,8 @@ export function CashRegisterPageChrome({
   const canOpen = canManage && modalMode === "open" && !previewClose;
   const canClose = canManage && modalMode === "close" && !previewClose;
 
-  const openDisabledReason = !canManage
-    ? "Sin permiso para gestionar caja"
-    : hasOpenSession
-      ? "Ya hay una caja abierta"
-      : todayAlreadyClosed
-        ? "Hoy ya cerró · se habilita mañana a las 12:00 a. m. (Colombia)"
-        : null;
-
-  const closeDisabledReason = !canManage
-    ? "Sin permiso para gestionar caja"
-    : !hasOpenSession
-      ? todayAlreadyClosed
-        ? "Hoy ya está cerrada"
-        : "No hay caja abierta"
-      : null;
+  const openDisabledReason = canManage ? null : "Sin permiso para gestionar caja";
+  const closeDisabledReason = openDisabledReason;
 
   return (
     <>
@@ -92,50 +77,59 @@ export function CashRegisterPageChrome({
               <>
                 <Link
                   href={`/admin/caja/${todaySessionId}`}
-                  className={`${btnBase} ${btnIdle}`}
+                  className={btnClass}
                 >
                   Ver cierre de hoy
                 </Link>
                 <Link
                   href="/admin/caja?preview=cierre"
-                  className={`${btnBase} ${btnIdle}`}
+                  className={btnClass}
                 >
-                  Vista modal
+                  Vista previa
                 </Link>
               </>
             ) : null}
 
-            <button
-              type="button"
-              disabled={!canOpen}
-              title={openDisabledReason ?? "Abrir caja del día"}
-              onClick={() => {
-                if (!canOpen) return;
-                setPanelOpen(true);
-              }}
-              className={`${btnBase} ${canOpen ? btnPrimary : btnIdle}`}
-            >
-              Abrir caja
-            </button>
-
-            <button
-              type="button"
-              disabled={!canClose}
-              title={closeDisabledReason ?? "Cerrar caja del día"}
-              onClick={() => {
-                if (!canClose) return;
-                setPanelOpen(true);
-              }}
-              className={`${btnBase} ${canClose ? btnPrimary : btnIdle}`}
-            >
-              Cerrar caja
-            </button>
+            {hasOpenSession ? (
+              <button
+                type="button"
+                disabled={!canClose}
+                title={closeDisabledReason ?? "Cerrar caja del día"}
+                onClick={() => {
+                  if (!canClose) return;
+                  setPanelOpen(true);
+                }}
+                className={btnClass}
+              >
+                Cerrar caja
+              </button>
+            ) : todayAlreadyClosed ? null : (
+              <button
+                type="button"
+                disabled={!canOpen}
+                title={openDisabledReason ?? "Abrir caja del día"}
+                onClick={() => {
+                  if (!canOpen) return;
+                  setPanelOpen(true);
+                }}
+                className={btnClass}
+              >
+                Abrir caja
+              </button>
+            )}
           </>
         }
       />
 
+      {todayAlreadyClosed && !hasOpenSession ? (
+        <p className={`text-[15px] ${panelMutedClass}`}>
+          La caja de hoy ya cerró. La próxima se puede abrir mañana desde las
+          12:00 a. m.
+        </p>
+      ) : null}
+
       {errorBanner && !panelOpen ? (
-        <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-900/50 dark:bg-red-950/35 dark:text-red-100">
+        <p role="alert" className={`text-[15px] ${panelErrorTextClass}`}>
           {errorBanner}
         </p>
       ) : null}

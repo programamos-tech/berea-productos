@@ -7,7 +7,7 @@ import {
 import { OrderQuotationActions } from "@/components/admin/OrderQuotationActions";
 import { OrderInvoiceFulfillmentSelect } from "@/components/admin/OrderInvoiceFulfillmentSelect";
 import { StaticCopCents } from "@/components/admin/ReportsAnimatedFigures";
-import { BereaWord } from "@/components/brand/BereaWord";
+import { BereaLogo } from "@/components/brand/BereaLogo";
 import {
   invoiceLegalName as envInvoiceLegalName,
   invoiceLogoPath as envInvoiceLogoPath,
@@ -1110,7 +1110,7 @@ export function OrderInvoiceDetailView(props: OrderInvoiceDetailViewProps) {
           <span className="print:text-[6.5pt] print:font-medium print:uppercase print:tracking-[0.14em] print:text-zinc-400">
             Powered by
           </span>
-          <BereaWord className="text-[11pt] text-[#0197b2]" />
+          <BereaLogo accent className="h-[9pt] text-zinc-900" />
         </div>
         </>
       ) : (

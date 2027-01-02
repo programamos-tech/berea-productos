@@ -111,6 +111,7 @@ export default async function AdminDashboardLayout({
         logoSrc: perm.tenantLogoSrc,
         plateColor: perm.tenantLogoPlate,
         logoFullColor: perm.tenantLogoFullColor,
+        logoOnWhite: perm.tenantLogoOnWhite,
       }}
       branchContext={perm.branchContext}
       storefrontOrigin={await requestStorefrontOrigin(perm.tenantId)}

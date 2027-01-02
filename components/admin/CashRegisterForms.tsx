@@ -1,42 +1,31 @@
 "use client";
 
-import type { LucideIcon } from "lucide-react";
-import {
-  ArrowDownLeft,
-  Banknote,
-  CreditCard,
-  PiggyBank,
-  Receipt,
-  Scale,
-  ShoppingBag,
-  Wallet,
-} from "lucide-react";
 import { useEffect, useState } from "react";
 import {
   closeCashRegisterSession,
   openCashRegisterSession,
 } from "@/app/actions/admin/cash-register";
-import {
-  AdminFormSubmitButton,
-  adminPrimarySubmitButtonClass,
-  adminPrimarySubmitButtonFullWidthClass,
-} from "@/components/admin/AdminFormSubmitButton";
-import {
-  ProductMoneyInput,
-  productInputClass,
-  productLabelClass as labelClass,
-} from "@/components/admin/product-form-primitives";
+import { AdminFormSubmitButton } from "@/components/admin/AdminFormSubmitButton";
+import { ProductMoneyInput } from "@/components/admin/product-form-primitives";
 import { StaticCopCents } from "@/components/admin/ReportsAnimatedFigures";
+import { StatusDot } from "@/components/admin/StatusDot";
 import type {
   CashDayBlindSummary,
   CashExpenseLine,
   CashStockOutLine,
 } from "@/lib/cash-register";
 import {
-  adminButtonCancelClass,
-  adminCashNegativeTextClass,
-  adminCashOkTextClass,
-} from "@/lib/admin-ui";
+  panelErrorTextClass,
+  panelLabelClass as labelClass,
+  panelMutedClass,
+  panelPrimaryBtnClass,
+  panelRowClass,
+  panelSecondaryBtnClass,
+  panelSectionTitleClass,
+  panelStrongClass,
+  panelTextareaClass,
+  panelThClass,
+} from "@/lib/panel-styles";
 import { formatCop } from "@/lib/money";
 
 function newSubmissionId() {
@@ -45,23 +34,6 @@ function newSubmissionId() {
   }
   return `caja_${Date.now()}_${Math.random().toString(36).slice(2, 12)}`;
 }
-
-const cardClass =
-  "rounded-xl border border-zinc-200/90 bg-white p-4 shadow-sm ring-1 ring-zinc-950/5 sm:p-5 dark:border-zinc-700/90 dark:bg-zinc-900 dark:shadow-none dark:ring-white/[0.06]";
-
-const metricShell =
-  "rounded-lg border border-zinc-200/80 bg-zinc-50/60 px-3 py-2.5 dark:border-zinc-700 dark:bg-zinc-950/40";
-
-/** Acento solo en el ícono — fondos siempre neutros. */
-type Accent = "neutral" | "brand" | "ok" | "warn" | "info";
-
-const accentIcon: Record<Accent, string> = {
-  neutral: "text-zinc-500 dark:text-zinc-400",
-  brand: "text-zinc-500 dark:text-zinc-400",
-  ok: "text-zinc-500 dark:text-zinc-400",
-  warn: "text-zinc-500 dark:text-zinc-400",
-  info: "text-zinc-500 dark:text-zinc-400",
-};
 
 function paymentLabel(pm: string) {
   switch (pm) {
@@ -78,62 +50,14 @@ function paymentLabel(pm: string) {
   }
 }
 
-function MetricCard({
-  label,
-  value,
-  icon: Icon,
-  accent = "neutral",
-  emphasize,
-}: {
-  label: string;
-  value: string;
-  icon: LucideIcon;
-  accent?: Accent;
-  emphasize?: boolean;
-}) {
+/** Cifra con su nombre encima, sin recuadro. */
+function CashFigure({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div
-      className={`${metricShell} ${
-        emphasize ? "ring-1 ring-red-900/10 dark:ring-red-100/10" : ""
-      }`}
-    >
-      <div className="flex items-center gap-2">
-        <Icon className={`h-4 w-4 shrink-0 ${accentIcon[accent]}`} aria-hidden />
-        <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-          {label}
-        </p>
-      </div>
-      <p className="mt-1.5 text-lg font-semibold tabular-nums tracking-tight text-zinc-900 dark:text-zinc-50">
+    <div className="min-w-0">
+      <dt className={`text-[15px] ${panelMutedClass}`}>{label}</dt>
+      <dd className={`mt-1 text-[22px] font-medium leading-tight ${panelStrongClass}`}>
         {value}
-      </p>
-    </div>
-  );
-}
-
-function SectionTitle({
-  icon: Icon,
-  accent = "neutral",
-  children,
-  hint,
-}: {
-  icon: LucideIcon;
-  accent?: Accent;
-  children: React.ReactNode;
-  hint?: string;
-}) {
-  return (
-    <div className="flex items-start gap-2.5">
-      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-950/50">
-        <Icon className={`h-4 w-4 ${accentIcon[accent]}`} aria-hidden />
-      </span>
-      <div className="min-w-0">
-        <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-          {children}
-        </h3>
-        {hint ? (
-          <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">{hint}</p>
-        ) : null}
-      </div>
+      </dd>
     </div>
   );
 }
@@ -159,20 +83,22 @@ export function CashRegisterOpenForm({
       onSubmit={(e) => {
         if (floatCents !== 0) return;
         const ok = window.confirm(
-          "El arrastre está en $0.\n\n¿Abrir caja en 0? (El cambio de $100.000 no se carga acá.)",
+          "El arrastre está en $0.\n\n¿Abrir caja en 0? (El cambio de $100.000 no se suma.)",
         );
         if (!ok) e.preventDefault();
       }}
     >
       <input type="hidden" name="submission_id" value={submissionId} />
-      <p className="text-sm leading-snug text-zinc-600 dark:text-zinc-300">
-        Confirmá el arrastre del cierre anterior. El cambio de $100.000 no se
-        carga acá.
+      <p className={`text-[15px] leading-relaxed ${panelMutedClass}`}>
+        Confirma el efectivo que quedó del cierre anterior, sin sumar el cambio
+        de $100.000.
       </p>
       <div>
         <span className={labelClass}>Efectivo del día anterior</span>
-        <div className="mt-2">
+        <div>
           <ProductMoneyInput
+            panel
+            ariaLabel="Efectivo del día anterior"
             name="opening_float_cents"
             value={floatCents}
             onChange={setFloatCents}
@@ -180,14 +106,14 @@ export function CashRegisterOpenForm({
           />
         </div>
         {suggestedOpeningFloatCents > 0 ? (
-          <p className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
+          <p className={`mt-1.5 text-sm ${panelMutedClass}`}>
             Último cierre: {formatCop(suggestedOpeningFloatCents)}
           </p>
         ) : null}
       </div>
       <AdminFormSubmitButton
         pendingLabel="Abriendo…"
-        className={`${adminPrimarySubmitButtonClass} w-full px-6`}
+        className={`${panelPrimaryBtnClass} h-12 w-full`}
       >
         Abrir caja
       </AdminFormSubmitButton>
@@ -198,35 +124,35 @@ export function CashRegisterOpenForm({
 function StockOutTable({ lines }: { lines: CashStockOutLine[] }) {
   if (lines.length === 0) {
     return (
-      <p className="text-sm text-zinc-500 dark:text-zinc-400">
-        Sin unidades vendidas registradas hoy.
+      <p className={`text-[15px] ${panelMutedClass}`}>
+        No hay unidades vendidas registradas en este día.
       </p>
     );
   }
   return (
-    <table className="min-w-full text-left text-sm">
+    <table className="w-full text-left text-[15px]">
       <thead>
-        <tr className="border-b border-zinc-200/70 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500 dark:border-zinc-800">
-          <th className="pb-2 pr-3 font-semibold">Productos</th>
-          <th className="pb-2 pr-3 font-semibold">Ref</th>
-          <th className="pb-2 pr-3 text-right font-semibold">Ud</th>
-          <th className="pb-2 text-right font-semibold">Stock</th>
+        <tr>
+          <th className={panelThClass}>Producto</th>
+          <th className={`${panelThClass} text-right`}>Unidades</th>
+          <th className={`${panelThClass} !pr-0 text-right`}>Quedan</th>
         </tr>
       </thead>
       <tbody>
         {lines.map((l) => (
-          <tr
-            key={l.product_id}
-            className="border-b border-zinc-100/80 last:border-0 dark:border-zinc-800/80"
-          >
-            <td className="py-2 pr-3 text-zinc-900 dark:text-zinc-100">{l.name}</td>
-            <td className="py-2 pr-3 font-mono text-xs text-zinc-500">
-              {l.reference ?? "—"}
+          <tr key={l.product_id} className={panelRowClass}>
+            <td className={`py-3 pr-4 ${panelStrongClass}`}>
+              {l.name}
+              {l.reference ? (
+                <span className={`block text-sm ${panelMutedClass}`}>
+                  {l.reference}
+                </span>
+              ) : null}
             </td>
-            <td className="py-2 pr-3 text-right tabular-nums font-medium text-zinc-900 dark:text-zinc-100">
+            <td className={`py-3 pr-4 text-right font-medium ${panelStrongClass}`}>
               {l.quantity}
             </td>
-            <td className="py-2 text-right tabular-nums text-zinc-600 dark:text-zinc-300">
+            <td className={`py-3 text-right ${panelMutedClass}`}>
               {l.stock_remaining == null ? "—" : l.stock_remaining}
             </td>
           </tr>
@@ -236,51 +162,35 @@ function StockOutTable({ lines }: { lines: CashStockOutLine[] }) {
   );
 }
 
-function ExpensesTable({
-  lines,
-  hideAmounts,
-}: {
-  lines: Array<{
-    id: string;
-    concept: string;
-    payment_method: string;
-    amount_cents?: number;
-  }>;
-  hideAmounts?: boolean;
-}) {
+function ExpensesTable({ lines }: { lines: CashExpenseLine[] }) {
   if (lines.length === 0) {
     return (
-      <p className="text-sm text-zinc-500 dark:text-zinc-400">
-        No hay egresos cargados para este día. Si registrás uno en Egresos, aparece acá.
+      <p className={`text-[15px] ${panelMutedClass}`}>
+        No hay egresos en este día.
       </p>
     );
   }
   return (
-    <table className="min-w-full text-left text-sm">
+    <table className="w-full text-left text-[15px]">
       <thead>
-        <tr className="border-b border-zinc-200/70 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500 dark:border-zinc-800">
-          <th className="pb-2 pr-3 font-semibold">Conceptos</th>
-          <th className="pb-2 pr-3 font-semibold">Medio</th>
-          {hideAmounts ? null : (
-            <th className="pb-2 text-right font-semibold">Monto</th>
-          )}
+        <tr>
+          <th className={panelThClass}>Concepto</th>
+          <th className={panelThClass}>Medio</th>
+          <th className={`${panelThClass} !pr-0 text-right`}>Monto</th>
         </tr>
       </thead>
       <tbody>
         {lines.map((l) => (
-          <tr
-            key={l.id}
-            className="border-b border-zinc-100/80 last:border-0 dark:border-zinc-800/80"
-          >
-            <td className="py-2 pr-3 text-zinc-900 dark:text-zinc-100">{l.concept}</td>
-            <td className="py-2 pr-3 text-zinc-600 dark:text-zinc-300">
+          <tr key={l.id} className={panelRowClass}>
+            <td className={`py-3 pr-4 ${panelStrongClass}`}>{l.concept}</td>
+            <td className={`py-3 pr-4 ${panelMutedClass}`}>
               {paymentLabel(l.payment_method)}
             </td>
-            {hideAmounts ? null : (
-              <td className="py-2 text-right tabular-nums font-medium text-zinc-900 dark:text-zinc-100">
-                {formatCop(l.amount_cents ?? 0)}
-              </td>
-            )}
+            <td
+              className={`whitespace-nowrap py-3 text-right font-medium ${panelStrongClass}`}
+            >
+              {formatCop(l.amount_cents ?? 0)}
+            </td>
           </tr>
         ))}
       </tbody>
@@ -288,21 +198,56 @@ function ExpensesTable({
   );
 }
 
+function DayBreakdown({
+  title,
+  total,
+  rows,
+  empty,
+  children,
+}: {
+  title: string;
+  total: number;
+  rows: { label: string; cents: number }[];
+  empty: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <section className="min-w-0">
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className={panelSectionTitleClass}>{title}</h3>
+        <p className={`text-[17px] font-medium ${panelStrongClass}`}>
+          {formatCop(total)}
+        </p>
+      </div>
+      {rows.length === 0 ? (
+        <p className={`mt-3 text-[15px] ${panelMutedClass}`}>{empty}</p>
+      ) : (
+        <ul className="mt-3">
+          {rows.map((r) => (
+            <li
+              key={r.label}
+              className={`flex justify-between gap-3 py-2.5 text-[15px] ${panelRowClass}`}
+            >
+              <span className={panelMutedClass}>{r.label}</span>
+              <span className={panelStrongClass}>{formatCop(r.cents)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {children}
+    </section>
+  );
+}
+
 /** Cierre a ciegas: resumen del turno + conteo; esperado solo tras cerrar. */
 export function CashRegisterClosePanel({
   sessionId,
-  businessDayLabel,
-  openedAtLabel,
-  openedByLabel,
   blind,
   errorBanner,
   onDismiss,
   preview = false,
 }: {
   sessionId: string;
-  businessDayLabel: string;
-  openedAtLabel?: string | null;
-  openedByLabel?: string | null;
   blind: CashDayBlindSummary;
   errorBanner?: string | null;
   onDismiss?: () => void;
@@ -312,12 +257,6 @@ export function CashRegisterClosePanel({
   const [countedCents, setCountedCents] = useState(0);
   const [notes, setNotes] = useState("");
   const [submissionId] = useState(newSubmissionId);
-
-  const subtitleParts = [
-    "Turno abierto",
-    openedAtLabel || businessDayLabel,
-    openedByLabel || null,
-  ].filter(Boolean);
 
   const moneyInRows: { label: string; cents: number }[] = [
     { label: "Efectivo", cents: blind.salesCashCents },
@@ -336,40 +275,30 @@ export function CashRegisterClosePanel({
     (l) => l.affects_cash_drawer,
   );
 
-  const metricRows: {
-    label: string;
-    value: number;
-    icon: LucideIcon;
-  }[] = [
+  const metricRows: { label: string; value: number }[] = [
     {
       label: "Efectivo día anterior",
       value: blind.openingFloatCents,
-      icon: PiggyBank,
     },
     {
       label: "Cobros efectivo",
       value: blind.salesCashCents,
-      icon: Banknote,
     },
     {
       label: "Transferencias",
       value: blind.salesTransferCents,
-      icon: Receipt,
     },
     {
       label: "Datáfono",
       value: blind.salesCardCents,
-      icon: CreditCard,
     },
     {
       label: "Egresos efectivo",
       value: blind.expensesCashCents,
-      icon: ArrowDownLeft,
     },
     {
       label: "Efectivo esperado",
       value: blind.expectedCashCents,
-      icon: Scale,
     },
   ];
 
@@ -384,7 +313,7 @@ export function CashRegisterClosePanel({
         }
         if (countedCents !== 0) return;
         const ok = window.confirm(
-          "El efectivo contado está en $0.\n\n¿Cerrás la caja en 0? El resultado (esperado y diferencia) se ve después, ya cerrada.",
+          "El efectivo contado está en $0.\n\n¿Cierras la caja en 0? El resultado (esperado y diferencia) se ve después, ya cerrada.",
         );
         if (!ok) e.preventDefault();
       }}
@@ -392,130 +321,78 @@ export function CashRegisterClosePanel({
       <input type="hidden" name="session_id" value={sessionId} />
       <input type="hidden" name="submission_id" value={submissionId} />
 
-      <div className="admin-panel-scroll min-h-0 flex-1 space-y-6 overflow-y-auto px-6 py-5 sm:px-8 sm:py-6">
+      <div className="admin-panel-scroll min-h-0 flex-1 space-y-7 overflow-y-auto px-6 pb-6 pt-3 sm:px-8">
         {errorBanner ? (
-          <p className="text-sm text-red-700 dark:text-red-400">{errorBanner}</p>
+          <p role="alert" className={`text-[15px] ${panelErrorTextClass}`}>
+            {errorBanner}
+          </p>
         ) : null}
 
         {preview ? (
-          <p className="text-sm text-zinc-500">
-            Vista previa del modal · el cierre real de hoy no se modifica.
+          <p className={`text-[15px] ${panelMutedClass}`}>
+            Vista previa: el cierre real de hoy no se modifica.
           </p>
-        ) : (
-          <p className="text-sm text-zinc-500">{subtitleParts.join(" · ")}</p>
-        )}
+        ) : null}
 
-        <dl className="grid grid-cols-2 gap-x-8 gap-y-5 sm:grid-cols-3">
-          {metricRows.map((r) => {
-            const Icon = r.icon;
-            return (
-              <div key={r.label} className="min-w-0">
-                <dt className="inline-flex min-w-0 items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
-                  <Icon
-                    className="size-3.5 shrink-0 text-zinc-500 dark:text-zinc-400"
-                    strokeWidth={2.25}
-                    aria-hidden
-                  />
-                  <span className="truncate">{r.label}</span>
-                </dt>
-                <dd className="mt-1.5 text-xl font-semibold tabular-nums tracking-tight text-zinc-900 dark:text-zinc-50 sm:text-2xl">
-                  {formatCop(r.value)}
-                </dd>
-              </div>
-            );
-          })}
+        <dl className="grid grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-3">
+          {metricRows.map((r) => (
+            <CashFigure key={r.label} label={r.label} value={formatCop(r.value)} />
+          ))}
         </dl>
 
-        <div className="grid gap-8 border-t border-zinc-200/70 pt-5 dark:border-zinc-800 md:grid-cols-3 md:gap-x-10">
-          <section className="min-w-0">
-            <div className="flex items-baseline justify-between gap-2">
-              <h3 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
-                Ingresos del día
-              </h3>
-              <p className="text-sm font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">
-                {formatCop(blind.salesTotalCents)}
-              </p>
-            </div>
-            <ul className="mt-4 space-y-2.5">
-              {moneyInRows.length === 0 ? (
-                <li className="text-xs text-zinc-500">Sin cobros registrados hoy.</li>
-              ) : (
-                moneyInRows.map((r) => (
-                  <li
-                    key={r.label}
-                    className="flex items-center justify-between gap-2 text-sm text-zinc-800 dark:text-zinc-200"
-                  >
-                    <span>{r.label}</span>
-                    <span className="font-medium tabular-nums">
-                      {formatCop(r.cents)}
-                    </span>
-                  </li>
-                ))
-              )}
-            </ul>
-            <p className="mt-4 text-[11px] text-zinc-500">
-              Se realizaron {blind.salesCount} venta
-              {blind.salesCount === 1 ? "" : "s"}
+        <div className={`grid gap-x-12 gap-y-8 pt-7 md:grid-cols-2 ${panelRowClass}`}>
+          <DayBreakdown
+            title="Ingresos del día"
+            total={blind.salesTotalCents}
+            rows={moneyInRows}
+            empty="Sin cobros registrados hoy."
+          >
+            <p className={`mt-3 text-sm ${panelMutedClass}`}>
+              {blind.salesCount} {blind.salesCount === 1 ? "venta" : "ventas"}
             </p>
-          </section>
-
-          <section className="min-w-0 md:border-l md:border-zinc-200/70 md:pl-8 dark:md:border-zinc-800">
-            <div className="flex items-baseline justify-between gap-2">
-              <h3 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
-                Egresos del día
-              </h3>
-              <p className="text-sm font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">
-                {formatCop(blind.expensesTotalCents)}
-              </p>
-            </div>
-            <ul className="mt-4 space-y-2.5">
-              {moneyOutRows.length === 0 ? (
-                <li className="text-xs text-zinc-500">Sin egresos del turno.</li>
-              ) : (
-                moneyOutRows.map((r) => (
-                  <li
-                    key={r.label}
-                    className="flex items-center justify-between gap-2 text-sm text-zinc-800 dark:text-zinc-200"
-                  >
-                    <span>{r.label}</span>
-                    <span className="font-medium tabular-nums">
-                      {formatCop(r.cents)}
-                    </span>
-                  </li>
-                ))
-              )}
-            </ul>
+          </DayBreakdown>
+          <DayBreakdown
+            title="Egresos del día"
+            total={blind.expensesTotalCents}
+            rows={moneyOutRows}
+            empty="Sin egresos hoy."
+          >
             {cashDrawerExpenses.length > 0 ? (
-              <ul className="mt-4 space-y-2 border-t border-zinc-200/70 pt-4 dark:border-zinc-800">
-                {cashDrawerExpenses.map((line) => (
-                  <li
-                    key={line.id}
-                    className="flex items-start justify-between gap-3 text-[12px] text-zinc-600 dark:text-zinc-300"
-                  >
-                    <span className="min-w-0 break-words">{line.concept}</span>
-                    <span className="shrink-0 font-medium tabular-nums">
-                      {formatCop(line.amount_cents)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              <>
+                <p className={`mt-4 text-sm ${panelMutedClass}`}>
+                  Pagados con efectivo de la caja
+                </p>
+                <ul className="mt-1.5 space-y-1.5">
+                  {cashDrawerExpenses.map((line) => (
+                    <li
+                      key={line.id}
+                      className={`flex justify-between gap-3 text-sm ${panelMutedClass}`}
+                    >
+                      <span className="min-w-0 break-words">{line.concept}</span>
+                      <span className="shrink-0">{formatCop(line.amount_cents)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
             ) : null}
-          </section>
+          </DayBreakdown>
+        </div>
 
-          <section className="min-w-0 md:border-l md:border-zinc-200/70 md:pl-8 dark:md:border-zinc-800">
-            <h3 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
-              Ingresa efectivo contado
-            </h3>
-            <div className="mt-4">
-              <ProductMoneyInput
-                name="counted_cash_cents"
-                value={countedCents}
-                onChange={setCountedCents}
-                required={!preview}
-                disabled={preview}
-              />
-            </div>
-            <label htmlFor="caja-notes" className={`${labelClass} mt-5 block`}>
+        <section className={`grid gap-x-12 gap-y-5 pt-7 md:grid-cols-2 ${panelRowClass}`}>
+          <div>
+            <p className={labelClass}>Efectivo contado</p>
+            <ProductMoneyInput
+              panel
+              ariaLabel="Efectivo contado"
+              name="counted_cash_cents"
+              value={countedCents}
+              onChange={setCountedCents}
+              required={!preview}
+              disabled={preview}
+            />
+          </div>
+          <div>
+            <label htmlFor="caja-notes" className={labelClass}>
               Nota del cierre (obligatoria)
             </label>
             <textarea
@@ -524,31 +401,29 @@ export function CashRegisterClosePanel({
               rows={3}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Resumen del día, novedades o motivo si no cuadra…"
+              placeholder="Resumen del día, novedades o motivo si no cuadra"
               required={!preview}
               disabled={preview}
-              className={`${productInputClass} mt-1.5 resize-none`}
+              className={`${panelTextareaClass} resize-none`}
             />
-          </section>
-        </div>
+          </div>
+        </section>
       </div>
 
-      <div className="flex shrink-0 flex-row items-center justify-between gap-2 border-t border-zinc-200/70 px-6 py-4 dark:border-zinc-800 sm:px-8">
+      <div
+        className={`flex shrink-0 items-center justify-end gap-3 px-6 py-4 sm:px-8 ${panelRowClass}`}
+      >
         <button
           type="button"
           onClick={onDismiss}
-          className={adminButtonCancelClass}
+          className={`${panelSecondaryBtnClass} px-5`}
         >
-          {preview ? "Cerrar vista" : "Cerrar"}
+          {preview ? "Cerrar vista previa" : "Ahora no"}
         </button>
-        {preview ? (
-          <span className="inline-flex items-center justify-center rounded-lg border border-zinc-300 px-5 py-2.5 text-sm font-medium text-zinc-500 dark:border-zinc-700">
-            Solo vista previa
-          </span>
-        ) : (
+        {preview ? null : (
           <AdminFormSubmitButton
             pendingLabel="Cerrando…"
-            className={`px-5 py-2.5 ${adminPrimarySubmitButtonClass}`}
+            className={`${panelPrimaryBtnClass} h-11 !text-[15px]`}
           >
             Cerrar caja
           </AdminFormSubmitButton>
@@ -558,14 +433,11 @@ export function CashRegisterClosePanel({
   );
 }
 
-export function CashStockOutReadonly({
-  lines,
-}: {
-  lines: CashStockOutLine[];
-}) {
+export function CashStockOutReadonly({ lines }: { lines: CashStockOutLine[] }) {
   return (
-    <section className="min-h-0">
-      <div className="admin-panel-scroll max-h-80 overflow-y-auto">
+    <section className="min-w-0">
+      <h2 className={`mb-4 ${panelSectionTitleClass}`}>Productos vendidos</h2>
+      <div className="admin-panel-scroll max-h-[28rem] overflow-y-auto">
         <StockOutTable lines={lines} />
       </div>
     </section>
@@ -574,127 +446,53 @@ export function CashStockOutReadonly({
 
 export function CashExpensesReadonly({ lines }: { lines: CashExpenseLine[] }) {
   return (
-    <section className="min-h-0">
-      <div className="admin-panel-scroll max-h-72 overflow-y-auto">
+    <section className="min-w-0">
+      <h2 className={`mb-4 ${panelSectionTitleClass}`}>Egresos</h2>
+      <div className="admin-panel-scroll max-h-[28rem] overflow-y-auto">
         <ExpensesTable lines={lines} />
       </div>
     </section>
   );
 }
 
-type MoneyToneKey =
-  | "fondo"
-  | "ventas"
-  | "efectivo"
-  | "transfer"
-  | "card"
-  | "egreso"
-  | "esperado"
-  | "contado";
-
-const moneyToneMeta: Record<
-  MoneyToneKey,
-  { accent: Accent; icon: LucideIcon; emphasize?: boolean }
-> = {
-  fondo: { accent: "neutral", icon: PiggyBank },
-  ventas: { accent: "brand", icon: ShoppingBag },
-  efectivo: { accent: "ok", icon: Banknote },
-  transfer: { accent: "info", icon: Receipt },
-  card: { accent: "info", icon: CreditCard },
-  egreso: { accent: "warn", icon: ArrowDownLeft },
-  esperado: { accent: "brand", icon: Scale, emphasize: true },
-  contado: { accent: "ok", icon: Wallet, emphasize: true },
-};
-
+/** Resumen del cierre: las ventas del día en grande y el resto debajo. */
 export function CashClosedMoneyGrid({
+  salesTotalCents,
   rows,
-  notes,
-  cashDifferenceCents,
 }: {
-  rows: Array<{
-    label: string;
-    value: number | null;
-    kind: MoneyToneKey;
-  }>;
-  notes?: string | null;
-  /** Diferencia contado − esperado: colorea “Efectivo contado”. */
-  cashDifferenceCents?: number | null;
-  hint?: string;
+  salesTotalCents: number | null;
+  rows: Array<{ label: string; value: number | null }>;
 }) {
   return (
     <div>
-      <dl className="grid grid-cols-2 gap-x-5 gap-y-4 sm:grid-cols-4">
-        {rows.map((r) => {
-          const meta = moneyToneMeta[r.kind];
-          const Icon = meta.icon;
-          const contadoTone =
-            r.kind === "contado" && cashDifferenceCents != null
-              ? cashDifferenceCents < 0
-                ? adminCashNegativeTextClass
-                : adminCashOkTextClass
-              : "text-zinc-900 dark:text-zinc-50";
-          return (
-            <div key={r.label} className="min-w-0">
-              <dt className="inline-flex min-w-0 items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
-                <Icon
-                  className={`size-3.5 shrink-0 ${accentIcon[meta.accent]}`}
-                  strokeWidth={2.25}
-                  aria-hidden
-                />
-                <span className="truncate">{r.label}</span>
-              </dt>
-              <dd
-                className={`mt-1 text-xl font-semibold tabular-nums tracking-tight sm:text-2xl ${contadoTone}`}
-              >
-                {r.value == null ? "—" : <StaticCopCents cents={r.value} />}
-              </dd>
-            </div>
-          );
-        })}
+      <p className={`text-[15px] ${panelMutedClass}`}>Ventas totales</p>
+      <p
+        className={`mt-1 text-[42px] font-medium leading-none tracking-[-0.02em] sm:text-[56px] ${panelStrongClass}`}
+      >
+        {salesTotalCents == null ? "—" : <StaticCopCents cents={salesTotalCents} />}
+      </p>
+      <dl className="mt-9 grid grid-cols-2 gap-x-8 gap-y-7 md:grid-cols-4">
+        {rows.map((r) => (
+          <CashFigure
+            key={r.label}
+            label={r.label}
+            value={r.value == null ? "—" : <StaticCopCents cents={r.value} />}
+          />
+        ))}
       </dl>
-      {notes ? (
-        <p className="mt-4 text-sm text-zinc-600 dark:text-zinc-400">
-          <span className="font-medium text-zinc-800 dark:text-zinc-200">
-            Nota:{" "}
-          </span>
-          {notes}
-        </p>
-      ) : null}
     </div>
   );
 }
 
-export function CashDiscrepancyBanner({
-  diff,
-  notes,
-}: {
-  diff: number;
-  notes?: string | null;
-}) {
-  const ok = diff === 0;
-  const surplus = diff > 0;
-  const note = String(notes ?? "").trim();
+/** Contado menos esperado: punto verde si cuadra o sobra, rojo si falta. */
+export function CashDifference({ diff }: { diff: number }) {
   return (
-    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
-      <p
-        className={`shrink-0 font-medium ${
-          ok || surplus ? adminCashOkTextClass : adminCashNegativeTextClass
-        }`}
-      >
-        {ok
-          ? "La caja cuadró"
-          : surplus
-            ? `Sobrante ${formatCop(diff)}`
-            : `Faltante ${formatCop(Math.abs(diff))}`}
-      </p>
-      {note ? (
-        <p className="min-w-0 text-zinc-600 dark:text-zinc-400">
-          <span className="font-medium text-zinc-800 dark:text-zinc-200">
-            Nota:
-          </span>{" "}
-          {note}
-        </p>
-      ) : null}
-    </div>
+    <StatusDot tone={diff < 0 ? "red" : "green"}>
+      {diff === 0
+        ? "Cuadró"
+        : diff > 0
+          ? `Sobran ${formatCop(diff)}`
+          : `Faltan ${formatCop(Math.abs(diff))}`}
+    </StatusDot>
   );
 }

@@ -1,18 +1,21 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { AccountMark, type AccountBrand } from "@/components/admin/AccountMark";
 import { AdminGlobalSearch } from "@/components/admin/AdminGlobalSearch";
 import { AdminNotificationBell } from "@/components/admin/AdminNotificationBell";
 import { AdminThemeToggle } from "@/components/admin/AdminThemeToggle";
-import { AdminUserAvatar } from "@/components/admin/AdminUserAvatar";
 import { AdminUserMenu } from "@/components/admin/AdminUserMenu";
 import { BranchSwitcher } from "@/components/admin/BranchSwitcher";
 import { LeaveAccountButton } from "@/components/admin/LeaveAccountButton";
-import { OperatorAccountLogo } from "@/components/admin/OperatorAccountLogo";
 import type { BranchContext } from "@/lib/branch-context";
-import {
-  storefrontPathForBranch,
-  storefrontUrlForBranch,
-  storefrontUrlLabel,
-} from "@/lib/storefront-branch-url";
+
+const NEW_INVOICE_HREF = "/admin/ventas/nueva";
+
+/** Pantallas con su propio botón principal: ahí no se repite "Nueva factura". */
+const HAS_OWN_PRIMARY =
+  /^\/admin\/(ventas\/nueva|customers\/(new|[^/]+\/edit))\/?$/;
 
 type AdminTopBarProps = {
   displayName: string;
@@ -22,14 +25,8 @@ type AdminTopBarProps = {
     holderName: string;
     storeName: string;
   } | null;
-  accountBrand: {
-    name: string;
-    logoSrc: string;
-    plateColor: string;
-    logoFullColor?: boolean;
-  };
+  accountBrand: AccountBrand;
   branchContext: BranchContext;
-  storefrontOrigin: string;
   showNotifications?: boolean;
 };
 
@@ -40,15 +37,11 @@ export function AdminTopBar({
   actingAccount = null,
   accountBrand,
   branchContext,
-  storefrontOrigin,
   showNotifications = false,
 }: AdminTopBarProps) {
-  const storeHref = storefrontPathForBranch(branchContext.active);
-  const storeLabel = storefrontUrlLabel(
-    storefrontUrlForBranch(storefrontOrigin, branchContext.active),
-  );
+  const pathname = usePathname();
   return (
-    <header className="sticky top-0 z-50 w-full min-w-0 max-w-full overflow-visible border-b border-zinc-200 bg-white/90 backdrop-blur-md print:hidden dark:border-zinc-800 dark:bg-zinc-900/90">
+    <header className="sticky top-0 z-50 w-full min-w-0 max-w-full overflow-visible border-b border-zinc-200 bg-white print:hidden dark:border-zinc-800 dark:bg-zinc-950">
       {actingAccount ? (
         <div className="flex min-h-9 items-center justify-between gap-2 border-b border-zinc-800 bg-zinc-900 px-3 py-1.5 text-[12px] text-zinc-100 sm:px-6">
           <p className="min-w-0 truncate">
@@ -60,72 +53,46 @@ export function AdminTopBar({
           </LeaveAccountButton>
         </div>
       ) : null}
-      <div className="flex h-14 min-w-0 max-w-full items-center gap-2 px-3 sm:h-16 sm:gap-3 sm:px-6">
+      <div className="flex min-w-0 max-w-full flex-wrap items-center gap-x-1 px-4 md:px-6 lg:h-16 lg:flex-nowrap lg:gap-x-3 lg:px-10">
         <Link
           href="/admin"
           prefetch
-          className="flex shrink-0 items-center rounded-md outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-zinc-400/50 lg:hidden"
+          className="flex h-14 shrink-0 items-center rounded-lg outline-none transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-[var(--admin-coral)]/50 lg:hidden"
           title={accountBrand.name}
         >
-          <OperatorAccountLogo
-            src={accountBrand.logoSrc}
-            name={accountBrand.name}
-            size={40}
-            plateColor={accountBrand.plateColor}
-            fullColor={accountBrand.logoFullColor}
-          />
+          <AccountMark account={accountBrand} className="h-9 w-20" />
         </Link>
+        <BranchSwitcher
+          active={branchContext.active}
+          branches={branchContext.available}
+          align="right"
+          className="ml-auto text-zinc-500 lg:hidden dark:text-zinc-400"
+        />
 
-        <div className="flex min-w-0 flex-1 basis-0 items-center">
-          <div className="w-full min-w-0 pl-0.5">
-            <AdminGlobalSearch />
-          </div>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-          <Link
-            href="/admin/ventas/nueva"
-            className="flex size-9 items-center justify-center rounded-full border border-[var(--admin-coral)] bg-[var(--admin-coral)] text-lg font-light leading-none text-white shadow-[0_8px_24px_-12px_color-mix(in_srgb,var(--admin-coral-deep)_40%,transparent)] transition hover:border-[var(--admin-coral-hover)] hover:bg-[var(--admin-coral-hover)] sm:size-10"
-            title="Nueva factura"
-          >
-            +
-          </Link>
-          {showNotifications ? <AdminNotificationBell /> : null}
+        <div className="flex shrink-0 items-center lg:order-2 lg:gap-1">
           <AdminThemeToggle />
+          {showNotifications ? <AdminNotificationBell /> : null}
           <AdminUserMenu
             displayName={displayName}
             email={email}
             isPlatformOperator={isPlatformOperator}
-            avatar={
-              <AdminUserAvatar
-                displayName={displayName}
-                seed={email || displayName}
-                size={40}
-              />
-            }
           />
         </div>
-      </div>
-      <div
-        className={`flex min-w-0 flex-col gap-1.5 border-t border-zinc-200 px-3 py-2 dark:border-zinc-800 ${
-          branchContext.available.length > 1 ? "xl:hidden" : "lg:hidden"
-        }`}
-      >
-        {branchContext.available.length > 1 ? (
-          <BranchSwitcher
-            active={branchContext.active}
-            branches={branchContext.available}
-            appearance="segments"
-          />
-        ) : null}
-        <Link
-          href={storeHref}
-          prefetch
-          title={storeLabel}
-          className="min-w-0 truncate text-[11px] font-medium text-zinc-500 hover:text-zinc-900 lg:hidden dark:text-zinc-400 dark:hover:text-zinc-100"
-        >
-          {storeLabel}
-        </Link>
+
+        {/* En celular, el buscador y el botón bajan a una segunda fila. */}
+        <div className="h-0 basis-full lg:hidden" aria-hidden />
+
+        <div className="min-w-0 flex-1 basis-0 pb-2 lg:order-1 lg:pb-0">
+          <AdminGlobalSearch />
+        </div>
+        {HAS_OWN_PRIMARY.test(pathname) ? null : (
+          <Link
+            href={NEW_INVOICE_HREF}
+            className="mb-2 ml-2 flex h-11 shrink-0 items-center rounded-lg bg-[var(--admin-coral)] px-4 text-[15px] font-medium text-white outline-none transition-colors hover:bg-[var(--admin-coral-hover)] focus-visible:ring-2 focus-visible:ring-[var(--admin-coral)]/50 focus-visible:ring-offset-2 lg:order-3 lg:mb-0 lg:ml-0 dark:focus-visible:ring-offset-zinc-950"
+          >
+            Nueva factura
+          </Link>
+        )}
       </div>
     </header>
   );

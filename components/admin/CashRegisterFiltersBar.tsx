@@ -2,11 +2,9 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { AdminDateInput } from "@/components/admin/product-form-primitives";
-import {
-  adminFilterInputClass,
-  adminFilterLabelClass,
-} from "@/lib/admin-ui";
+import { Search } from "lucide-react";
+import { AdminPeriodFilter } from "@/components/admin/AdminPeriodFilter";
+import { panelInputClass, panelMutedClass } from "@/lib/panel-styles";
 
 export type CajaStatusFilter = "all" | "open" | "closed";
 
@@ -38,6 +36,8 @@ type Props = {
   initialStatus: CajaStatusFilter;
   initialFrom: string;
   initialTo: string;
+  /** Día de hoy en la hora de la tienda. */
+  today: string;
 };
 
 export function CashRegisterFiltersBar({
@@ -45,6 +45,7 @@ export function CashRegisterFiltersBar({
   initialStatus,
   initialFrom,
   initialTo,
+  today,
 }: Props) {
   const router = useRouter();
   const pathname = usePathname();
@@ -86,75 +87,47 @@ export function CashRegisterFiltersBar({
     status === "open" || status === "closed" ? status : "all";
 
   return (
-    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-12 lg:items-end lg:gap-3">
-      <div className="min-w-0 sm:col-span-2 lg:col-span-4">
-        <label htmlFor="caja-q" className={adminFilterLabelClass}>
-          Buscar
-        </label>
+    <div className="grid grid-cols-2 gap-2 lg:flex lg:flex-wrap">
+      <div className="relative col-span-2 min-w-0 lg:flex-1">
+        <Search
+          className={`pointer-events-none absolute left-3.5 top-1/2 size-[18px] -translate-y-1/2 ${panelMutedClass}`}
+          strokeWidth={1.65}
+          aria-hidden
+        />
         <input
-          id="caja-q"
           name="q"
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Día (AAAA-MM-DD) o nota…"
-          className={adminFilterInputClass}
+          placeholder="Nota o día (AAAA-MM-DD)"
+          className={`${panelInputClass} !pl-10`}
           autoComplete="off"
           aria-label="Buscar cierres por día o nota"
         />
       </div>
-      <div className="min-w-0 lg:col-span-2">
-        <label htmlFor="caja-status" className={adminFilterLabelClass}>
-          Estado
-        </label>
-        <select
-          id="caja-status"
-          value={statusValue}
-          onChange={(e) =>
-            pushQuery({ status: e.target.value as CajaStatusFilter })
-          }
-          className={adminFilterInputClass}
-          aria-label="Filtrar por estado de caja"
-        >
-          <option value="all">Todos</option>
-          <option value="open">Abierta</option>
-          <option value="closed">Cerrada</option>
-        </select>
-      </div>
-      <div className="min-w-0 lg:col-span-3">
-        <label htmlFor="caja-from" className={adminFilterLabelClass}>
-          Desde
-        </label>
-        <AdminDateInput
-          id="caja-from"
-          name="from"
-          value={from}
-          allowEmpty
-          emptyLabel="dd/mm/aaaa"
-          className={adminFilterInputClass}
-          onChange={(next) => {
-            setFrom(next);
-            pushQuery({ from: next });
-          }}
-        />
-      </div>
-      <div className="min-w-0 lg:col-span-3">
-        <label htmlFor="caja-to" className={adminFilterLabelClass}>
-          Hasta
-        </label>
-        <AdminDateInput
-          id="caja-to"
-          name="to"
-          value={to}
-          allowEmpty
-          emptyLabel="dd/mm/aaaa"
-          className={adminFilterInputClass}
-          onChange={(next) => {
-            setTo(next);
-            pushQuery({ to: next });
-          }}
-        />
-      </div>
+      <AdminPeriodFilter
+        today={today}
+        from={from}
+        to={to}
+        className="lg:!w-44"
+        onChange={(next) => {
+          if (next.from !== undefined) setFrom(next.from);
+          if (next.to !== undefined) setTo(next.to);
+          pushQuery(next);
+        }}
+      />
+      <select
+        value={statusValue}
+        onChange={(e) =>
+          pushQuery({ status: e.target.value as CajaStatusFilter })
+        }
+        className={`${panelInputClass} lg:!w-44`}
+        aria-label="Filtrar por estado de caja"
+      >
+        <option value="all">Todos los estados</option>
+        <option value="open">Abierta</option>
+        <option value="closed">Cerrada</option>
+      </select>
     </div>
   );
 }

@@ -2,10 +2,10 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import {
-  adminFilterInputClass,
-  adminFilterLabelClass,
-} from "@/lib/admin-ui";
+import { Search } from "lucide-react";
+
+const fieldClass =
+  "h-11 w-full min-w-0 rounded-lg border border-zinc-300 bg-white text-base text-zinc-900 transition-colors placeholder:text-zinc-500 focus:border-[var(--admin-coral)] focus:outline-none focus:ring-1 focus:ring-[var(--admin-coral)] sm:text-[15px] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-400";
 
 export type CustomerKindFilter = "all" | "retail" | "wholesale";
 /** Activos = última compra ≤ 90 días; inactivos = compraron antes; nunca = 0 compras. */
@@ -90,66 +90,55 @@ export function CustomersSearchBar({
   }, [q, pushQuery, searchParams]);
 
   return (
-    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-12 lg:items-end lg:gap-3">
-      <div className="min-w-0 sm:col-span-2 lg:col-span-5">
-        <label htmlFor="customer-q" className={adminFilterLabelClass}>
-          Buscar
-        </label>
+    <div className="grid grid-cols-2 gap-2 lg:flex">
+      <div className="relative col-span-2 min-w-0 lg:flex-1">
+        <Search
+          className="pointer-events-none absolute left-3.5 top-1/2 size-[18px] -translate-y-1/2 text-zinc-500 dark:text-zinc-400"
+          strokeWidth={1.65}
+          aria-hidden
+        />
         <input
-          id="customer-q"
           name="q"
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Nombre, email, documento o teléfono…"
-          className={adminFilterInputClass}
+          placeholder="Nombre, documento, correo o teléfono"
+          className={`${fieldClass} pl-10 pr-3`}
           autoComplete="off"
           aria-label="Buscar clientes"
         />
       </div>
-      <div className="min-w-0 lg:col-span-3">
-        <label htmlFor="customer-kind" className={adminFilterLabelClass}>
-          Tipo
-        </label>
-        <select
-          id="customer-kind"
-          name="kind"
-          value={kind}
-          onChange={(e) => {
-            const next = e.target.value as CustomerKindFilter;
-            setKind(next);
-            pushQuery({ kind: next });
-          }}
-          className={adminFilterInputClass}
-          aria-label="Filtrar por tipo de cliente"
-        >
-          <option value="all">Todos</option>
-          <option value="retail">Minorista</option>
-          <option value="wholesale">Mayorista</option>
-        </select>
-      </div>
-      <div className="min-w-0 lg:col-span-4">
-        <label htmlFor="customer-activity" className={adminFilterLabelClass}>
-          Actividad
-        </label>
-        <select
-          id="customer-activity"
-          name="activity"
-          value={activity}
-          onChange={(e) => {
-            const next = e.target.value as CustomerActivityFilter;
-            setActivity(next);
-            pushQuery({ activity: next });
-          }}
-          className={adminFilterInputClass}
-          aria-label="Filtrar por actividad de compra"
-        >
-          <option value="all">Todos</option>
-          <option value="active">Activos (90 días)</option>
-          <option value="inactive">Inactivos</option>
-          <option value="never">Sin compras</option>
-        </select>
-      </div>
+      <select
+        name="kind"
+        value={kind}
+        onChange={(e) => {
+          const next = e.target.value as CustomerKindFilter;
+          setKind(next);
+          pushQuery({ kind: next });
+        }}
+        className={`${fieldClass} px-3 lg:w-48`}
+        aria-label="Filtrar por tipo de cliente"
+      >
+        <option value="all">Todos los tipos</option>
+        <option value="retail">Minoristas</option>
+        <option value="wholesale">Mayoristas</option>
+      </select>
+      <select
+        name="activity"
+        value={activity}
+        onChange={(e) => {
+          const next = e.target.value as CustomerActivityFilter;
+          setActivity(next);
+          pushQuery({ activity: next });
+        }}
+        className={`${fieldClass} px-3 lg:w-56`}
+        aria-label="Filtrar por actividad de compra"
+      >
+        <option value="all">Toda la actividad</option>
+        <option value="active">Activos (90 días)</option>
+        <option value="inactive">Inactivos</option>
+        <option value="never">Sin compras</option>
+      </select>
     </div>
   );
 }

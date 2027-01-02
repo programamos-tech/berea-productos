@@ -6,13 +6,13 @@
 /* Sidebar + acentos de gráfica en oscuro (teal un poco más claro). */
 [data-admin-theme="dark"] {
   --admin-sidebar-bg: var(--admin-sidebar-bg-dark, #09090b);
-  --admin-chart-line: var(--admin-coral-soft, #7ecfe0);
+  --admin-chart-line: var(--admin-coral-soft, #b79cf6);
 }
 
 :root {
   --background: #ffffff;
   --foreground: #292524;
-  --admin-chart-line: var(--admin-coral, #0197b2);
+  --admin-chart-line: var(--admin-coral, #7a4fe0);
   /* Sin `only`: si no, los subárboles no pueden usar color-scheme dark (rompe admin oscuro / nativos). */
   color-scheme: light;
 }
@@ -580,24 +580,32 @@ html:has([data-admin-theme])::-webkit-scrollbar {
 }
 
 /*
- * Backoffice (tema claro): un tono más oscuro en grises de apoyo
- * (tablas, hints, cabeceras) para legibilidad con mucha luz.
- * Solo `[data-admin-theme="light"]`; no afecta la tienda pública ni el modo oscuro.
+ * Panel (tema claro): grises con un toque lavanda en lugar del zinc de Tailwind.
+ * Solo `[data-admin-theme="light"]`; no afecta la tienda ni el modo oscuro.
  */
-[data-admin-theme="light"] .text-zinc-400 {
-  color: rgb(113 113 122); /* zinc-500 */
+[data-admin-theme="light"] {
+  --color-zinc-50: #faf9fc;
+  --color-zinc-100: #f4f2f8;
+  --color-zinc-200: #eceaf2;
+  --color-zinc-300: #dcd8e6;
+  --color-zinc-400: #a8a4b3;
+  --color-zinc-500: #6b6875;
+  --color-zinc-600: #5b5866;
+  --color-zinc-700: #4c4957;
+  --color-zinc-800: #2b2930;
+  --color-zinc-900: #171719;
+  --color-zinc-950: #171719;
+  --color-stone-400: #a8a4b3;
+  --color-stone-500: #6b6875;
+  --color-stone-600: #5b5866;
+  --color-stone-700: #4c4957;
+  --color-stone-800: #2b2930;
+  --color-stone-900: #171719;
 }
 
-[data-admin-theme="light"] .text-zinc-500 {
-  color: rgb(82 82 91); /* zinc-600 */
-}
-
-[data-admin-theme="light"] .text-stone-400 {
-  color: rgb(120 113 108); /* stone-500 */
-}
-
-[data-admin-theme="light"] .text-stone-500 {
-  color: rgb(87 83 78); /* stone-600 */
+/* Texto de apoyo: el gris claro no se lee bien con mucha luz. */
+[data-admin-theme="light"] :is(.text-zinc-400, .text-stone-400) {
+  color: #6b6875;
 }
 
 /* Overlay bolsa → checkout: pinta antes de React (script beforeInteractive). */

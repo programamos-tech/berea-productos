@@ -1,11 +1,10 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { AdminModuleHeader } from "@/components/admin/AdminModuleHeader";
 import {
   VentasFiltersBar,
   VentasRefreshButton,
 } from "@/components/admin/VentasFiltersBar";
-import { VentasPagination } from "@/components/admin/VentasPagination";
+import { AdminPagination } from "@/components/admin/AdminPagination";
 import { VentasSalesTable } from "@/components/admin/VentasSalesTable";
 import { withTimeout } from "@/lib/async-timeout";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -16,28 +15,26 @@ import {
 import { buildAdminVentasListHref } from "@/lib/admin-ventas-list-url";
 import type { VentaEstadoFilter, VentaPagoFilter } from "@/lib/ventas-sales";
 import { loadAdminPermissions } from "@/lib/load-admin-permissions";
-import {
-  adminToolbarBtnBaseClass,
-  adminToolbarBtnActiveClass,
-} from "@/lib/admin-ui";
+import { todayYmdInReportStore } from "@/lib/admin-report-range";
+import { panelMutedClass, panelWarnTextClass } from "@/lib/panel-styles";
 
 const VENTAS_PAGE_SIZE = 20;
 const VENTAS_FETCH_TIMEOUT_MS = 15_000;
 
-function VentasTableSkeleton() {
+export function VentasTableSkeleton() {
   return (
-    <div role="status" className="border-t border-zinc-200/70 pt-4 dark:border-zinc-800">
-      <p className="mb-3 text-sm text-zinc-500">Cargando ventas…</p>
-      <span className="sr-only">Cargando listado de ventas</span>
-      <div className="space-y-0 divide-y divide-zinc-100 dark:divide-zinc-800">
+    <div role="status">
+      <div className="h-11 animate-pulse rounded-lg bg-zinc-100 motion-reduce:animate-none dark:bg-zinc-900" />
+      <p className={`mt-6 text-[15px] ${panelMutedClass}`}>Cargando ventas…</p>
+      <div className="mt-3">
         {Array.from({ length: 8 }).map((_, i) => (
           <div
             key={i}
-            className="flex animate-pulse items-center gap-4 py-3 motion-reduce:animate-none"
+            className="flex animate-pulse items-center gap-6 border-t border-zinc-200 py-[19px] motion-reduce:animate-none dark:border-zinc-800"
           >
-            <div className="h-4 w-24 rounded bg-zinc-200/80 dark:bg-zinc-700" />
-            <div className="h-4 max-w-xs flex-1 rounded bg-zinc-200/60 dark:bg-zinc-700/80" />
-            <div className="h-4 w-20 rounded bg-zinc-200/80 dark:bg-zinc-700" />
+            <div className="h-4 w-14 rounded bg-zinc-100 dark:bg-zinc-800" />
+            <div className="h-4 max-w-xs flex-1 rounded bg-zinc-100 dark:bg-zinc-800" />
+            <div className="ml-auto h-4 w-20 rounded bg-zinc-100 dark:bg-zinc-800" />
           </div>
         ))}
       </div>
@@ -86,8 +83,8 @@ export async function VentasPageBody({
     );
     if (!fetched) {
       return (
-        <p className="text-sm text-amber-700 dark:text-amber-300">
-          La carga de ventas tardó demasiado. Recargá la página o probá de nuevo
+        <p role="alert" className={`text-[15px] ${panelWarnTextClass}`}>
+          La carga de ventas tardó demasiado. Recarga la página o prueba de nuevo
           en unos segundos.
         </p>
       );
@@ -96,7 +93,7 @@ export async function VentasPageBody({
   } catch (err) {
     console.error("[ventas] fetchAdminVentasPage:", err);
     return (
-      <p className="text-sm text-amber-700 dark:text-amber-300">
+      <p role="alert" className={`text-[15px] ${panelWarnTextClass}`}>
         No se pudieron cargar las ventas. Reintenta o contacta soporte si
         persiste.
       </p>
@@ -105,7 +102,7 @@ export async function VentasPageBody({
 
   if (error) {
     return (
-      <p className="text-sm text-amber-700 dark:text-amber-300">
+      <p role="alert" className={`text-[15px] ${panelWarnTextClass}`}>
         No se pudieron cargar las ventas: {error}
       </p>
     );
@@ -148,27 +145,22 @@ export async function VentasPageBody({
   });
 
   return (
-    <div className="flex min-h-0 flex-col gap-4">
-      <Suspense
-        fallback={
-          <div role="status" className="h-16 animate-pulse rounded-lg bg-zinc-100/80 dark:bg-zinc-800/60 motion-reduce:animate-none">
-            <span className="sr-only">Cargando filtros…</span>
-          </div>
-        }
-      >
+    <div>
+      <Suspense fallback={<div className="h-11" />}>
         <VentasFiltersBar
           initialQ={qRaw}
           initialFrom={urlFrom ?? ""}
           initialTo={urlTo ?? ""}
+          today={todayYmdInReportStore()}
         />
       </Suspense>
 
-      <section className="min-h-0 border-t border-zinc-200/70 pt-4 dark:border-zinc-800">
+      <section className="mt-6" aria-label="Listado de ventas">
         <VentasSalesTable
           rows={pageRows}
           orderListReturnHref={orderListReturnHref}
         />
-        <VentasPagination
+        <AdminPagination
           page={page}
           pageSize={VENTAS_PAGE_SIZE}
           total={totalFiltered}
@@ -202,23 +194,13 @@ export async function VentasPageShell({
   const perm = await loadAdminPermissions();
 
   return (
-    <div className="flex w-full min-w-0 max-w-none flex-col gap-4">
+    <div className="flex w-full min-w-0 flex-col gap-3 pb-8">
       <AdminModuleHeader
         icon="ventas"
         title="Ventas"
         branchName={perm?.branchContext?.active.name}
         subtitle="Facturas de mostrador y pedidos en línea"
-        actions={
-          <>
-            <VentasRefreshButton />
-            <Link
-              href="/admin/ventas/nueva"
-              className={`${adminToolbarBtnBaseClass} ${adminToolbarBtnActiveClass}`}
-            >
-              + Nueva factura
-            </Link>
-          </>
-        }
+        actions={<VentasRefreshButton />}
       />
 
       <Suspense key={suspenseKey} fallback={<VentasTableSkeleton />}>

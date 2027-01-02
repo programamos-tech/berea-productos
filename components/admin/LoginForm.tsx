@@ -5,27 +5,9 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 const labelClass =
-  "mb-2 block text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500";
+  "mb-2 block text-[15px] text-zinc-500 dark:text-zinc-400";
 
 const platformEmail = process.env.NEXT_PUBLIC_PLATFORM_EMAIL ?? "";
-
-function IconMail({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.65} className={className} aria-hidden>
-      <path d="M4 6h16v12H4V6Z" strokeLinejoin="round" />
-      <path d="m4 7 8 6 8-6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function IconLock({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.65} className={className} aria-hidden>
-      <rect x="5" y="11" width="14" height="10" rx="2" strokeLinejoin="round" />
-      <path d="M8 11V8a4 4 0 0 1 8 0v3" strokeLinecap="round" />
-    </svg>
-  );
-}
 
 function IconEye({ className }: { className?: string }) {
   return (
@@ -57,11 +39,8 @@ function IconEyeOff({ className }: { className?: string }) {
   );
 }
 
-const iconInputWrap =
-  "flex items-center gap-2.5 rounded-lg border border-zinc-300 bg-white px-3 transition-[border-color,box-shadow] duration-200 focus-within:border-zinc-400 focus-within:ring-1 focus-within:ring-zinc-300/50 dark:border-zinc-700 dark:bg-zinc-950 dark:focus-within:border-zinc-500 dark:focus-within:ring-zinc-600/40";
-
-const iconInputInner =
-  "min-w-0 flex-1 border-0 bg-transparent py-3 text-sm font-medium text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-0 dark:text-zinc-100 dark:placeholder:text-zinc-500";
+const inputClass =
+  "h-[52px] w-full rounded-lg border border-zinc-300 bg-white px-4 text-base text-zinc-900 outline-none transition-[border-color,box-shadow] focus:border-[var(--admin-coral)] focus:ring-2 focus:ring-[var(--admin-coral)]/20 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100";
 
 /** Supabase suele responder en inglés; lo pasamos a español y damos contexto útil. */
 function friendlyAuthError(raw: string): string {
@@ -132,41 +111,35 @@ export function AdminLoginForm() {
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
       {error ? (
-        <p className="rounded-lg border border-red-200 border-l-[3px] border-l-red-500 bg-red-50 px-3.5 py-3 text-sm font-medium leading-relaxed text-red-800 dark:border-red-900/60 dark:border-l-red-400 dark:bg-red-950/40 dark:text-red-200">
+        <p className="rounded-lg bg-red-50 px-3.5 py-3 text-sm leading-relaxed text-red-800 dark:bg-red-950/40 dark:text-red-200">
           {error}
         </p>
       ) : null}
       <label className="block">
         <span className={labelClass}>Correo electrónico</span>
-        <div className={iconInputWrap}>
-          <IconMail className="size-[18px] shrink-0 text-zinc-400 dark:text-zinc-500" />
-          <input
-            name="email"
-            type="email"
-            required
-            autoComplete="username"
-            defaultValue={platformEmail}
-            placeholder={platformEmail || "tu@email.com"}
-            className={iconInputInner}
-          />
-        </div>
+        <input
+          name="email"
+          type="email"
+          required
+          autoComplete="username"
+          defaultValue={platformEmail}
+          className={inputClass}
+        />
       </label>
       <label className="block">
         <span className={labelClass}>Contraseña</span>
-        <div className={iconInputWrap}>
-          <IconLock className="size-[18px] shrink-0 text-zinc-400 dark:text-zinc-500" />
+        <div className="relative">
           <input
             name="password"
             type={showPassword ? "text" : "password"}
             required
             autoComplete="current-password"
-            placeholder="Tu contraseña"
-            className={iconInputInner}
+            className={`${inputClass} pr-14`}
           />
           <button
             type="button"
             onClick={() => setShowPassword((v) => !v)}
-            className="-mr-0.5 flex size-8 shrink-0 items-center justify-center rounded-md text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+            className="absolute right-1 top-1 flex size-11 items-center justify-center rounded-md text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
             aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
             aria-pressed={showPassword}
           >
@@ -181,9 +154,9 @@ export function AdminLoginForm() {
       <button
         type="submit"
         disabled={loading}
-        className="mt-2 w-full rounded-lg border border-zinc-900 bg-zinc-900 py-3.5 text-sm font-semibold tracking-wide text-white transition-[background-color,opacity] duration-200 hover:border-zinc-800 hover:bg-zinc-800 disabled:opacity-50 dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:border-white dark:hover:bg-white"
+        className="mt-2 min-h-[52px] w-full rounded-lg bg-[var(--admin-coral)] text-base font-medium text-white outline-none transition-[background-color,opacity] hover:bg-[var(--admin-coral-hover)] focus-visible:ring-2 focus-visible:ring-[var(--admin-coral)]/50 focus-visible:ring-offset-2 disabled:opacity-50 dark:focus-visible:ring-offset-zinc-950"
       >
-        {loading ? "Entrando…" : "Iniciar sesión"}
+        {loading ? "Entrando…" : "Entrar"}
       </button>
     </form>
   );

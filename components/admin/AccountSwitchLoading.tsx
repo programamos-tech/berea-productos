@@ -12,7 +12,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { useAdminTheme } from "@/components/admin/AdminThemeProvider";
-import { BereaWord } from "@/components/brand/BereaWord";
+import { BereaLogo } from "@/components/brand/BereaLogo";
 
 export type AccountSwitchPayload =
   | {
@@ -59,7 +59,7 @@ function Overlay({ payload }: { payload: AccountSwitchPayload }) {
       aria-label={label}
     >
       <div className="flex flex-col items-center">
-        <BereaWord className="text-[1.6rem] text-[#0197b2] dark:text-white" />
+        <BereaLogo accent className="h-7 text-zinc-900 dark:text-white" />
         <p className="mt-4 text-[13px] font-medium tracking-tight text-zinc-400 dark:text-zinc-500">
           {label}
         </p>

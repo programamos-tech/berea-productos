@@ -149,6 +149,8 @@ export type AdminAccountChrome = {
   plateColor: string;
   /** Logo a color (no se convierte a blanco). */
   logoFullColor: boolean;
+  /** Se lee sobre blanco: el menú lo muestra sin recuadro. */
+  logoOnWhite: boolean;
   /** Marca cuadrada: la tienda lo muestra más alto que un wordmark. */
   logoSquare: boolean;
 };
@@ -170,6 +172,9 @@ const ACCOUNT_FULL_COLOR_LOGO = new Set([
   "toro-cell-store",
   "audio-mundial",
 ]);
+
+/** Logos a color y transparentes que se leen directo sobre el menú blanco. */
+const ACCOUNT_LOGO_ON_WHITE = new Set(["berea-tech", "audio-mundial"]);
 
 export function adminLogoPlateColor(
   slug: string,
@@ -197,6 +202,7 @@ export function adminAccountChrome(input: {
       : adminTenantLogoPath,
     plateColor: adminLogoPlateColor(input.slug, parsed.primary_color),
     logoFullColor,
+    logoOnWhite: ACCOUNT_LOGO_ON_WHITE.has(input.slug),
     logoSquare: logoFullColor && input.slug !== "berea-tech",
   };
 }

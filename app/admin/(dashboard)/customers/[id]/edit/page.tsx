@@ -1,7 +1,4 @@
-import {
-  EditCustomerForm,
-  EditCustomerHeader,
-} from "@/components/admin/EditCustomerForm";
+import { CustomerForm, CustomerFormHeader } from "@/components/admin/CustomerForm";
 import { requireAdminPermission } from "@/lib/require-admin-permission";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
@@ -39,69 +36,55 @@ export default async function AdminCustomerEditPage({
     .eq("customer_id", id)
     .order("sort_order", { ascending: true });
 
+  const errorMessage = !error
+    ? null
+    : error === "name"
+      ? "El nombre es obligatorio."
+      : error === "duplicate_email"
+        ? "Ya existe otro cliente con ese correo electrónico."
+        : error === "addresses_invalid"
+          ? "Los datos de dirección no son válidos. Recarga la página e intenta de nuevo."
+          : error === "wholesale_required"
+            ? "Para un mayorista completa el NIT, un correo válido y el teléfono."
+            : "No se pudo guardar. Intenta de nuevo.";
+
   return (
-    <div className="mx-auto max-w-7xl">
-      <EditCustomerHeader
-        customerId={id}
-        customerName={String(customer.name)}
+    <div className="w-full min-w-0">
+      <CustomerFormHeader
+        title="Editar cliente"
+        backHref={`/admin/customers/${id}`}
+        backLabel={String(customer.name)}
+        error={errorMessage}
       />
-
-      {error ? (
-        <p className="mb-6 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-900 dark:border-red-900/50 dark:bg-red-950/35 dark:text-red-100">
-          {error === "name" ? (
-            "El nombre es obligatorio."
-          ) : error === "duplicate_email" ? (
-            "Ya existe otro cliente con ese correo electrónico."
-          ) : error === "addresses_invalid" ? (
-            "Los datos de dirección no son válidos. Recarga la página e intenta de nuevo."
-          ) : error === "wholesale_required" ? (
-            "Cliente mayorista: completá NIT, correo electrónico válido y teléfono (todos obligatorios)."
-          ) : (
-            "No se pudo guardar. Intenta de nuevo o revisa los logs del servidor."
-          )}
-        </p>
-      ) : null}
-
-      <EditCustomerForm
+      <CustomerForm
         key={id}
-        customerId={id}
-        initialName={String(customer.name ?? "")}
-        initialEmail={customer.email != null ? String(customer.email) : ""}
-        initialPhone={customer.phone != null ? String(customer.phone) : ""}
-        initialDocumentId={
-          customer.document_id != null ? String(customer.document_id) : ""
-        }
-        initialDocumentType={customer.document_type === "nit" ? "nit" : "cc"}
-        initialRequiresElectronicInvoice={Boolean(
-          customer.requires_electronic_invoice,
-        )}
-        initialCustomerKind={String(
-          (customer as { customer_kind?: string }).customer_kind ?? "retail",
-        )}
-        initialWholesaleDiscountPercent={Math.max(
-          0,
-          Math.min(
-            100,
-            Math.floor(
-              Number(
-                (customer as { wholesale_discount_percent?: number | null })
-                  .wholesale_discount_percent ?? 0,
-              ),
-            ),
+        initial={{
+          customerId: id,
+          name: String(customer.name ?? ""),
+          email: customer.email != null ? String(customer.email) : "",
+          phone: customer.phone != null ? String(customer.phone) : "",
+          documentId:
+            customer.document_id != null ? String(customer.document_id) : "",
+          documentType: customer.document_type === "nit" ? "nit" : "cc",
+          requiresElectronicInvoice: Boolean(
+            customer.requires_electronic_invoice,
           ),
-        )}
-        addressRows={(addressRows ?? []).map((r) => ({
-          label: String(r.label ?? ""),
-          address_line: r.address_line,
-          reference: r.reference,
-        }))}
-        shippingFallback={
-          addressRows && addressRows.length > 0
-            ? null
-            : customer.shipping_address != null
-              ? String(customer.shipping_address)
-              : null
-        }
+          customerKind: String(customer.customer_kind ?? "retail"),
+          wholesaleDiscountPercent: Number(
+            customer.wholesale_discount_percent ?? 0,
+          ),
+          addressRows: (addressRows ?? []).map((r) => ({
+            label: String(r.label ?? ""),
+            address_line: r.address_line,
+            reference: r.reference,
+          })),
+          shippingFallback:
+            addressRows && addressRows.length > 0
+              ? null
+              : customer.shipping_address != null
+                ? String(customer.shipping_address)
+                : null,
+        }}
       />
     </div>
   );

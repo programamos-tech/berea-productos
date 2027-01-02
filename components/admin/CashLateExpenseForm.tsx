@@ -3,11 +3,14 @@
 import { useMemo, useState } from "react";
 import { addExpenseToClosedCashSession } from "@/app/actions/admin/cash-late-expense";
 import { AdminFormSubmitButton } from "@/components/admin/AdminFormSubmitButton";
+import { ProductMoneyInput } from "@/components/admin/product-form-primitives";
 import {
-  ProductMoneyInput,
-  productInputClass,
-  productLabelClass,
-} from "@/components/admin/product-form-primitives";
+  panelInputClass,
+  panelLabelClass,
+  panelMutedClass,
+  panelSecondaryBtnClass,
+  panelTextareaClass,
+} from "@/lib/panel-styles";
 import {
   adjustedCloseAfterLateExpenses,
   LATE_EXPENSE_REASON_MIN_LENGTH,
@@ -113,26 +116,26 @@ export function CashLateExpenseForm({
     <form action={addExpenseToClosedCashSession} className="mt-4 max-w-xl">
       <input type="hidden" name="session_id" value={sessionId} />
       <input type="hidden" name="submission_id" value={submissionId} />
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-5 sm:grid-cols-2">
         <label className="block">
-          <span className={productLabelClass}>Tipo</span>
+          <span className={panelLabelClass}>Tipo</span>
           <select
             name="expense_kind"
             value={kind}
             onChange={(event) => onKind(event.target.value === "egreso" ? "egreso" : "gasto")}
-            className={productInputClass}
+            className={panelInputClass}
           >
             <option value="gasto">Gasto</option>
             <option value="egreso">Egreso</option>
           </select>
         </label>
         <label className="block">
-          <span className={productLabelClass}>Medio</span>
+          <span className={panelLabelClass}>Medio</span>
           <select
             name="payment_method"
             value={payment}
             onChange={(event) => setPayment(event.target.value)}
-            className={productInputClass}
+            className={panelInputClass}
           >
             {PAYMENTS.map((item) => (
               <option key={item.value} value={item.value}>
@@ -142,8 +145,8 @@ export function CashLateExpenseForm({
           </select>
         </label>
       </div>
-      <label className="mt-3 block">
-        <span className={productLabelClass}>Concepto</span>
+      <label className="mt-5 block">
+        <span className={panelLabelClass}>Concepto</span>
         <select
           name="concept_id"
           value={selected?.id ?? ""}
@@ -152,7 +155,7 @@ export function CashLateExpenseForm({
             setConceptId(event.target.value);
             if (next?.defaultPayment) setPayment(usablePayment(next.defaultPayment));
           }}
-          className={productInputClass}
+          className={panelInputClass}
           required
         >
           {options.map((concept) => (
@@ -163,28 +166,30 @@ export function CashLateExpenseForm({
         </select>
       </label>
       {selected?.allowsCustomText ? (
-        <label className="mt-3 block">
-          <span className={productLabelClass}>Cuál</span>
+        <label className="mt-5 block">
+          <span className={panelLabelClass}>Cuál</span>
           <input
             name="custom_concept"
             required
             minLength={2}
-            className={productInputClass}
+            className={panelInputClass}
             placeholder="El gasto que se olvidó"
           />
         </label>
       ) : null}
-      <div className="mt-3">
-        <span className={productLabelClass}>Monto</span>
+      <div className="mt-5">
+        <span className={panelLabelClass}>Monto</span>
         <ProductMoneyInput
+          panel
+          ariaLabel="Monto"
           name="amount_cents"
           value={amount}
           onChange={setAmount}
           required
         />
       </div>
-      <label className="mt-3 block">
-        <span className={productLabelClass}>Por qué no quedó en el cierre</span>
+      <label className="mt-5 block">
+        <span className={panelLabelClass}>Por qué no quedó en el cierre</span>
         <textarea
           name="reason"
           required
@@ -193,11 +198,11 @@ export function CashLateExpenseForm({
           value={reason}
           onChange={(event) => setReason(event.target.value)}
           placeholder="Se pagó el domicilio en efectivo y no se cargó antes de contar."
-          className={`${productInputClass} resize-none`}
+          className={`${panelTextareaClass} resize-none`}
         />
       </label>
       {amount > 0 ? (
-        <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-400">
+        <p className={`mt-3 text-[15px] ${panelMutedClass}`}>
           El conteo sigue en {formatCop(countedCashCents)}. El cierre quedó{" "}
           {diffLabel(originalDiff)}.
           {payment === "efectivo"
@@ -208,7 +213,7 @@ export function CashLateExpenseForm({
       <AdminFormSubmitButton
         disabled={!canSubmit}
         pendingLabel="Anotando…"
-        className="mt-4 rounded-lg border border-zinc-900 bg-zinc-900 px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:border-zinc-200 disabled:bg-zinc-200 disabled:text-zinc-500 dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900 dark:disabled:border-zinc-700 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500"
+        className={`${panelSecondaryBtnClass} mt-5 px-4`}
       >
         Anotar en este cierre
       </AdminFormSubmitButton>

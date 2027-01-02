@@ -4,9 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Building2, LayoutGrid, Pencil, Receipt, ToggleRight, Users } from "lucide-react";
 import { AdminThemeToggle } from "@/components/admin/AdminThemeToggle";
-import { AdminUserAvatar } from "@/components/admin/AdminUserAvatar";
 import { AdminUserMenu } from "@/components/admin/AdminUserMenu";
-import { BereaWord } from "@/components/brand/BereaWord";
+import { BereaLogo } from "@/components/brand/BereaLogo";
 
 const ACCOUNT_SECTIONS = [
   { href: "#resumen", label: "Resumen", icon: LayoutGrid },
@@ -19,9 +18,9 @@ const ACCOUNT_SECTIONS = [
 
 function navClass(active: boolean) {
   return [
-    "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition",
+    "flex items-center gap-2.5 rounded-lg px-3 py-2 text-[15px] transition",
     active
-      ? "bg-zinc-900 text-white shadow-sm dark:bg-zinc-100 dark:text-zinc-900"
+      ? "bg-[var(--admin-coral-mist)] text-zinc-900 dark:bg-white/[0.08] dark:text-white"
       : "text-zinc-700 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-white/[0.06] dark:hover:text-zinc-100",
   ].join(" ");
 }
@@ -44,7 +43,7 @@ export function OperatorBackofficeShell({
       <aside className="fixed inset-y-0 left-0 z-[50] hidden w-64 shrink-0 flex-col border-r border-zinc-200 bg-[var(--admin-sidebar-bg)] lg:flex dark:border-zinc-800/90">
         <div className="border-b border-zinc-200 px-4 py-4 dark:border-zinc-800/90">
           <Link href="/admin/cuentas" className="inline-flex rounded-md outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/50">
-            <BereaWord className="text-[1.45rem] text-[#0197b2]" />
+            <BereaLogo accent className="h-6 text-zinc-900 dark:text-white" />
           </Link>
           <p className="mt-2 text-[10px] font-medium uppercase tracking-[0.14em] text-zinc-500">
             Backoffice
@@ -88,7 +87,7 @@ export function OperatorBackofficeShell({
       </aside>
 
       <div className="relative z-10 flex min-h-dvh min-w-0 max-w-full flex-1 flex-col bg-white dark:bg-zinc-950 lg:ml-64">
-        <header className="sticky top-0 z-50 border-b border-zinc-200 bg-white/90 backdrop-blur-md dark:border-zinc-800 dark:bg-zinc-900/90">
+        <header className="sticky top-0 z-50 border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
           <div className="flex h-14 items-center gap-3 px-3 sm:h-16 sm:px-6">
             <p className="min-w-0 flex-1 truncate text-sm font-medium text-zinc-500">
               <Link href="/admin/cuentas" className="hover:text-zinc-900 dark:hover:text-zinc-100">
@@ -103,13 +102,6 @@ export function OperatorBackofficeShell({
               displayName={displayName}
               email={email}
               isPlatformOperator
-              avatar={
-                <AdminUserAvatar
-                  displayName={displayName}
-                  seed={email || displayName}
-                  size={40}
-                />
-              }
             />
           </div>
           {onAccount ? (

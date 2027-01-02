@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { getStorefrontChromeForRequest } from "@/lib/tenant-context";
 import { publicHostname, resolveTenantFromHost } from "@/lib/tenancy";
 
-const TEAL = "#0197b2";
+const BEREA_PURPLE = "#7a4fe0";
 
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
   const host = resolveTenantFromHost(publicHostname(await headers()));
@@ -43,8 +43,8 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     description: "Berea Comercios · Sistema para comercios",
     start_url: "/",
     display: "standalone",
-    background_color: TEAL,
-    theme_color: TEAL,
+    background_color: BEREA_PURPLE,
+    theme_color: BEREA_PURPLE,
     lang: "es",
     icons: [
       {

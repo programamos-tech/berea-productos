@@ -3,10 +3,10 @@ import { formatCop, formatCopCompact } from "@/lib/money";
 import type { TicketTrendPoint } from "@/lib/customer-ticket-trend";
 import type { ReportSalesTrendComparison } from "@/lib/admin-reports-data";
 
-/** Shared report chart palette — acento Berea House (#0197b2). */
+/** Shared report chart palette — morado de Berea. */
 export const REPORT_CHART = {
-  primary: "#0197b2",
-  primaryDark: "#3eb8cc",
+  primary: "#7a4fe0",
+  primaryDark: "#b79cf6",
   secondary: "#a1a1aa",
   secondaryDark: "#71717a",
   grid: "#27272a",

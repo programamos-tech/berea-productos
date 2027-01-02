@@ -115,7 +115,7 @@ export default async function AdminHomePage({ searchParams }: PageProps) {
                 isCurrentTiendaMonth={isCurrentTiendaMonth}
               />
             }
-            actionsClassName="flex w-full min-w-0 max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:gap-2 sm:overflow-visible xl:w-auto xl:flex-1 xl:flex-nowrap xl:justify-end"
+            actionsClassName="flex w-full min-w-0 max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:gap-2 sm:overflow-visible xl:w-auto xl:flex-none xl:flex-nowrap xl:justify-end"
             actions={
               <>
               <ReportsVistaFilter
