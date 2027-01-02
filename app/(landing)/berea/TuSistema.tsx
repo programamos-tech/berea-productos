@@ -71,7 +71,7 @@ export function TuSistema({ whatsappUrl }: { whatsappUrl: string }) {
         </div>
         <p className="extra">¿Necesitas algo que no está aquí? También lo construimos.</p>
         <a
-          className="btn"
+          className="btn btn-negro"
           href={`${whatsappUrl}?text=${encodeURIComponent(mensaje)}`}
           target="_blank"
           rel="noopener noreferrer"

@@ -6,8 +6,8 @@ html:has(.bl) {
 .bl {
   --negro: #171719;
   --morado: #7a4fe0;
-  --lavanda: #e5defc;
-  --noche: #2b2050;
+  --suave: #f5f4f8;
+  --linea: #e6e4ec;
   --gris: #55525f;
   --aire: clamp(56px, 6.4cqi, 96px);
   width: 100%;
@@ -98,9 +98,21 @@ html:has(.bl) {
   background: #6a3fd1;
 }
 
-.bl .btn-negro,
-.bl .btn-negro:hover {
+.bl .btn-negro {
   background: var(--negro);
+}
+
+.bl .btn-negro:hover {
+  background: #34333a;
+}
+
+.bl .btn-blanco {
+  background: #fff;
+  color: var(--negro);
+}
+
+.bl .btn-blanco:hover {
+  background: #e9e7ef;
 }
 
 .bl .wa {
@@ -123,15 +135,10 @@ html:has(.bl) {
 
 .bl .dos .texto {
   max-width: 460px;
-  color: var(--lavanda);
+  color: var(--gris);
 }
 
 /* Cabecera */
-.bl .cabecera {
-  background: var(--negro);
-  color: #fff;
-}
-
 .bl .cabecera .wrap {
   display: flex;
   align-items: center;
@@ -155,7 +162,7 @@ html:has(.bl) {
 }
 
 .bl .enlace:hover {
-  color: #b79cf6;
+  color: #6a3fd1;
 }
 
 .bl .escribenos {
@@ -164,14 +171,14 @@ html:has(.bl) {
   min-height: 46px;
   padding: 0 20px;
   border-radius: 8px;
-  background: var(--morado);
+  background: var(--negro);
   color: #fff;
   font-weight: 600;
   transition: background 0.15s;
 }
 
 .bl .escribenos:hover {
-  background: #6a3fd1;
+  background: #34333a;
 }
 
 /* Inicio */
@@ -257,8 +264,8 @@ html:has(.bl) {
 /* Franja de WhatsApp */
 .bl .franja {
   position: relative;
-  background: var(--morado);
-  color: #fff;
+  border-block: 1px solid var(--linea);
+  background: #fff;
 }
 
 .bl .franja-in {
@@ -349,8 +356,7 @@ html:has(.bl) {
 
 /* Problema */
 .bl .noche {
-  background: var(--noche);
-  color: #fff;
+  background: var(--suave);
 }
 
 .bl .noche .dos {
@@ -370,7 +376,7 @@ html:has(.bl) {
 
 /* Arma el tuyo */
 .bl .tuyo {
-  background: var(--lavanda);
+  background: #fff;
 }
 
 .bl .tuyo-grid {
@@ -509,7 +515,7 @@ html:has(.bl) {
 }
 
 .bl .vista-item.activo {
-  background: #f1ecfe;
+  background: #f3f1f9;
 }
 
 .bl .vista-firma {
@@ -619,7 +625,7 @@ html:has(.bl) {
 }
 
 .bl .trabajo .h2 span {
-  color: var(--morado);
+  color: #85828f;
 }
 
 .bl .trabajo ol {
@@ -664,6 +670,10 @@ html:has(.bl) {
   color: #fff;
 }
 
+.bl .dentro .texto {
+  color: #c9c7d2;
+}
+
 .bl .dentro-in {
   display: flex;
   flex-direction: column;
@@ -684,8 +694,9 @@ html:has(.bl) {
 }
 
 .bl .pestana[aria-pressed="true"] {
-  border-color: var(--morado);
-  background: var(--morado);
+  border-color: #fff;
+  background: #fff;
+  color: var(--negro);
 }
 
 .bl .pantalla-marco {
@@ -718,7 +729,7 @@ html:has(.bl) {
 
 /* Vete tranquilo */
 .bl .tranquilo {
-  background: var(--lavanda);
+  background: var(--suave);
 }
 
 .bl .tranquilo .wrap {
@@ -823,7 +834,7 @@ html:has(.bl) {
 
 /* Cierre y pie */
 .bl .cierre {
-  background: var(--morado);
+  background: var(--negro);
   color: #fff;
 }
 
@@ -861,6 +872,15 @@ html:has(.bl) {
   justify-content: space-between;
   gap: 18px 40px;
   padding-block: 36px 44px;
+}
+
+.bl .pie .wrap::before {
+  content: "";
+  flex: none;
+  width: 100%;
+  height: 1px;
+  margin-bottom: 18px;
+  background: #34333a;
 }
 
 .bl .pie a {
@@ -1528,7 +1548,6 @@ html:has(.bl) {
   }
 
   .bl .pie .wrap {
-    flex-wrap: nowrap;
     gap: 18px;
     font-size: 16px;
   }

@@ -42,7 +42,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#171719",
+  themeColor: "#ffffff",
 };
 
 const IMG = "/landing/web";
@@ -125,7 +125,7 @@ export default function BereaLandingPage() {
       <header className="cabecera">
         <div className="wrap">
           <a href="#inicio">
-            <img className="logo" src={`${IMG}/berea-blanco.svg`} alt="Berea, sistemas comerciales" width={149} height={54} />
+            <img className="logo" src={`${IMG}/berea-negro.svg`} alt="Berea, sistemas comerciales" width={149} height={54} />
           </a>
           <nav aria-label="Principal">
             <a className="enlace" href="#tuyo">Arma el tuyo</a>
@@ -334,7 +334,7 @@ export default function BereaLandingPage() {
         <section className="cierre">
           <div className="wrap">
             <h2 data-entra>Dinos qué necesitas y lo hacemos</h2>
-            <WhatsAppLink className="btn btn-negro">
+            <WhatsAppLink className="btn btn-blanco">
               <WhatsAppIcon /> Escríbenos al {adminSupportWhatsAppDisplay}
             </WhatsAppLink>
             <p>La cotización es completamente gratis.</p>
