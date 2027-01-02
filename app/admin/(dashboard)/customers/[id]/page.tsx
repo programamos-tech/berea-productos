@@ -14,8 +14,8 @@ import { formatCop } from "@/lib/money";
 import { fetchCustomerCreditDebtCents } from "@/lib/admin-order-credits";
 import { formatStoreDateTime } from "@/lib/store-datetime-format";
 import {
-  averageTicketByCalendarDayFromPaidOrders,
-  averageTicketByMonthFromPaidOrders,
+  averageTicketByDay,
+  averageTicketByMonth,
   ticketTrendMonthOverMonthPercent,
 } from "@/lib/customer-ticket-trend";
 import { CustomerTicketTrendChart } from "@/components/admin/CustomerTicketTrendChart";
@@ -23,7 +23,7 @@ import {
   ventaFormaPagoBadge,
   ventaNumeroReferencia,
 } from "@/lib/ventas-sales";
-import { isDomicilioOrder } from "@/lib/customer-order-classification";
+import { addCalendarDaysReport, todayYmdInReportStore } from "@/lib/admin-report-range";
 import { requestStorefrontOrigin } from "@/lib/request-storefront-origin";
 import {
   storefrontUrlForBranch,
@@ -126,7 +126,7 @@ export default async function AdminCustomerDetailPage({
     fetchCustomerCreditDebtCents(supabase, id),
   ]);
 
-  if (error && error.message?.toLowerCase().includes("customers")) {
+  if (error) {
     return (
       <p className="text-sm text-amber-700 dark:text-amber-300">
         No se pudo cargar el cliente. Revisa migraciones y permisos.
@@ -139,9 +139,8 @@ export default async function AdminCustomerDetailPage({
   const {
     customer,
     addresses,
-    ordersPaid,
+    stats,
     customerOrders,
-    topProducts,
     matchedOrdersByEmailFallback,
   } = detail;
 
@@ -167,23 +166,22 @@ export default async function AdminCustomerDetailPage({
       });
     }
   }
-  const ventas = ordersPaid.length;
-  const totalCents = ordersPaid.reduce(
-    (s, o) => s + Number(o.total_cents ?? 0),
-    0,
-  );
+  const ventas = stats.purchases;
+  const totalCents = stats.totalSpent;
   const ticketCents = ventas > 0 ? Math.round(totalCents / ventas) : null;
-  const ticketTrendMonthly = averageTicketByMonthFromPaidOrders(ordersPaid);
+  const ticketTrendMonthly = averageTicketByMonth(stats.days);
   const trendPct = ticketTrendMonthOverMonthPercent(ticketTrendMonthly);
-  const ticketTrendPoints = averageTicketByCalendarDayFromPaidOrders(
-    ordersPaid,
-    150,
+  // Últimos 150 días; si no compró en ese lapso, toda la historia.
+  const trendFrom = addCalendarDaysReport(todayYmdInReportStore(), -150);
+  const recentDays = stats.days.filter((d) => d.dayKey >= trendFrom);
+  const ticketTrendPoints = averageTicketByDay(
+    recentDays.length > 0 ? recentDays : stats.days,
   );
-  const domiCount = ordersPaid.filter((o) => isDomicilioOrder(o)).length;
+  const domiCount = stats.deliveryCount;
   const tiendaCount = Math.max(0, ventas - domiCount);
   const puntosRef = ventas > 0 ? Math.round(totalCents / 10000) : 0;
 
-  const lastPaidAt = ordersPaid[0]?.created_at;
+  const lastPaidAt = stats.lastPurchaseAt;
   const lastPurchaseLabel =
     typeof lastPaidAt === "string"
       ? formatStoreDateTime(lastPaidAt, {
@@ -271,8 +269,8 @@ export default async function AdminCustomerDetailPage({
         )
       : null;
 
-  const recentOrders = customerOrders.slice(0, 40);
-  const topRows = topProducts.slice(0, 6);
+  const recentOrders = customerOrders;
+  const topRows = stats.topProducts.slice(0, 6);
 
   const phone =
     customer.phone?.trim() && customer.phone !== "—"

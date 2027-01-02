@@ -50,7 +50,6 @@ function linesFromCustomerRow(r: {
 function mapCustomerRow(
   raw: Record<string, unknown>,
   statsById: Map<string, StatBucket>,
-  statsByEmail: Map<string, StatBucket>,
 ): AdminCustomerListRow {
   const r = raw as {
     id: string;
@@ -66,9 +65,7 @@ function mapCustomerRow(
     wholesale_discount_percent?: number | null;
   };
 
-  const emailKey = r.email ? r.email.trim().toLowerCase() : "";
-  let st = statsById.get(r.id);
-  if (!st && emailKey) st = statsByEmail.get(emailKey);
+  const st = statsById.get(r.id);
 
   const { addressLine, cityLine } = linesFromCustomerRow(r);
 
@@ -93,129 +90,35 @@ function mapCustomerRow(
   };
 }
 
-type OrderStatRow = {
-  customer_id?: string | null;
-  customer_email?: string | null;
-  total_cents: number | null;
-  created_at: string | null;
-  id: string;
-};
-
-function buildStatsMapsFromOrders(orders: OrderStatRow[]): {
-  byCustomerId: Map<string, StatBucket>;
-  byEmail: Map<string, StatBucket>;
-} {
-  const byCustomerId = new Map<string, StatBucket>();
-  const byEmail = new Map<string, StatBucket>();
-
-  const bump = (
-    map: Map<string, StatBucket>,
-    key: string,
-    cents: number,
-    when: string,
-    orderId: string,
-  ) => {
-    const cur = map.get(key);
-    if (!cur) {
-      map.set(key, {
-        purchases: 1,
-        totalSpent: cents,
-        lastPurchaseAt: when,
-        lastOrderId: orderId,
-      });
-      return;
-    }
-    cur.purchases += 1;
-    cur.totalSpent += cents;
-    if (new Date(when) > new Date(cur.lastPurchaseAt)) {
-      cur.lastPurchaseAt = when;
-      cur.lastOrderId = orderId;
-    }
-  };
-
-  for (const o of orders) {
-    const cents = Number(o.total_cents ?? 0);
-    const when = String(o.created_at ?? "");
-    const oid = String(o.id);
-    const cid =
-      o.customer_id !== undefined && o.customer_id !== null
-        ? String(o.customer_id)
-        : null;
-    const ek = String(o.customer_email ?? "").trim().toLowerCase();
-
-    if (cid) bump(byCustomerId, cid, cents, when, oid);
-    else if (ek) bump(byEmail, ek, cents, when, oid);
-  }
-
-  return { byCustomerId, byEmail };
-}
-
+/**
+ * Compras pagadas de cada cliente, sumadas en la base: traer los pedidos se corta
+ * en 1.000 filas y deja mal a los clientes que pasan de ahí («Cliente Final»).
+ */
 async function fetchOrderStatsForCustomers(
   supabase: SupabaseClient,
-  pageCustomers: { id: string; email: string | null }[],
+  customerIds: string[],
 ): Promise<{
-  byCustomerId: Map<string, StatBucket>;
-  byEmail: Map<string, StatBucket>;
+  stats: Map<string, StatBucket>;
+  error: { message: string } | null;
 }> {
-  const byCustomerId = new Map<string, StatBucket>();
-  const byEmail = new Map<string, StatBucket>();
-  const customerIds = pageCustomers.map((c) => c.id);
-
-  if (customerIds.length > 0) {
-    const chunkSize = 80;
-    const chunks: string[][] = [];
-    for (let i = 0; i < customerIds.length; i += chunkSize) {
-      chunks.push(customerIds.slice(i, i + chunkSize));
-    }
-    const results = await Promise.all(
-      chunks.map((chunk) =>
-        supabase
-          .from("orders")
-          .select("id,customer_id,customer_email,total_cents,created_at")
-          .eq("status", "paid")
-          .in("customer_id", chunk),
-      ),
-    );
-    for (const { data, error } of results) {
-      if (!error && data?.length) {
-        const maps = buildStatsMapsFromOrders(data as OrderStatRow[]);
-        for (const [k, v] of maps.byCustomerId) byCustomerId.set(k, v);
-      }
+  const stats = new Map<string, StatBucket>();
+  const chunkSize = 500;
+  const chunks: string[][] = [];
+  for (let i = 0; i < customerIds.length; i += chunkSize) {
+    chunks.push(customerIds.slice(i, i + chunkSize));
+  }
+  const results = await Promise.all(
+    chunks.map((ids) =>
+      supabase.rpc("admin_customer_order_stats", { p_customer_ids: ids }),
+    ),
+  );
+  for (const { data, error } of results) {
+    if (error) return { stats, error };
+    for (const row of (data ?? []) as (StatBucket & { customerId: string })[]) {
+      stats.set(row.customerId, row);
     }
   }
-
-  const emailsForFallback: string[] = [];
-  for (const c of pageCustomers) {
-    if (byCustomerId.has(c.id)) continue;
-    const email = c.email?.trim();
-    if (email) emailsForFallback.push(email);
-  }
-
-  if (emailsForFallback.length > 0) {
-    const chunkSize = 80;
-    const chunks: string[][] = [];
-    for (let i = 0; i < emailsForFallback.length; i += chunkSize) {
-      chunks.push(emailsForFallback.slice(i, i + chunkSize));
-    }
-    const results = await Promise.all(
-      chunks.map((chunk) =>
-        supabase
-          .from("orders")
-          .select("id,customer_id,customer_email,total_cents,created_at")
-          .eq("status", "paid")
-          .is("customer_id", null)
-          .in("customer_email", chunk),
-      ),
-    );
-    for (const { data, error } of results) {
-      if (!error && data?.length) {
-        const maps = buildStatsMapsFromOrders(data as OrderStatRow[]);
-        for (const [k, v] of maps.byEmail) byEmail.set(k, v);
-      }
-    }
-  }
-
-  return { byCustomerId, byEmail };
+  return { stats, error: null };
 }
 
 export type FetchAdminCustomersPageOpts = {
@@ -326,19 +229,20 @@ export async function fetchAdminCustomersPage(
     }
 
     const rawRows = (customerRows ?? []) as Record<string, unknown>[];
-    const pageCustomers = rawRows.map((r) => {
-      const row = r as { id: string; email?: string | null };
-      return { id: String(row.id), email: row.email ?? null };
-    });
-
-    const { byCustomerId, byEmail } = await fetchOrderStatsForCustomers(
+    const { stats, error: statsError } = await fetchOrderStatsForCustomers(
       supabase,
-      pageCustomers,
+      rawRows.map((r) => String((r as { id: string }).id)),
     );
+    if (statsError) {
+      return {
+        rows: [],
+        total: 0,
+        error: statsError,
+        withoutShippingFields: false,
+      };
+    }
 
-    const rows = rawRows.map((raw) =>
-      mapCustomerRow(raw, byCustomerId, byEmail),
-    );
+    const rows = rawRows.map((raw) => mapCustomerRow(raw, stats));
 
     return {
       rows,
@@ -349,14 +253,14 @@ export async function fetchAdminCustomersPage(
   }
 
   // Filtro por actividad: necesita stats antes de paginar.
-  const idRows: { id: string; email: string | null }[] = [];
+  const ids: string[] = [];
   const fetchChunk = 1000;
   let offset = 0;
 
   for (;;) {
     let query = supabase
       .from("customers")
-      .select("id,email")
+      .select("id")
       .order("name", { ascending: true })
       .range(offset, offset + fetchChunk - 1);
 
@@ -373,28 +277,31 @@ export async function fetchAdminCustomersPage(
       };
     }
 
-    const batch = (customerRows ?? []) as { id: string; email: string | null }[];
-    idRows.push(
-      ...batch.map((r) => ({ id: String(r.id), email: r.email ?? null })),
-    );
+    const batch = (customerRows ?? []) as { id: string }[];
+    ids.push(...batch.map((r) => String(r.id)));
     if (batch.length < fetchChunk) break;
     offset += fetchChunk;
     if (offset >= 20_000) break;
   }
 
-  const { byCustomerId, byEmail } = await fetchOrderStatsForCustomers(
+  const { stats, error: statsError } = await fetchOrderStatsForCustomers(
     supabase,
-    idRows,
+    ids,
   );
+  if (statsError) {
+    return {
+      rows: [],
+      total: 0,
+      error: statsError,
+      withoutShippingFields: false,
+    };
+  }
 
-  const matching = idRows
-    .map((c) => {
-      const emailKey = c.email ? c.email.trim().toLowerCase() : "";
-      const st =
-        byCustomerId.get(c.id) ??
-        (emailKey ? byEmail.get(emailKey) : undefined);
+  const matching = ids
+    .map((id) => {
+      const st = stats.get(id);
       return {
-        id: c.id,
+        id,
         purchases: st?.purchases ?? 0,
         totalSpent: st?.totalSpent ?? 0,
         lastPurchaseAt: st?.lastPurchaseAt ?? null,
@@ -436,7 +343,7 @@ export async function fetchAdminCustomersPage(
   const byId = new Map(
     ((fullRows ?? []) as Record<string, unknown>[]).map((raw) => [
       String((raw as { id: string }).id),
-      mapCustomerRow(raw, byCustomerId, byEmail),
+      mapCustomerRow(raw, stats),
     ]),
   );
 
