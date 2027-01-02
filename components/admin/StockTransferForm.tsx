@@ -1,14 +1,12 @@
 "use client";
 
 import { Trash2 } from "lucide-react";
-import {
-  startTransition,
-  useActionState,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { startTransition, useActionState, useState } from "react";
 import { sendStockTransfer } from "@/app/actions/admin/stock-transfers";
+import {
+  ProductSearchPicker,
+  type ProductSearchHit,
+} from "@/components/admin/ProductSearchPicker";
 import { QuantityStepper } from "@/components/admin/QuantityStepper";
 import { TransferRoute } from "@/components/admin/StockTransfersTable";
 import {
@@ -23,7 +21,6 @@ import {
   panelWarnTextClass,
 } from "@/lib/panel-styles";
 import { STOCK_TRANSFER_MAX_LINES } from "@/lib/stock-transfers";
-import { useDismiss } from "@/lib/use-dismiss";
 
 type BranchOption = { id: string; name: string };
 
@@ -33,13 +30,6 @@ type Line = {
   reference: string | null;
   quantity: number | null;
   available: number;
-};
-
-type SearchHit = {
-  id: string;
-  name: string;
-  reference: string | null;
-  stock_local: number;
 };
 
 type Props = {
@@ -88,53 +78,6 @@ export function StockTransferForm({
     branches.find((branch) => branch.id !== initialFromId)?.id ?? "",
   );
   const [lines, setLines] = useState<Line[]>(initialLine ? [initialLine] : []);
-  const [query, setQuery] = useState("");
-  const [open, setOpen] = useState(false);
-  const [result, setResult] = useState<{ key: string; hits: SearchHit[] | null }>({
-    key: "",
-    hits: [],
-  });
-  const searchRef = useRef<HTMLDivElement>(null);
-  const searchInputRef = useRef<HTMLInputElement>(null);
-  useDismiss(searchRef, open, setOpen);
-
-  const q = query.trim();
-  const searchKey = `${fromId}|${q}`;
-  const searching = result.key !== searchKey;
-  const hits = searching ? [] : (result.hits ?? []);
-
-  useEffect(() => {
-    if (!q || !fromId) return;
-    const key = `${fromId}|${q}`;
-    const controller = new AbortController();
-    const handle = window.setTimeout(() => {
-      fetch(
-        `/api/admin/products-search?q=${encodeURIComponent(q)}&branch=${encodeURIComponent(fromId)}`,
-        { signal: controller.signal },
-      )
-        .then((response) => {
-          if (!response.ok) throw new Error(String(response.status));
-          return response.json();
-        })
-        .then((body: { products?: SearchHit[] }) =>
-          setResult({
-            key,
-            // Primero lo que se puede trasladar.
-            hits: [...(body.products ?? [])].sort(
-              (a, b) => Number(b.stock_local > 0) - Number(a.stock_local > 0),
-            ),
-          }),
-        )
-        .catch(() => {
-          if (!controller.signal.aborted) setResult({ key, hits: null });
-        });
-    }, 220);
-    return () => {
-      window.clearTimeout(handle);
-      controller.abort();
-    };
-  }, [fromId, q]);
-
   const fromName = branches.find((branch) => branch.id === fromId)?.name ?? "";
   const toName = branches.find((branch) => branch.id === toId)?.name ?? "";
   const units = lines.reduce((sum, line) => sum + (line.quantity ?? 0), 0);
@@ -144,9 +87,6 @@ export function StockTransferForm({
     lines.length > 0 &&
     lines.every(lineOk);
 
-  const isAdded = (hit: SearchHit) => lines.some((line) => line.id === hit.id);
-  const canAdd = (hit: SearchHit) =>
-    hit.stock_local >= 1 && !isAdded(hit) && !full;
 
   function changeFrom(nextFrom: string) {
     if (
@@ -159,14 +99,12 @@ export function StockTransferForm({
     }
     setFromId(nextFrom);
     setLines([]);
-    setQuery("");
     if (toId === nextFrom) {
       setToId(branches.find((branch) => branch.id !== nextFrom)?.id ?? "");
     }
   }
 
-  function addHit(hit: SearchHit) {
-    if (!canAdd(hit)) return;
+  function addHit(hit: ProductSearchHit) {
     setLines((current) => [
       ...current,
       {
@@ -177,9 +115,6 @@ export function StockTransferForm({
         available: hit.stock_local,
       },
     ]);
-    setQuery("");
-    setOpen(false);
-    searchInputRef.current?.focus();
   }
 
   return (
@@ -248,90 +183,15 @@ export function StockTransferForm({
 
         <section className={`mt-6 pt-6 ${panelRowClass}`}>
           <h2 className={headingClass}>Productos</h2>
-          <div ref={searchRef} className="relative mt-3">
-            <label htmlFor="traslado-buscar" className="sr-only">
-              Buscar producto
-            </label>
-            <input
-              ref={searchInputRef}
+          <div className="mt-3">
+            <ProductSearchPicker
               id="traslado-buscar"
-              value={query}
-              onFocus={() => setOpen(true)}
-              onChange={(event) => {
-                setQuery(event.target.value);
-                setOpen(true);
-              }}
-              onKeyDown={(event) => {
-                if (event.key !== "Enter") return;
-                // Enter (o el lector de códigos) agrega el producto; nunca envía el traslado.
-                event.preventDefault();
-                const exact = hits.find(
-                  (hit) => hit.reference?.trim().toLowerCase() === q.toLowerCase(),
-                );
-                const only = hits.length === 1 ? hits[0] : undefined;
-                const pick = exact ?? only;
-                if (pick) addHit(pick);
-              }}
+              branchId={fromId}
+              addedIds={lines.map((line) => line.id)}
+              requireStock
               disabled={full}
-              placeholder="Agregar por nombre o referencia"
-              autoComplete="off"
-              className={panelInputClass}
+              onPick={addHit}
             />
-            {open && q ? (
-              <div className="admin-panel-scroll absolute inset-x-0 top-full z-20 mt-1.5 max-h-80 overflow-y-auto rounded-lg border border-zinc-200 bg-white px-4 shadow-lg shadow-zinc-900/10 dark:border-zinc-700 dark:bg-zinc-950 dark:shadow-black/40">
-                {searching ? (
-                  <p className={`py-4 text-body ${panelMutedClass}`}>Buscando…</p>
-                ) : result.hits === null ? (
-                  <p role="alert" className={`py-4 text-body ${panelErrorTextClass}`}>
-                    No se pudo buscar. Revisa la conexión e inténtalo otra vez.
-                  </p>
-                ) : hits.length === 0 ? (
-                  <p className={`py-4 text-body ${panelMutedClass}`}>
-                    No hay productos con «{q}».
-                  </p>
-                ) : (
-                  <ul role="list">
-                    {hits.map((hit) => (
-                      <li
-                        key={hit.id}
-                        className={`first:border-t-0 ${panelRowClass}`}
-                      >
-                        <button
-                          type="button"
-                          disabled={!canAdd(hit)}
-                          onClick={() => addHit(hit)}
-                          className="flex min-h-14 w-full items-center justify-between gap-4 py-2.5 text-left disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                          <span className="min-w-0">
-                            <span
-                              className={`block text-body font-medium ${panelStrongClass}`}
-                            >
-                              {hit.name}
-                            </span>
-                            {hit.reference ? (
-                              <span
-                                className={`block text-caption ${panelMutedClass}`}
-                              >
-                                {hit.reference}
-                              </span>
-                            ) : null}
-                          </span>
-                          <span
-                            className={`shrink-0 text-body tabular-nums ${panelMutedClass}`}
-                          >
-                            {isAdded(hit)
-                              ? "Agregado"
-                              : hit.stock_local < 1
-                                ? "Sin stock"
-                                : `Hay ${hit.stock_local}`}
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            ) : null}
           </div>
           {full ? (
             <p className={`mt-2 text-caption ${panelWarnTextClass}`}>

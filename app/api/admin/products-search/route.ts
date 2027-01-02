@@ -32,7 +32,7 @@ export async function GET(request: Request) {
   const { data, error } = await supabase
     .from("products")
     .select(
-      "id,name,reference,price_cents,cost_cents,stock_quantity,stock_local,has_vat,vat_percent",
+      "id,name,reference,price_cents,cost_cents,stock_quantity,stock_local,has_vat,vat_percent,is_published",
     )
     .or(orFilter)
     .order("name")
@@ -57,6 +57,7 @@ export async function GET(request: Request) {
       cost_cents: row.cost_cents,
       has_vat: row.has_vat,
       vat_percent: row.vat_percent,
+      is_published: row.is_published,
       stock_local: inventory.get(String(row.id)) ?? 0,
       stock_quantity: inventory.get(String(row.id)) ?? 0,
     })),

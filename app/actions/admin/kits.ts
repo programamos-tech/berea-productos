@@ -6,11 +6,8 @@ import {
   verifyRowCountAtLeastInDev,
 } from "@/lib/admin-insert-verify";
 import { fetchKitWithItems } from "@/lib/load-product-kits";
-import {
-  kitMarginPreview,
-  maxKitsAvailableFromItems,
-  type KitPricingMode,
-} from "@/lib/product-kits";
+import { kitFormErrorMessage } from "@/lib/kit-form-errors";
+import type { KitPricingMode } from "@/lib/product-kits";
 import { assertProductImageSize } from "@/lib/product-image-upload";
 import { assertActionPermission } from "@/lib/require-admin-permission";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -21,7 +18,6 @@ import {
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { fetchCurrentBranchInventoryMap } from "@/lib/branch-inventory";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -52,8 +48,11 @@ function parsePricingMode(raw: string): KitPricingMode {
   return raw === "fixed" ? "fixed" : "sum_discount";
 }
 
-function redirectKitError(path: string, code: string): never {
-  redirect(`${path}?error=${encodeURIComponent(code)}`);
+/** Si falla se devuelve el error, para que el formulario conserve lo escrito. */
+export type KitFormState = { error: string | null };
+
+function fail(code: string): KitFormState {
+  return { error: kitFormErrorMessage(code) };
 }
 
 function parseKitImageFromForm(formData: FormData): File | null {
@@ -101,7 +100,10 @@ function revalidateKits() {
   revalidatePath("/admin/ventas/nueva");
 }
 
-export async function createKitAction(formData: FormData) {
+export async function createKitAction(
+  _previous: KitFormState,
+  formData: FormData,
+): Promise<KitFormState> {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -121,16 +123,13 @@ export async function createKitAction(formData: FormData) {
   const sortOrder = Math.floor(Number(formData.get("sort_order") ?? 0)) || 0;
   const items = parseKitItems(formData);
 
-  if (name.length < 2) redirectKitError("/admin/kits/nuevo", "validation");
-  if (items.length < 1) redirectKitError("/admin/kits/nuevo", "items");
+  if (name.length < 2) return fail("validation");
+  if (items.length < 1) return fail("items");
 
   const imageFile = parseKitImageFromForm(formData);
   const { imagePath, error: imageErr } = await uploadKitImage(supabase, imageFile);
   if (imageFile && !imagePath) {
-    redirectKitError(
-      "/admin/kits/nuevo",
-      imageErr ? "image_upload" : "image",
-    );
+    return fail(imageErr ? "image_upload" : "image");
   }
 
   const { data: kitRow, error: kErr } = await supabase
@@ -156,7 +155,7 @@ export async function createKitAction(formData: FormData) {
       kErr?.code === "42P01" || (kErr?.message ?? "").includes("product_kits")
         ? "migration"
         : "db";
-    redirectKitError("/admin/kits/nuevo", code);
+    return fail(code);
   }
 
   const kitId = String(kitRow.id);
@@ -177,12 +176,12 @@ export async function createKitAction(formData: FormData) {
       iErr.code === "42P01" || (iErr.message ?? "").includes("product_kit_items")
         ? "migration"
         : "db";
-    redirectKitError("/admin/kits/nuevo", code);
+    return fail(code);
   }
 
   if (!(await verifyInsertedRowInDev(supabase, "product_kits", kitId))) {
     await supabase.from("product_kits").delete().eq("id", kitId);
-    redirectKitError("/admin/kits/nuevo", "db");
+    return fail("db");
   }
   if (
     !(await verifyRowCountAtLeastInDev(
@@ -194,7 +193,7 @@ export async function createKitAction(formData: FormData) {
   ) {
     await supabase.from("product_kit_items").delete().eq("kit_id", kitId);
     await supabase.from("product_kits").delete().eq("id", kitId);
-    redirectKitError("/admin/kits/nuevo", "db");
+    return fail("db");
   }
 
   await logAdminActivity(supabase, {
@@ -210,7 +209,10 @@ export async function createKitAction(formData: FormData) {
   redirect("/admin/kits?created=1");
 }
 
-export async function updateKitAction(formData: FormData) {
+export async function updateKitAction(
+  _previous: KitFormState,
+  formData: FormData,
+): Promise<KitFormState> {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -219,7 +221,7 @@ export async function updateKitAction(formData: FormData) {
   await assertActionPermission("kits_gestionar");
 
   const kitId = String(formData.get("kit_id") ?? "").trim();
-  if (!UUID_RE.test(kitId)) redirectKitError("/admin/kits", "validation");
+  if (!UUID_RE.test(kitId)) return fail("validation");
 
   const name = String(formData.get("name") ?? "").trim();
   const description = String(formData.get("description") ?? "").trim();
@@ -234,11 +236,11 @@ export async function updateKitAction(formData: FormData) {
   const items = parseKitItems(formData);
   const removeImage = String(formData.get("remove_image") ?? "") === "on";
 
-  if (name.length < 2) redirectKitError(`/admin/kits/${kitId}/edit`, "validation");
-  if (items.length < 1) redirectKitError(`/admin/kits/${kitId}/edit`, "items");
+  if (name.length < 2) return fail("validation");
+  if (items.length < 1) return fail("items");
 
   const existing = await fetchKitWithItems(supabase, kitId);
-  if (!existing) redirectKitError("/admin/kits", "not_found");
+  if (!existing) return fail("not_found");
 
   let imagePath = existing.image_path;
   const imageFile = parseKitImageFromForm(formData);
@@ -247,10 +249,7 @@ export async function updateKitAction(formData: FormData) {
     imageFile,
   );
   if (imageFile && !uploaded) {
-    redirectKitError(
-      `/admin/kits/${kitId}/edit`,
-      imageErr ? "image_upload" : "image",
-    );
+    return fail(imageErr ? "image_upload" : "image");
   }
   if (uploaded) imagePath = uploaded;
   else if (removeImage) imagePath = null;
@@ -269,7 +268,7 @@ export async function updateKitAction(formData: FormData) {
     })
     .eq("id", kitId);
 
-  if (uErr) redirectKitError(`/admin/kits/${kitId}/edit`, "db");
+  if (uErr) return fail("db_update");
 
   await supabase.from("product_kit_items").delete().eq("kit_id", kitId);
   const itemRows = items.map((it, i) => ({
@@ -279,7 +278,19 @@ export async function updateKitAction(formData: FormData) {
     sort_order: i,
   }));
   const { error: iErr } = await supabase.from("product_kit_items").insert(itemRows);
-  if (iErr) redirectKitError(`/admin/kits/${kitId}/edit`, "db");
+  if (iErr) {
+    console.error("[updateKitAction] product_kit_items insert:", iErr.message);
+    // Los productos anteriores ya se quitaron: se devuelven para no dejar el kit vacío.
+    await supabase.from("product_kit_items").insert(
+      (existing.items ?? []).map((row, i) => ({
+        kit_id: kitId,
+        product_id: row.product_id,
+        quantity: row.quantity,
+        sort_order: i,
+      })),
+    );
+    return fail("db_update");
+  }
 
   await logAdminActivity(supabase, {
     actorId: user.id,
@@ -291,7 +302,8 @@ export async function updateKitAction(formData: FormData) {
   });
 
   revalidateKits();
-  redirect(`/admin/kits/${kitId}/edit?saved=1`);
+  revalidatePath(`/admin/kits/${kitId}`);
+  redirect(`/admin/kits/${kitId}`);
 }
 
 export async function deleteKitAction(formData: FormData) {
@@ -306,94 +318,8 @@ export async function deleteKitAction(formData: FormData) {
   if (!UUID_RE.test(kitId)) redirect("/admin/kits");
 
   const { error } = await supabase.from("product_kits").delete().eq("id", kitId);
-  if (error) redirect(`/admin/kits/${kitId}/edit?error=delete`);
+  if (error) redirect(`/admin/kits/${kitId}?error=delete`);
 
   revalidateKits();
   redirect("/admin/kits?deleted=1");
-}
-
-/** Vista previa de margen (server action para el formulario). */
-export async function previewKitMarginAction(payload: {
-  pricingMode: KitPricingMode;
-  discountPercent: number;
-  priceCents: number;
-  items: KitItemInput[];
-}): Promise<{
-  sumGrossCents: number;
-  costCents: number;
-  saleCents: number;
-  marginCents: number;
-  marginPercent: number | null;
-  maxPosKits: number;
-}> {
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return {
-      sumGrossCents: 0,
-      costCents: 0,
-      saleCents: 0,
-      marginCents: 0,
-      marginPercent: null,
-      maxPosKits: 0,
-    };
-  }
-
-  const ids = [...new Set(payload.items.map((i) => i.productId))];
-  if (ids.length === 0) {
-    return {
-      sumGrossCents: 0,
-      costCents: 0,
-      saleCents: 0,
-      marginCents: 0,
-      marginPercent: null,
-      maxPosKits: 0,
-    };
-  }
-
-  const { data: products } = await supabase
-    .from("products")
-    .select(
-      "id,name,price_cents,cost_cents,stock_quantity,stock_local,stock_warehouse,is_published,has_vat,vat_percent,reference",
-    )
-    .in("id", ids);
-
-  const inventory = await fetchCurrentBranchInventoryMap(
-    supabase,
-    (products ?? []).map((product) => String(product.id)),
-  );
-  const byId = new Map(
-    (products ?? []).map((p) => [
-      p.id as string,
-      {
-        ...p,
-        stock_local: inventory.get(String(p.id)) ?? 0,
-        stock_quantity: inventory.get(String(p.id)) ?? 0,
-        stock_warehouse: 0,
-      },
-    ]),
-  );
-
-  const kitItems = payload.items.map((it) => ({
-    product_id: it.productId,
-    quantity: it.quantity,
-    products: byId.get(it.productId) ?? null,
-  }));
-
-  const margin = kitMarginPreview(
-    {
-      pricing_mode: payload.pricingMode,
-      discount_percent: payload.discountPercent,
-      price_cents: payload.priceCents,
-    },
-    kitItems,
-    "pos",
-  );
-
-  return {
-    ...margin,
-    maxPosKits: maxKitsAvailableFromItems(kitItems, "pos"),
-  };
 }

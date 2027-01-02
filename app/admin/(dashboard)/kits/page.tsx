@@ -1,15 +1,12 @@
 import Link from "next/link";
 import { RefreshCw } from "lucide-react";
-import {
-  KitsAdminTable,
-  type KitsAdminTableRow,
-} from "@/components/admin/KitsAdminTable";
+import { KitsTable, type KitsTableRow } from "@/components/admin/KitsTable";
+import { StatusDot } from "@/components/admin/StatusDot";
 import { AdminModuleHeader } from "@/components/admin/AdminModuleHeader";
 import { InventorySubnav } from "@/components/admin/InventorySubnav";
 import { storagePublicObjectUrl } from "@/lib/storage-public-url";
 import { fetchKitsForAdminList } from "@/lib/load-product-kits";
 import {
-  kitIsAvailable,
   maxKitsAvailableFromItems,
   resolveKitSalePriceCents,
 } from "@/lib/product-kits";
@@ -21,6 +18,7 @@ import {
   adminToolbarBtnIdleClass,
   adminToolbarIconBtnClass,
 } from "@/lib/admin-ui";
+import { panelLinkClass, panelMutedClass, panelStrongClass } from "@/lib/panel-styles";
 
 export const dynamic = "force-dynamic";
 
@@ -38,9 +36,14 @@ export default async function AdminKitsPage({
   const canEdit = Boolean(perm?.permissions.kits_gestionar);
   const canSeeProducts = Boolean(perm?.permissions.inventario_ver);
   const sp = await searchParams;
-  const created = sp.created === "1";
+  const notice =
+    sp.created === "1"
+      ? "Kit creado."
+      : sp.deleted === "1"
+        ? "Kit eliminado."
+        : null;
 
-  const rows: KitsAdminTableRow[] = kits.map((kit) => {
+  const rows: KitsTableRow[] = kits.map((kit) => {
     const items = kit.items ?? [];
     return {
       id: kit.id,
@@ -48,26 +51,18 @@ export default async function AdminKitsPage({
       imageUrl: storagePublicObjectUrl(kit.image_path),
       itemsCount: items.length,
       priceCents: resolveKitSalePriceCents(kit, items, "pos"),
-      maxPos: maxKitsAvailableFromItems(items, "pos"),
-      maxStore: maxKitsAvailableFromItems(items, "storefront"),
-      available: kitIsAvailable(kit, "pos"),
+      buildable: maxKitsAvailableFromItems(items, "pos"),
       published: Boolean(kit.is_published),
     };
   });
 
   return (
     <div className="flex w-full min-w-0 max-w-none flex-col gap-4">
-      {created ? (
-        <p className="text-[15px] text-[var(--admin-profit)] dark:text-[var(--admin-profit-dark)]">
-          Kit creado correctamente.
-        </p>
-      ) : null}
-
       <AdminModuleHeader
         icon="kits"
-        title="Inventario"
+        title="Kits"
         branchName={perm?.branchContext?.active.name}
-        subtitle="Combos de productos para tienda y mostrador"
+        subtitle="Varios productos a un solo precio"
         actions={
           <>
             <Link
@@ -104,23 +99,27 @@ export default async function AdminKitsPage({
         }
       />
 
-      <section className="min-h-0 border-t border-zinc-200/70 pt-4 dark:border-zinc-800">
+      {notice ? (
+        <p role="status" className={`text-body ${panelStrongClass}`}>
+          <StatusDot tone="green">{notice}</StatusDot>
+        </p>
+      ) : null}
+
+      <section className="mt-2">
         {rows.length === 0 ? (
-          <div className="py-8 text-center">
-            <p className="text-sm text-zinc-500 dark:text-zinc-400">
-              Todavía no hay kits.
-            </p>
+          <div className="py-16 text-center">
+            <p className={`text-body ${panelMutedClass}`}>Todavía no hay kits.</p>
             {canEdit ? (
               <Link
                 href="/admin/kits/nuevo"
-                className="mt-3 inline-block text-sm font-medium text-zinc-800 underline underline-offset-2 dark:text-zinc-200"
+                className={`mt-2 inline-flex min-h-11 items-center text-body ${panelLinkClass}`}
               >
                 Crear el primero
               </Link>
             ) : null}
           </div>
         ) : (
-          <KitsAdminTable rows={rows} canEdit={canEdit} />
+          <KitsTable rows={rows} />
         )}
       </section>
     </div>

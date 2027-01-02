@@ -1,5 +1,6 @@
 import { storefrontListGrossUnitCents } from "@/lib/storefront-gross-price";
 import {
+  SALE_VAT_PERCENT,
   unitPriceGrossCents,
   unitPriceGrossExactCents,
 } from "@/lib/product-vat-price";
@@ -157,6 +158,25 @@ export function resolveKitSalePriceCents(
   return Math.max(0, Math.round(sumGross * (1 - pct / 100)));
 }
 
+/**
+ * Precio del kit sin IVA. El precio se reparte entre los componentes según lo que
+ * vale cada uno, porque unos pueden llevar IVA y otros no.
+ */
+export function kitSaleNetCents(
+  saleCents: number,
+  items: KitComponentRow[],
+  context: KitStockContext,
+): number {
+  const sumGross = kitComponentsGrossSumCents(items, context);
+  if (sumGross <= 0) return saleCents;
+  let net = 0;
+  for (const row of items) {
+    const share = (saleCents * kitComponentsGrossSumCents([row], context)) / sumGross;
+    net += row.products?.has_vat ? (share * 100) / (100 + SALE_VAT_PERCENT) : share;
+  }
+  return Math.round(net);
+}
+
 export function kitMarginPreview(
   kit: Pick<ProductKitRow, "pricing_mode" | "discount_percent" | "price_cents">,
   items: KitComponentRow[],
@@ -165,16 +185,27 @@ export function kitMarginPreview(
   sumGrossCents: number;
   costCents: number;
   saleCents: number;
+  /** Lo que queda del precio después del IVA. */
+  saleNetCents: number;
+  /** Ganancia sin IVA, igual que la de un producto. */
   marginCents: number;
   marginPercent: number | null;
 } {
   const sumGrossCents = kitComponentsGrossSumCents(items, context);
   const costCents = kitComponentsCostSumCents(items);
   const saleCents = resolveKitSalePriceCents(kit, items, context);
-  const marginCents = saleCents - costCents;
+  const saleNetCents = kitSaleNetCents(saleCents, items, context);
+  const marginCents = saleNetCents - costCents;
   const marginPercent =
-    saleCents > 0 ? Math.round((marginCents / saleCents) * 1000) / 10 : null;
-  return { sumGrossCents, costCents, saleCents, marginCents, marginPercent };
+    saleNetCents > 0 ? Math.round((marginCents / saleNetCents) * 1000) / 10 : null;
+  return {
+    sumGrossCents,
+    costCents,
+    saleCents,
+    saleNetCents,
+    marginCents,
+    marginPercent,
+  };
 }
 
 /** Expande kits vendidos a cantidades por producto (para descontar stock). */

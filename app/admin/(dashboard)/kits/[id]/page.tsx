@@ -1,16 +1,26 @@
-import { AdminBackLink } from "@/components/admin/AdminBackLink";
-import Link from "next/link";
 import Image from "next/image";
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AdminKitDetailToolbar } from "@/components/admin/AdminKitDetailToolbar";
+import { AdminBackLink } from "@/components/admin/AdminBackLink";
+import { KitDeleteButton } from "@/components/admin/KitDeleteButton";
+import { KitStatus } from "@/components/admin/KitStatus";
+import { kitFormErrorMessage } from "@/lib/kit-form-errors";
+import { loadAdminPermissions } from "@/lib/load-admin-permissions";
 import { fetchKitWithItems } from "@/lib/load-product-kits";
 import { formatCop } from "@/lib/money";
 import {
-  kitIsAvailable,
+  panelErrorTextClass,
+  panelMutedClass,
+  panelRowClass,
+  panelSecondaryBtnClass,
+  panelStrongClass,
+  panelWarnTextClass,
+} from "@/lib/panel-styles";
+import {
+  kitComponentsGrossSumCents,
   kitMarginPreview,
   maxKitsAvailableFromItems,
 } from "@/lib/product-kits";
-import { loadAdminPermissions } from "@/lib/load-admin-permissions";
 import {
   shouldUnoptimizeStorageImageUrl,
   storagePublicObjectUrl,
@@ -19,257 +29,202 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ id: string }> };
-
-const labelClass =
-  "text-zinc-500 text-sm";
-
-const th =
-  "pb-3 pr-4 text-left text-zinc-500 text-sm font-normal";
-
-const metaSep = "text-zinc-300 dark:text-zinc-600";
-const metaText = "text-zinc-700 dark:text-zinc-300";
-
-function pricingModeLabel(mode: string, discountPercent: number): string {
-  if (mode === "fixed") return "Precio fijo";
-  const pct = Math.min(100, Math.max(0, Math.floor(Number(discountPercent ?? 0))));
-  return pct > 0 ? `Suma − ${pct}%` : "Suma de productos";
-}
-
-export default async function AdminKitDetailPage({ params }: Props) {
+export default async function AdminKitDetailPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ error?: string }>;
+}) {
   const { id } = await params;
+  const { error } = await searchParams;
   const supabase = await createSupabaseServerClient();
-  const kit = await fetchKitWithItems(supabase, id);
+  const [kit, perm] = await Promise.all([
+    fetchKitWithItems(supabase, id),
+    loadAdminPermissions(),
+  ]);
   if (!kit) notFound();
 
-  const perm = await loadAdminPermissions();
   const canEdit = Boolean(perm?.permissions.kits_gestionar);
-
   const items = kit.items ?? [];
   const margin = kitMarginPreview(kit, items, "pos");
-  const maxPos = maxKitsAvailableFromItems(items, "pos");
-  const maxStore = maxKitsAvailableFromItems(items, "storefront");
-  const available = kitIsAvailable(kit, "pos");
+  const buildable = maxKitsAvailableFromItems(items, "pos");
   const img = storagePublicObjectUrl(kit.image_path);
-  const desc =
-    (kit.description && String(kit.description).trim()) ||
-    "Sin descripción cargada.";
+  const description = kit.description?.trim() ?? "";
+  const savings = margin.sumGrossCents - margin.saleCents;
+  const errorMessage = error ? kitFormErrorMessage(error) : null;
 
-  const margenPct =
-    margin.marginPercent != null
-      ? Math.round(margin.marginPercent)
-      : margin.saleCents > 0
-        ? Math.round((margin.marginCents / margin.saleCents) * 100)
-        : 0;
+  const money: [string, string][] = [
+    ["Por separado", formatCop(margin.sumGrossCents)],
+    ["El cliente ahorra", savings > 0 ? formatCop(savings) : ""],
+    ["Costo sin IVA", margin.costCents > 0 ? formatCop(margin.costCents) : ""],
+    [
+      "Ganancia sin IVA",
+      margin.costCents > 0
+        ? `${margin.marginCents < 0 ? "−" : ""}${formatCop(Math.abs(margin.marginCents))} · ${Math.round(margin.marginPercent ?? 0)}%`
+        : "",
+    ],
+  ].filter((row): row is [string, string] => Boolean(row[1]));
 
   return (
-    <div className="flex w-full min-w-0 max-w-none flex-col gap-4">
-      <header className="flex flex-wrap items-start justify-between gap-2 gap-y-2">
-        <div className="min-w-0">
+    <div className="w-full min-w-0">
+      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+        <div className="min-w-0 max-w-2xl">
           <AdminBackLink href="/admin/kits">Kits</AdminBackLink>
-          <h1 className="text-[22px] font-medium leading-tight tracking-[-0.01em] text-zinc-900 sm:text-[28px] dark:text-zinc-100">
+          <h1 className={`text-title font-medium ${panelStrongClass}`}>
             {kit.name}
           </h1>
-          <p className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-sm text-zinc-500">
-            <span className={metaText}>
-              {kit.is_published ? "Publicado" : "Borrador"}
-            </span>
-            <span className={metaSep} aria-hidden>
-              ·
-            </span>
-            <span className={metaText}>
-              {pricingModeLabel(kit.pricing_mode, kit.discount_percent)}
-            </span>
-            <span className={metaSep} aria-hidden>
-              ·
-            </span>
-            <span className={metaText}>
-              {items.length} producto{items.length === 1 ? "" : "s"}
-            </span>
-            <span className={metaSep} aria-hidden>
-              ·
-            </span>
-            <span
-              className={
-                available
-                  ? "font-medium text-[var(--admin-profit)] dark:text-[var(--admin-profit-dark)]"
-                  : "font-medium text-[#8a5a00] dark:text-amber-300"
-              }
-            >
-              {available ? "Disponible" : "Sin stock para armar"}
-            </span>
-          </p>
         </div>
-        <AdminKitDetailToolbar
-          kitId={id}
-          kitName={kit.name}
-          canEdit={canEdit}
-        />
+        {canEdit ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href={`/admin/kits/${id}/edit`}
+              className={`${panelSecondaryBtnClass} px-4`}
+            >
+              Editar
+            </Link>
+            <KitDeleteButton kitId={id} kitName={kit.name} />
+          </div>
+        ) : null}
       </header>
+      {errorMessage ? (
+        <p role="alert" className={`mt-4 text-body ${panelErrorTextClass}`}>
+          {errorMessage}
+        </p>
+      ) : null}
 
-      <div className="flex flex-col gap-6 border-t border-zinc-200/70 pt-4 dark:border-zinc-800 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)] lg:items-start lg:gap-8">
-        <section className="min-w-0 space-y-6">
-          <div className="flex gap-4">
-            {img ? (
-              <div className="relative size-16 shrink-0 overflow-hidden rounded-lg border border-zinc-200 bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 sm:size-20">
-                <Image
-                  src={img}
-                  alt=""
-                  fill
-                  className="object-cover"
-                  sizes="80px"
-                  unoptimized={shouldUnoptimizeStorageImageUrl(img)}
-                />
-              </div>
-            ) : null}
-            <div className="min-w-0 flex-1">
-              <p className={labelClass}>Descripción</p>
-              <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
-                {desc}
-              </p>
+      <div
+        className={`mt-5 grid gap-y-8 pt-6 lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-start lg:gap-x-10 xl:grid-cols-[minmax(0,1fr)_20rem] xl:gap-x-14 ${panelRowClass}`}
+      >
+        <section className="min-w-0 lg:col-start-1 lg:row-start-1">
+          {img || description ? (
+            <div className="mb-6 flex flex-col gap-5 sm:flex-row">
+              {img ? (
+                <div className="relative size-40 shrink-0 overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-900">
+                  <Image
+                    src={img}
+                    alt={kit.name}
+                    fill
+                    sizes="160px"
+                    className="object-cover"
+                    unoptimized={shouldUnoptimizeStorageImageUrl(img)}
+                  />
+                </div>
+              ) : null}
+              {description ? (
+                <p
+                  className={`min-w-0 max-w-[68ch] whitespace-pre-wrap text-body leading-relaxed ${panelStrongClass}`}
+                >
+                  {description}
+                </p>
+              ) : null}
             </div>
-          </div>
+          ) : null}
 
-          <div>
-            <p className={labelClass}>Datos</p>
-            <div className="mt-2 max-h-[min(40dvh,18rem)] overflow-x-auto overflow-y-auto lg:max-h-none">
-              <table className="min-w-full text-left text-sm leading-snug sm:text-sm">
-                <thead className="sticky top-0 z-[1] bg-white dark:bg-zinc-950">
-                  <tr className="border-b border-zinc-200/70 dark:border-zinc-800">
-                    <th className={th}>Publicado</th>
-                    <th className={th}>Precio</th>
-                    <th className={th}>Orden</th>
-                    <th className={`${th} pr-0`}>Componentes</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr className="border-b border-zinc-100/80 dark:border-zinc-800/80">
-                    <td className="whitespace-nowrap py-2.5 pr-4 align-middle text-zinc-800 dark:text-zinc-200">
-                      {kit.is_published ? "Sí" : "No"}
-                    </td>
-                    <td className="py-2.5 pr-4 align-middle text-zinc-800 dark:text-zinc-200">
-                      {pricingModeLabel(kit.pricing_mode, kit.discount_percent)}
-                    </td>
-                    <td className="whitespace-nowrap py-2.5 pr-4 align-middle tabular-nums text-zinc-800 dark:text-zinc-200">
-                      {kit.sort_order}
-                    </td>
-                    <td className="whitespace-nowrap py-2.5 align-middle tabular-nums text-zinc-800 dark:text-zinc-200">
-                      {items.length}
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <div>
-            <p className={labelClass}>Productos del kit</p>
-            {items.length === 0 ? (
-              <p className="mt-2 text-sm text-zinc-500">Sin productos.</p>
-            ) : (
-              <div className="mt-2 max-h-[min(52dvh,28rem)] overflow-x-auto overflow-y-auto lg:max-h-none">
-                <table className="min-w-full text-left text-sm leading-snug sm:text-sm">
-                  <thead className="sticky top-0 z-[1] bg-white dark:bg-zinc-950">
-                    <tr className="border-b border-zinc-200/70 dark:border-zinc-800">
-                      <th className={th}>Producto</th>
-                      <th className={th}>Código</th>
-                      <th className={th}>Cant.</th>
-                      <th className={`${th} pr-0`}>Precio und.</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {items.map((row) => {
-                      const p = row.products;
-                      const name = p?.name?.trim() || "Producto";
-                      const ref =
-                        (p?.reference && String(p.reference).trim()) || "—";
-                      const qty = Math.max(1, Math.floor(Number(row.quantity ?? 0)));
-                      const unit = Math.max(
-                        0,
-                        Math.floor(Number(p?.price_cents ?? 0)),
-                      );
-                      return (
-                        <tr
-                          key={`${kit.id}-${row.product_id}`}
-                          className="border-b border-zinc-100/80 dark:border-zinc-800/80"
-                        >
-                          <td className="py-2.5 pr-4 align-middle">
-                            {p?.id ? (
-                              <Link
-                                href={`/admin/products/${p.id}`}
-                                className="font-medium text-zinc-900 no-underline hover:underline dark:text-zinc-100"
-                              >
-                                {name}
-                              </Link>
-                            ) : (
-                              <span className="text-zinc-800 dark:text-zinc-200">
-                                {name}
-                              </span>
-                            )}
-                          </td>
-                          <td className="whitespace-nowrap py-2.5 pr-4 align-middle text-sm text-zinc-600 dark:text-zinc-400">
-                            {ref}
-                          </td>
-                          <td className="whitespace-nowrap py-2.5 pr-4 align-middle tabular-nums text-zinc-800 dark:text-zinc-200">
-                            {qty}
-                          </td>
-                          <td className="whitespace-nowrap py-2.5 align-middle tabular-nums text-zinc-800 dark:text-zinc-200">
-                            {formatCop(unit)}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
+          <h2 className={`text-heading font-medium ${panelStrongClass}`}>
+            Qué trae
+          </h2>
+          {items.length === 0 ? (
+            <p className={`mt-3 text-body ${panelMutedClass}`}>
+              No tiene productos.
+            </p>
+          ) : (
+            <ul role="list" className="mt-1">
+              {items.map((item) => {
+                const product = item.products;
+                const perKit = Math.max(1, Math.floor(Number(item.quantity ?? 1)));
+                const stock = Math.max(0, Number(product?.stock_local ?? 0));
+                // El producto que hoy pone el límite de cuántos kits se arman.
+                const limits =
+                  buildable < 1
+                    ? stock < perKit
+                    : items.length > 1 && Math.floor(stock / perKit) === buildable;
+                return (
+                  <li
+                    key={item.product_id}
+                    className={`flex items-start justify-between gap-5 py-3.5 first:border-t-0 ${panelRowClass}`}
+                  >
+                    <div className="min-w-0">
+                      <Link
+                        href={`/admin/products/${item.product_id}`}
+                        prefetch={false}
+                        className={`break-words text-body font-medium hover:underline ${panelStrongClass}`}
+                      >
+                        {product?.name?.trim() || "Producto"}
+                      </Link>
+                      <p className={`mt-0.5 text-caption ${panelMutedClass}`}>
+                        {product?.reference ? `${product.reference} · ` : ""}
+                        {stock < 1 ? "Sin stock" : `Hay ${stock}`}
+                        {limits && buildable > 0 ? ", el que menos alcanza" : ""}
+                      </p>
+                      {product?.is_published === false ? (
+                        <p className={`text-caption ${panelWarnTextClass}`}>
+                          No está publicado: mientras siga así, el kit no se vende.
+                        </p>
+                      ) : limits && buildable < 1 ? (
+                        <p className={`text-caption ${panelWarnTextClass}`}>
+                          Falta stock para armar el kit.
+                        </p>
+                      ) : null}
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <p
+                        className={`text-body font-medium tabular-nums ${panelStrongClass}`}
+                      >
+                        {perKit === 1 ? "1 unidad" : `${perKit} unidades`}
+                      </p>
+                      <p
+                        className={`mt-0.5 text-caption tabular-nums ${panelMutedClass}`}
+                      >
+                        {formatCop(kitComponentsGrossSumCents([item], "pos"))}
+                      </p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </section>
 
-        <aside className="shrink-0 space-y-5 border-t border-zinc-200/70 pt-4 dark:border-zinc-800 lg:sticky lg:top-3 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0 dark:lg:border-zinc-800">
-          <div>
-            <p className={labelClass}>Precio de venta</p>
-            <p className="mt-1.5 text-2xl font-medium tabular-nums tracking-tight text-zinc-900 dark:text-zinc-50">
+        <aside className="row-start-1 min-w-0 lg:col-start-2">
+          <p className={`text-body ${panelMutedClass}`}>
+            Se pueden armar en {perm?.branchContext?.active.name ?? "esta sucursal"}
+          </p>
+          <div className="mt-1 flex items-baseline gap-3">
+            <span
+              className={`text-title font-medium tabular-nums ${panelStrongClass}`}
+            >
+              {buildable}
+            </span>
+            <span className={`text-body ${panelStrongClass}`}>
+              <KitStatus published={kit.is_published} buildable={buildable} />
+            </span>
+          </div>
+
+          <div className={`mt-6 pt-5 ${panelRowClass}`}>
+            <p className={`text-body ${panelMutedClass}`}>Precio del kit</p>
+            <p
+              className={`mt-1 text-title font-medium tabular-nums ${panelStrongClass}`}
+            >
               {formatCop(margin.saleCents)}
             </p>
-            {kit.pricing_mode === "sum_discount" &&
-            margin.sumGrossCents !== margin.saleCents ? (
-              <p className="mt-1 text-sm tabular-nums text-zinc-500">
-                {formatCop(margin.sumGrossCents)} sin descuento
+            {kit.pricing_mode === "sum_discount" ? (
+              <p className={`mt-1 text-caption ${panelMutedClass}`}>
+                {kit.discount_percent > 0
+                  ? `${kit.discount_percent}% menos que por separado`
+                  : "La suma de sus productos"}
               </p>
             ) : null}
-          </div>
-
-          <div>
-            <p className={labelClass}>Kits armables</p>
-            <div className="mt-1.5 space-y-1.5 text-sm">
-              <div className="flex justify-between gap-3">
-                <span className="text-zinc-500">POS</span>
-                <span className="tabular-nums font-medium text-zinc-900 dark:text-zinc-100">
-                  {maxPos}
-                </span>
-              </div>
-              <div className="flex justify-between gap-3 border-t border-zinc-200/70 pt-1.5 dark:border-zinc-800">
-                <span className="text-zinc-500">Web</span>
-                <span className="tabular-nums font-medium text-zinc-900 dark:text-zinc-100">
-                  {maxStore}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <p className={labelClass}>Costo</p>
-            <p className="mt-1.5 text-sm font-medium tabular-nums text-zinc-900 dark:text-zinc-100">
-              {formatCop(margin.costCents)}
-            </p>
-          </div>
-
-          <div>
-            <p className={labelClass}>Margen</p>
-            <p className="mt-1.5 text-sm font-medium tabular-nums text-zinc-900 dark:text-zinc-100">
-              {margenPct}% · {formatCop(Math.max(0, margin.marginCents))} / kit
-            </p>
+            <dl className="mt-4 space-y-2 text-body">
+              {money.map(([label, value]) => (
+                <div key={label} className="flex justify-between gap-3">
+                  <dt className={panelMutedClass}>{label}</dt>
+                  <dd className={`text-right tabular-nums ${panelStrongClass}`}>
+                    {value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
           </div>
         </aside>
       </div>

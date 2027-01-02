@@ -17,11 +17,15 @@ import { shouldUnoptimizeStorageImageUrl } from "@/lib/storage-public-url";
 /** Foto del producto con vista previa de la que se va a subir. */
 export function ProductPhotoField({
   currentImageUrl = null,
+  removeName,
 }: {
   currentImageUrl?: string | null;
+  /** Campo que se envía en «on» al quitar la foto guardada. Sin él no se puede quitar. */
+  removeName?: string;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [picked, setPicked] = useState<{ url: string; name: string } | null>(null);
+  const [removed, setRemoved] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const pickedUrl = picked?.url;
@@ -35,7 +39,7 @@ export function ProductPhotoField({
     setPicked(null);
   };
 
-  const shown = picked?.url ?? currentImageUrl;
+  const shown = picked?.url ?? (removed ? null : currentImageUrl);
 
   return (
     <div className="flex flex-wrap items-center gap-4">
@@ -79,16 +83,19 @@ export function ProductPhotoField({
               }}
             />
           </label>
-          {picked ? (
+          {picked || (removeName && shown) ? (
             <button
               type="button"
-              onClick={clear}
+              onClick={() => (picked ? clear() : setRemoved(true))}
               className={`h-11 px-2 text-body ${panelMutedClass} hover:underline`}
             >
               Quitar
             </button>
           ) : null}
         </div>
+        {removeName && removed && !picked ? (
+          <input type="hidden" name={removeName} value="on" />
+        ) : null}
         {error ? (
           <p role="alert" className={`mt-2 text-caption ${panelErrorTextClass}`}>
             {error}

@@ -1,546 +1,479 @@
 "use client";
 
-import Image from "next/image";
+import { Trash2 } from "lucide-react";
 import Link from "next/link";
-import { AdminFormSubmitButton, adminPrimarySubmitButtonClass } from "@/components/admin/AdminFormSubmitButton";
-import { useEffect, useMemo, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
+import { createKitAction, updateKitAction } from "@/app/actions/admin/kits";
+import { ProductPhotoField } from "@/components/admin/ProductPhotoField";
 import {
-  createKitAction,
-  previewKitMarginAction,
-  updateKitAction,
-} from "@/app/actions/admin/kits";
+  ProductSearchPicker,
+  type ProductSearchHit,
+} from "@/components/admin/ProductSearchPicker";
+import { ProductMoneyInput } from "@/components/admin/product-form-primitives";
+import { QuantityStepper } from "@/components/admin/QuantityStepper";
+import { formatCop } from "@/lib/money";
 import {
-  productInputClass as inputClass,
-  productLabelClass as labelClass,
-  productSectionTitle as sectionTitle,
-} from "@/components/admin/product-form-primitives";
-import { formatCop, parseCopInputDigitsToInt } from "@/lib/money";
+  panelErrorTextClass,
+  panelInputClass,
+  panelLabelClass,
+  panelMutedClass,
+  panelPrimaryBtnClass,
+  panelRowClass,
+  panelSecondaryBtnClass,
+  panelStrongClass,
+  panelTextareaClass,
+  panelWarnTextClass,
+} from "@/lib/panel-styles";
+import { blockSubmitIfImageTooLarge } from "@/lib/product-image-upload";
 import {
-  assertProductImageSize,
-  MAX_PRODUCT_IMAGE_BYTES,
-} from "@/lib/product-image-upload";
-import type { KitPricingMode, ProductKitRow } from "@/lib/product-kits";
-import {
-  shouldUnoptimizeStorageImageUrl,
-  storagePublicObjectUrl,
-} from "@/lib/storage-public-url";
+  kitComponentsGrossSumCents,
+  kitMarginPreview,
+  kitSaleBelowCost,
+  maxKitsAvailableFromItems,
+  type KitComponentRow,
+  type KitPricingMode,
+  type ProductKitRow,
+} from "@/lib/product-kits";
+import { storagePublicObjectUrl } from "@/lib/storage-public-url";
 
-type ProductHit = {
-  id: string;
-  name: string;
-  reference: string | null;
-  price_cents: number;
-  stock_local?: number | null;
-};
+type KitProduct = NonNullable<KitComponentRow["products"]>;
+type Line = { product: KitProduct; quantity: number | null };
 
-type KitItemState = { productId: string; quantity: number; product: ProductHit };
+const headingClass = `text-heading font-medium ${panelStrongClass}`;
+const MAX_PER_KIT = 999;
 
-function useDebounced<T>(value: T, ms: number): T {
-  const [v, setV] = useState(value);
-  useEffect(() => {
-    const t = window.setTimeout(() => setV(value), ms);
-    return () => window.clearTimeout(t);
-  }, [value, ms]);
-  return v;
+const PRICING: { id: KitPricingMode; title: string; hint: string }[] = [
+  { id: "fixed", title: "Precio fijo", hint: "Tú pones el valor" },
+  { id: "sum_discount", title: "Con descuento", hint: "Un % menos que por separado" },
+];
+
+function toLine(row: KitComponentRow): Line {
+  const id = String(row.product_id);
+  return {
+    quantity: Math.max(1, Number(row.quantity ?? 1)),
+    product: row.products ?? {
+      id,
+      name: "Producto",
+      price_cents: 0,
+      cost_cents: 0,
+      stock_quantity: 0,
+      stock_local: 0,
+      stock_warehouse: 0,
+      is_published: false,
+      has_vat: false,
+      vat_percent: null,
+      reference: null,
+    },
+  };
 }
 
-const cardClass =
-  "border-t border-zinc-200 pt-5 dark:border-zinc-800";
-
-export function KitForm({
-  mode,
-  kit,
-  canEdit,
-}: {
-  mode: "create" | "edit";
-  kit?: ProductKitRow;
-  canEdit: boolean;
-}) {
+export function KitForm({ kit }: { kit?: ProductKitRow }) {
+  const [state, dispatch, pending] = useActionState(
+    kit ? updateKitAction : createKitAction,
+    { error: null },
+  );
   const [name, setName] = useState(kit?.name ?? "");
-  const [description, setDescription] = useState(kit?.description ?? "");
-  const [isPublished, setIsPublished] = useState(kit?.is_published ?? false);
+  const [isPublished, setIsPublished] = useState(kit?.is_published ?? true);
   const [pricingMode, setPricingMode] = useState<KitPricingMode>(
-    kit?.pricing_mode ?? "sum_discount",
+    kit?.pricing_mode ?? "fixed",
   );
-  const [discountPercent, setDiscountPercent] = useState(
-    String(kit?.discount_percent ?? 10),
+  const [discount, setDiscount] = useState(String(kit?.discount_percent || 10));
+  const [fixedPrice, setFixedPrice] = useState(
+    kit?.pricing_mode === "fixed" ? Number(kit.price_cents ?? 0) : 0,
   );
-  const [priceRaw, setPriceRaw] = useState(
-    kit?.pricing_mode === "fixed" ? String(kit.price_cents ?? 0) : "",
+  const [lines, setLines] = useState<Line[]>(() =>
+    (kit?.items ?? []).map(toLine),
   );
-  const [sortOrder, setSortOrder] = useState(String(kit?.sort_order ?? 0));
-  const [fileLabel, setFileLabel] = useState("Ningún archivo seleccionado");
-  const [newImagePreview, setNewImagePreview] = useState<string | null>(null);
-  const [items, setItems] = useState<KitItemState[]>(() =>
-    (kit?.items ?? []).map((row) => {
-      const p = row.products;
-      return {
-        productId: String(row.product_id),
-        quantity: Math.max(1, Number(row.quantity ?? 1)),
+
+  const items: KitComponentRow[] = lines.map((line) => ({
+    product_id: line.product.id,
+    quantity: line.quantity ?? 1,
+    products: line.product,
+  }));
+  const discountPercent = Math.min(100, Math.max(0, Number(discount) || 0));
+  const priceCents = pricingMode === "fixed" ? fixedPrice : 0;
+  const preview = kitMarginPreview(
+    {
+      pricing_mode: pricingMode,
+      discount_percent: discountPercent,
+      price_cents: priceCents,
+    },
+    items,
+    "pos",
+  );
+  const buildable = maxKitsAvailableFromItems(items, "pos");
+  const hasCost = preview.costCents > 0;
+  const priced = preview.saleCents > 0;
+  const savings = preview.sumGrossCents - preview.saleCents;
+  const quantitiesOk = lines.every((line) => (line.quantity ?? 0) >= 1);
+  const canSubmit =
+    name.trim().length >= 2 && lines.length > 0 && quantitiesOk && priced;
+  const missing =
+    lines.length === 0
+      ? "Agrega al menos un producto."
+      : !quantitiesOk
+        ? "Falta la cantidad de un producto."
+        : !priced
+          ? "Falta el precio del kit."
+          : name.trim().length < 2
+            ? "Falta el nombre."
+            : null;
+
+  function addProduct(hit: ProductSearchHit) {
+    setLines((current) => [
+      ...current,
+      {
+        quantity: 1,
         product: {
-          id: String(row.product_id),
-          name: p?.name ?? "Producto",
-          reference: p?.reference ?? null,
-          price_cents: Number(p?.price_cents ?? 0),
-          stock_local: p?.stock_local,
+          id: hit.id,
+          name: hit.name,
+          reference: hit.reference,
+          price_cents: hit.price_cents,
+          cost_cents: hit.cost_cents,
+          has_vat: hit.has_vat,
+          vat_percent: hit.vat_percent,
+          is_published: hit.is_published,
+          stock_local: hit.stock_local,
+          stock_quantity: hit.stock_local,
+          stock_warehouse: 0,
         },
-      };
-    }),
-  );
-  const [q, setQ] = useState("");
-  const debouncedQ = useDebounced(q.trim(), 280);
-  const [hits, setHits] = useState<ProductHit[]>([]);
-  const [margin, setMargin] = useState<{
-    sumGrossCents: number;
-    costCents: number;
-    saleCents: number;
-    marginCents: number;
-    marginPercent: number | null;
-    maxPosKits: number;
-  } | null>(null);
-
-  const itemsJson = useMemo(
-    () => JSON.stringify(items.map((i) => ({ productId: i.productId, quantity: i.quantity }))),
-    [items],
-  );
-
-  const priceCents =
-    pricingMode === "fixed"
-      ? parseCopInputDigitsToInt(priceRaw)
-      : 0;
-  const discountNum = Math.min(100, Math.max(0, Math.floor(Number(discountPercent) || 0)));
-
-  useEffect(() => {
-    if (!canEdit || items.length === 0) {
-      setMargin(null);
-      return;
-    }
-    let cancelled = false;
-    void previewKitMarginAction({
-      pricingMode,
-      discountPercent: discountNum,
-      priceCents,
-      items: items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
-    }).then((m) => {
-      if (!cancelled) setMargin(m);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [canEdit, items, pricingMode, discountNum, priceCents]);
-
-  useEffect(() => {
-    if (debouncedQ.length < 1) {
-      setHits([]);
-      return;
-    }
-    let cancelled = false;
-    void fetch(`/api/admin/products-search?q=${encodeURIComponent(debouncedQ)}`)
-      .then(async (r) => {
-        if (!r.ok) return { products: [] as ProductHit[] };
-        return r.json() as Promise<{ products?: ProductHit[] }>;
-      })
-      .then((j) => {
-        if (!cancelled) setHits(j.products ?? []);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [debouncedQ]);
-
-  function addProduct(p: ProductHit) {
-    if (items.some((i) => i.productId === p.id)) return;
-    setItems((prev) => [...prev, { productId: p.id, quantity: 1, product: p }]);
-    setQ("");
-    setHits([]);
+      },
+    ]);
   }
-
-  const existingImageUrl = kit?.image_path
-    ? storagePublicObjectUrl(kit.image_path)
-    : null;
-  const displayPreview = newImagePreview ?? existingImageUrl;
-
-  useEffect(() => {
-    return () => {
-      if (newImagePreview?.startsWith("blob:")) {
-        URL.revokeObjectURL(newImagePreview);
-      }
-    };
-  }, [newImagePreview]);
 
   return (
     <form
-      action={mode === "create" ? createKitAction : updateKitAction}
-      encType="multipart/form-data"
-      className="space-y-6"
+      className={`grid pt-6 lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-start lg:gap-10 xl:grid-cols-[minmax(0,1fr)_20rem] xl:gap-14 ${panelRowClass}`}
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!canSubmit || pending) return;
+        if (blockSubmitIfImageTooLarge(event.currentTarget)) return;
+        const data = new FormData(event.currentTarget);
+        startTransition(() => dispatch(data));
+      }}
     >
-      {mode === "edit" && kit ? (
-        <input type="hidden" name="kit_id" value={kit.id} />
-      ) : null}
-      <input type="hidden" name="kit_items_json" value={itemsJson} />
-      <input type="hidden" name="price_cents" value={String(priceCents)} />
+      {kit ? <input type="hidden" name="kit_id" value={kit.id} /> : null}
+      <input type="hidden" name="pricing_mode" value={pricingMode} />
+      {pricingMode === "fixed" ? null : (
+        <input type="hidden" name="price_cents" value="0" />
+      )}
+      <input
+        type="hidden"
+        name="kit_items_json"
+        value={JSON.stringify(
+          lines.map((line) => ({
+            productId: line.product.id,
+            quantity: line.quantity ?? 0,
+          })),
+        )}
+      />
 
-      <section className={cardClass}>
-        <h2 className={sectionTitle}>Datos del kit</h2>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <label className="block sm:col-span-2">
-            <span className={labelClass}>Nombre</span>
+      <div className="min-w-0">
+        <section className="space-y-4">
+          <div>
+            <label htmlFor="kit-nombre" className={panelLabelClass}>
+              Nombre
+            </label>
             <input
+              id="kit-nombre"
               name="name"
               required
-              disabled={!canEdit}
               value={name}
-              onChange={(e) => setName(e.target.value)}
-              className={inputClass}
+              onChange={(event) => setName(event.target.value)}
+              placeholder="Ej. Kit capilar completo"
+              autoComplete="off"
+              className={panelInputClass}
             />
-          </label>
-          <label className="block sm:col-span-2">
-            <span className={labelClass}>Descripción</span>
+          </div>
+          <div>
+            <label htmlFor="kit-descripcion" className={panelLabelClass}>
+              Descripción
+            </label>
             <textarea
+              id="kit-descripcion"
               name="description"
-              rows={3}
-              disabled={!canEdit}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              className={inputClass}
+              rows={(kit?.description ?? "").length > 200 ? 7 : 3}
+              defaultValue={kit?.description ?? ""}
+              placeholder="Opcional. La ven los clientes en la tienda."
+              className={`${panelTextareaClass} resize-y`}
             />
-          </label>
-          <label className="block sm:col-span-2">
-            <span className={labelClass}>Orden en el catálogo</span>
-            <input
-              name="sort_order"
-              type="number"
-              min={0}
-              disabled={!canEdit}
-              value={sortOrder}
-              onChange={(e) => setSortOrder(e.target.value)}
-              placeholder="0"
-              className={`${inputClass} max-w-[8rem]`}
+          </div>
+        </section>
+
+        <section className={`mt-6 pt-6 ${panelRowClass}`}>
+          <h2 className={headingClass}>Qué trae</h2>
+          <div className="mt-3">
+            <ProductSearchPicker
+              id="kit-buscar"
+              addedIds={lines.map((line) => line.product.id)}
+              onPick={addProduct}
             />
-            <p className="mt-1.5 text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
-              Número para ordenar los kits en la tienda:{" "}
-              <strong className="font-medium text-zinc-700 dark:text-zinc-300">0</strong> aparece
-              primero, luego 1, 2… Si solo tienes un kit, deja{" "}
-              <strong className="font-medium text-zinc-700 dark:text-zinc-300">0</strong>.
+          </div>
+          {lines.length === 0 ? (
+            <p className={`py-10 text-center text-body ${panelMutedClass}`}>
+              Busca y agrega los productos del kit.
             </p>
-          </label>
-          <label className="flex items-start gap-2 pt-1 text-sm font-medium text-zinc-800 dark:text-zinc-200 sm:col-span-2">
+          ) : (
+            <ul role="list" className="mt-3">
+              {items.map((item, index) => {
+                const product = lines[index].product;
+                const stock = Math.max(0, Number(product.stock_local ?? 0));
+                const short = stock < item.quantity;
+                return (
+                  <li
+                    key={product.id}
+                    className={`flex flex-wrap items-center justify-end gap-x-3 gap-y-2 py-3 first:border-t-0 ${panelRowClass}`}
+                  >
+                    <div className="min-w-0 flex-1 basis-56">
+                      <p
+                        className={`break-words text-body font-medium ${panelStrongClass}`}
+                      >
+                        {product.name}
+                      </p>
+                      <p className={`text-caption ${panelMutedClass}`}>
+                        {product.reference ? `${product.reference} · ` : ""}
+                        {formatCop(kitComponentsGrossSumCents([item], "pos"))} ·{" "}
+                        <span className={short ? panelWarnTextClass : undefined}>
+                          {stock < 1 ? "Sin stock" : `Hay ${stock}`}
+                        </span>
+                      </p>
+                      {product.is_published === false ? (
+                        <p className={`text-caption ${panelWarnTextClass}`}>
+                          No está publicado: el kit no se podrá vender.
+                        </p>
+                      ) : null}
+                    </div>
+                    <QuantityStepper
+                      value={lines[index].quantity}
+                      min={1}
+                      max={MAX_PER_KIT}
+                      label={product.name}
+                      onChange={(quantity) =>
+                        setLines((current) =>
+                          current.map((line) =>
+                            line.product.id === product.id
+                              ? { ...line, quantity }
+                              : line,
+                          ),
+                        )
+                      }
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setLines((current) =>
+                          current.filter((line) => line.product.id !== product.id),
+                        )
+                      }
+                      className="-mr-2 inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                      aria-label={`Quitar ${product.name}`}
+                    >
+                      <Trash2 className="size-4" strokeWidth={1.75} aria-hidden />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+
+        <section className={`mt-3 pt-6 ${panelRowClass}`}>
+          <h2 className={headingClass}>Precio</h2>
+          <div
+            role="group"
+            aria-label="Cómo se calcula el precio"
+            className="mt-3 grid grid-cols-2 gap-2 sm:max-w-md"
+          >
+            {PRICING.map((option) => {
+              const active = option.id === pricingMode;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setPricingMode(option.id)}
+                  className={`rounded-lg border px-3 py-2.5 text-left transition-colors ${
+                    active
+                      ? "border-[var(--admin-coral)] bg-[var(--admin-coral-mist)] dark:bg-zinc-800"
+                      : "border-zinc-200 hover:border-zinc-300 dark:border-zinc-700 dark:hover:border-zinc-600"
+                  }`}
+                >
+                  <span
+                    className={`block text-body font-medium ${panelStrongClass}`}
+                  >
+                    {option.title}
+                  </span>
+                  <span className={`block text-caption ${panelMutedClass}`}>
+                    {option.hint}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="mt-4 max-w-56">
+            {pricingMode === "fixed" ? (
+              <>
+                <label htmlFor="kit-precio" className={panelLabelClass}>
+                  Lo que paga el cliente
+                </label>
+                <ProductMoneyInput
+                  id="kit-precio"
+                  name="price_cents"
+                  value={fixedPrice}
+                  onChange={setFixedPrice}
+                />
+              </>
+            ) : (
+              <>
+                <label htmlFor="kit-descuento" className={panelLabelClass}>
+                  Descuento (%)
+                </label>
+                <input
+                  id="kit-descuento"
+                  name="discount_percent"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  value={discount}
+                  onChange={(event) =>
+                    setDiscount(
+                      event.target.value.replace(/\D/g, "").slice(0, 3),
+                    )
+                  }
+                  className={panelInputClass}
+                />
+              </>
+            )}
+          </div>
+        </section>
+
+        <section className={`mt-6 pt-6 ${panelRowClass}`}>
+          <h2 className={`mb-4 ${headingClass}`}>Foto</h2>
+          <ProductPhotoField
+            currentImageUrl={storagePublicObjectUrl(kit?.image_path ?? null)}
+            removeName="remove_image"
+          />
+        </section>
+
+        <section className={`my-6 pt-6 ${panelRowClass}`}>
+          <h2 className={headingClass}>Venta</h2>
+          <label
+            className={`mt-2 flex min-h-11 cursor-pointer items-center gap-3 text-body ${panelStrongClass}`}
+          >
             <input
               type="checkbox"
               name="is_published"
               value="on"
-              disabled={!canEdit}
               checked={isPublished}
-              onChange={(e) => setIsPublished(e.target.checked)}
-              className="mt-0.5 size-4 rounded border-zinc-300"
+              onChange={(event) => setIsPublished(event.target.checked)}
+              className="size-5 shrink-0 rounded accent-[var(--admin-coral)]"
             />
-            <span>
-              Publicado en tienda y ventas
-              <span className="mt-0.5 block text-sm font-normal text-zinc-500 dark:text-zinc-400">
-                Si no está marcado, el kit queda en borrador y no se vende en la web ni en POS.
-              </span>
-            </span>
+            Vender en la tienda y en el punto
           </label>
-          <div className="sm:col-span-2">
-            <span className={labelClass}>Imagen del kit</span>
-            <div className="mt-2 flex flex-wrap items-start gap-4">
-              {canEdit ? (
-                <input
-                  id="kit-image-file"
-                  name="image"
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  className="sr-only"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    const msg = assertProductImageSize(f ?? undefined);
-                    if (msg) {
-                      alert(msg);
-                      e.target.value = "";
-                      setFileLabel("Ningún archivo seleccionado");
-                      setNewImagePreview((prev) => {
-                        if (prev?.startsWith("blob:")) URL.revokeObjectURL(prev);
-                        return null;
-                      });
-                      return;
-                    }
-                    setFileLabel(f ? f.name : "Ningún archivo seleccionado");
-                    setNewImagePreview((prev) => {
-                      if (prev?.startsWith("blob:")) URL.revokeObjectURL(prev);
-                      return f ? URL.createObjectURL(f) : null;
-                    });
-                  }}
-                />
-              ) : null}
-              {canEdit ? (
-                <label
-                  htmlFor="kit-image-file"
-                  className="group relative block size-32 shrink-0 cursor-pointer overflow-hidden rounded-xl border-2 border-dashed border-zinc-300 bg-zinc-50/80 transition hover:border-zinc-400 hover:bg-zinc-100/80 dark:border-zinc-600 dark:bg-zinc-950/50 dark:hover:border-zinc-500"
-                >
-                  {displayPreview ? (
-                    <Image
-                      src={displayPreview}
-                      alt=""
-                      fill
-                      className="object-cover"
-                      sizes="128px"
-                      unoptimized={
-                        displayPreview.startsWith("blob:") ||
-                        shouldUnoptimizeStorageImageUrl(displayPreview)
-                      }
-                    />
-                  ) : (
-                    <span className="flex size-full flex-col items-center justify-center gap-1 px-2 text-center text-sm font-medium leading-snug text-zinc-500 group-hover:text-zinc-700 dark:text-zinc-400 dark:group-hover:text-zinc-200">
-                      <span className="text-2xl leading-none text-zinc-500" aria-hidden>
-                        +
-                      </span>
-                      Clic para subir foto
-                    </span>
-                  )}
-                </label>
-              ) : displayPreview ? (
-                <div className="relative size-32 shrink-0 overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-700">
-                  <Image
-                    src={displayPreview}
-                    alt=""
-                    fill
-                    className="object-cover"
-                    sizes="128px"
-                    unoptimized={shouldUnoptimizeStorageImageUrl(displayPreview)}
-                  />
-                </div>
-              ) : null}
-              <div className="min-w-0 flex-1">
-                {canEdit ? (
-                  <>
-                    <label
-                      htmlFor="kit-image-file"
-                      className="inline-flex cursor-pointer border border-zinc-300 bg-white font-medium text-zinc-800 hover:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700 h-11 items-center justify-center rounded-lg px-4 text-[15px] transition-colors"
-                    >
-                      Seleccionar archivo
-                    </label>
-                    <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">{fileLabel}</p>
-                  </>
-                ) : null}
-                <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-                  JPG, PNG o WebP. Máx. {MAX_PRODUCT_IMAGE_BYTES / (1024 * 1024)} MB. Se muestra en{" "}
-                  <strong>/kits</strong>, en la ficha del kit y en la bolsa de compras.
-                </p>
-                {canEdit && existingImageUrl && !newImagePreview ? (
-                  <label className="mt-3 inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
-                    <input
-                      type="checkbox"
-                      name="remove_image"
-                      value="on"
-                      className="size-4 rounded border-zinc-300"
-                    />
-                    Quitar imagen actual
-                  </label>
-                ) : null}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className={cardClass}>
-        <h2 className={sectionTitle}>Precio y margen</h2>
-        <div className="mt-4 space-y-4">
-          <div className="flex flex-wrap gap-4">
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="radio"
-                name="pricing_mode"
-                value="sum_discount"
-                disabled={!canEdit}
-                checked={pricingMode === "sum_discount"}
-                onChange={() => setPricingMode("sum_discount")}
-              />
-              Descuento sobre suma de productos
-            </label>
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="radio"
-                name="pricing_mode"
-                value="fixed"
-                disabled={!canEdit}
-                checked={pricingMode === "fixed"}
-                onChange={() => setPricingMode("fixed")}
-              />
-              Precio fijo del kit
-            </label>
-          </div>
-          {pricingMode === "sum_discount" ? (
-            <label className="block max-w-xs">
-              <span className={labelClass}>Descuento del kit (%)</span>
-              <input
-                name="discount_percent"
-                type="number"
-                min={0}
-                max={100}
-                disabled={!canEdit}
-                value={discountPercent}
-                onChange={(e) => setDiscountPercent(e.target.value)}
-                className={inputClass}
-              />
-            </label>
-          ) : (
-            <label className="block max-w-xs">
-              <span className={labelClass}>Precio fijo (COP)</span>
-              <input
-                type="text"
-                inputMode="numeric"
-                disabled={!canEdit}
-                value={priceRaw}
-                onChange={(e) => setPriceRaw(e.target.value.replace(/\D/g, ""))}
-                className={inputClass}
-                placeholder="Ej. 150000"
-              />
-            </label>
+          {isPublished ? null : (
+            <p className={`text-caption ${panelMutedClass}`}>
+              Queda como borrador: nadie lo puede vender todavía.
+            </p>
           )}
-          {margin ? (
-            <div className="text-sm border-t border-zinc-200 pt-5 dark:border-zinc-800">
-              <p>
-                Suma catálogo: <strong>{formatCop(margin.sumGrossCents)}</strong>
-              </p>
-              <p className="mt-1">
-                Costo componentes: <strong>{formatCop(margin.costCents)}</strong>
-              </p>
-              <p className="mt-1">
-                Precio venta kit: <strong>{formatCop(margin.saleCents)}</strong>
-              </p>
-              <p
-                className={`mt-1 font-medium ${
-                  margin.marginCents < 0 ? "text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]" : "text-[var(--admin-profit)] dark:text-[var(--admin-profit-dark)]"
+          <div className="mt-3 max-w-56">
+            <label htmlFor="kit-orden" className={panelLabelClass}>
+              Orden en la tienda
+            </label>
+            <input
+              id="kit-orden"
+              name="sort_order"
+              type="number"
+              inputMode="numeric"
+              min={0}
+              defaultValue={kit?.sort_order ?? 0}
+              className={panelInputClass}
+            />
+            <p className={`mt-1.5 text-caption ${panelMutedClass}`}>
+              El 0 sale primero.
+            </p>
+          </div>
+        </section>
+      </div>
+
+      <aside
+        className={`min-w-0 pt-6 lg:sticky lg:top-24 lg:border-t-0 lg:pt-0 ${panelRowClass}`}
+      >
+        <p className={`text-body ${panelMutedClass}`}>Precio del kit</p>
+        <p
+          className={`mt-1 text-title font-medium tabular-nums ${panelStrongClass}`}
+        >
+          {formatCop(preview.saleCents)}
+        </p>
+        <dl className="mt-4 space-y-2 text-body">
+          {[
+            {
+              label: "Por separado",
+              value: lines.length > 0 ? formatCop(preview.sumGrossCents) : "—",
+            },
+            {
+              label: "El cliente ahorra",
+              value: priced && savings > 0 ? formatCop(savings) : "—",
+            },
+            {
+              label: "Costo sin IVA",
+              value: hasCost ? formatCop(preview.costCents) : "—",
+            },
+            {
+              label: "Ganancia sin IVA",
+              value:
+                priced && hasCost
+                  ? `${preview.marginCents < 0 ? "−" : ""}${formatCop(Math.abs(preview.marginCents))}`
+                  : "—",
+              negative: priced && preview.marginCents < 0,
+            },
+            {
+              label: "Se pueden armar",
+              value: lines.length > 0 ? String(buildable) : "—",
+            },
+          ].map((row) => (
+            <div key={row.label} className="flex justify-between gap-3">
+              <dt className={panelMutedClass}>{row.label}</dt>
+              <dd
+                className={`text-right tabular-nums ${
+                  row.negative ? panelErrorTextClass : panelStrongClass
                 }`}
               >
-                Margen: {formatCop(margin.marginCents)}
-                {margin.marginPercent != null ? ` (${margin.marginPercent}%)` : ""}
-              </p>
-              <p className="mt-2 text-sm text-zinc-500">
-                Kits armables con stock en tienda (POS):{" "}
-                <strong>{margin.maxPosKits}</strong>
-              </p>
-              {margin.marginCents < 0 ? (
-                <p className="mt-2 text-xs text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">
-                  El precio del kit está por debajo del costo. Ajusta el descuento o el precio fijo.
-                </p>
-              ) : null}
+                {row.value}
+              </dd>
             </div>
-          ) : null}
-        </div>
-      </section>
-
-      <section className={cardClass}>
-        <h2 className={sectionTitle}>Productos del kit</h2>
-        {canEdit ? (
-          <div className="mt-4">
-            <label className={labelClass}>Agregar producto</label>
-            <input
-              type="search"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Buscar por nombre o referencia…"
-              className={inputClass}
-            />
-            {hits.length > 0 ? (
-              <ul className="mt-2 max-h-48 overflow-y-auto rounded-lg border border-zinc-200 dark:border-zinc-700">
-                {hits.map((p) => (
-                  <li key={p.id}>
-                    <button
-                      type="button"
-                      onClick={() => addProduct(p)}
-                      className="flex w-full justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-zinc-50 dark:hover:bg-zinc-800"
-                    >
-                      <span>
-                        {p.name}
-                        {p.reference ? (
-                          <span className="ml-1 text-sm text-zinc-500">
-                            ({p.reference})
-                          </span>
-                        ) : null}
-                      </span>
-                      <span className="shrink-0 text-zinc-500">
-                        Stock tienda: {p.stock_local ?? "—"}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </div>
-        ) : null}
-        <ul className="mt-4 space-y-2">
-          {items.map((it) => (
-            <li
-              key={it.productId}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-100 px-3 py-2 dark:border-zinc-800"
-            >
-              <span className="text-sm font-medium">
-                {it.product.name}
-                {it.product.reference ? ` (${it.product.reference})` : ""}
-              </span>
-              <div className="flex items-center gap-2">
-                <label className="text-sm text-zinc-500">
-                  Cant.
-                  <input
-                    type="number"
-                    min={1}
-                    disabled={!canEdit}
-                    value={it.quantity}
-                    onChange={(e) => {
-                      const n = Math.max(1, Math.floor(Number(e.target.value) || 1));
-                      setItems((prev) =>
-                        prev.map((row) =>
-                          row.productId === it.productId ? { ...row, quantity: n } : row,
-                        ),
-                      );
-                    }}
-                    className="ml-1 w-16 rounded border border-zinc-200 px-2 py-1 text-sm dark:border-zinc-600 dark:bg-zinc-900"
-                  />
-                </label>
-                {canEdit ? (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setItems((prev) => prev.filter((r) => r.productId !== it.productId))
-                    }
-                    className="text-xs text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)] hover:underline"
-                  >
-                    Quitar
-                  </button>
-                ) : null}
-              </div>
-            </li>
           ))}
-        </ul>
-        {items.length === 0 ? (
-          <p className="mt-3 text-sm text-zinc-500">Agrega al menos un producto al kit.</p>
+        </dl>
+        {priced && lines.length > 0 && kitSaleBelowCost(preview.saleCents, items) ? (
+          <p className={`mt-3 text-caption ${panelErrorTextClass}`}>
+            El kit se vende por debajo de lo que cuesta.
+          </p>
+        ) : priced && lines.length > 0 && savings < 0 ? (
+          <p className={`mt-3 text-caption ${panelWarnTextClass}`}>
+            El kit sale más caro que comprar los productos por separado.
+          </p>
         ) : null}
-      </section>
 
-      {canEdit ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <AdminFormSubmitButton
-            pendingLabel="Guardando…"
-            disabled={items.length === 0 || name.trim().length < 2}
-            className={`px-5 py-2.5 ${adminPrimarySubmitButtonClass}`}
-          >
-            {mode === "create" ? "Crear kit" : "Guardar cambios"}
-          </AdminFormSubmitButton>
-          {items.length === 0 ? (
-            <p className="text-sm text-[#8a5a00] dark:text-amber-300">
-              Agrega al menos un producto al kit para poder guardar.
-            </p>
-          ) : null}
-          <Link
-            href={mode === "edit" && kit ? `/admin/kits/${kit.id}` : "/admin/kits"}
-            className="rounded-lg border border-zinc-200 px-5 py-2.5 text-sm font-medium text-zinc-700 dark:border-zinc-600 dark:text-zinc-200"
-          >
-            Cancelar
-          </Link>
-        </div>
-      ) : null}
+        {state.error ? (
+          <p role="alert" className={`mt-4 text-body ${panelErrorTextClass}`}>
+            {state.error}
+          </p>
+        ) : null}
+        <button
+          type="submit"
+          disabled={!canSubmit || pending}
+          className={`${panelPrimaryBtnClass} mt-6 h-12 w-full`}
+        >
+          {pending ? "Guardando…" : kit ? "Guardar cambios" : "Crear kit"}
+        </button>
+        {missing ? (
+          <p className={`mt-2 text-caption ${panelMutedClass}`}>{missing}</p>
+        ) : null}
+        <Link
+          href={kit ? `/admin/kits/${kit.id}` : "/admin/kits"}
+          className={`${panelSecondaryBtnClass} mt-2 w-full`}
+        >
+          Cancelar
+        </Link>
+      </aside>
     </form>
   );
 }

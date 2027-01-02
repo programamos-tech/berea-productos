@@ -8,13 +8,15 @@ export function kitFormErrorMessage(code: string | undefined): string | null {
     case "items":
       return "Agrega al menos un producto al kit antes de guardar.";
     case "migration":
-      return "Faltan tablas de kits en la base de datos. En Supabase aplica las migraciones 20260621120000_product_kits.sql y 20260621130000_restore_kit_component_stock.sql (o ejecuta supabase db push en el proyecto).";
+      return "No se pudo guardar el kit. Escríbenos para revisarlo.";
     case "image":
       return "No se recibió la imagen. Elígela de nuevo y guarda el kit.";
     case "image_upload":
-      return "No se pudo subir la imagen a Storage. Revisa que el bucket product-images exista y que tu usuario tenga permiso de admin.";
+      return "No se pudo subir la foto. Prueba con otra o guarda el kit sin foto.";
     case "db":
       return adminCreateFailedMessage("kit");
+    case "db_update":
+      return "No se pudieron guardar los cambios. Inténtalo otra vez.";
     case "not_found":
       return "No se encontró el kit.";
     case "delete":
