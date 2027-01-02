@@ -563,6 +563,10 @@ async function listPublishedProductOnDefaultBranch(
   if (error) console.error("listPublishedProductOnDefaultBranch", error.message);
 }
 
+/**
+ * Guarda la ficha del producto. El stock no se toca aquí: se ajusta con
+ * `adjustProductStock`, para no pisar ventas hechas mientras se editaba.
+ */
 export async function updateProduct(productId: string, formData: FormData) {
   const supabase = await createSupabaseServerClient();
   const {
@@ -578,8 +582,6 @@ export async function updateProduct(productId: string, formData: FormData) {
   const price_cents = parseMoneyCents(formData.get("price_cents"));
   const cost_cents = parseMoneyCents(formData.get("cost_cents"));
   const cost_gross_cents = parseMoneyCents(formData.get("cost_gross_cents"));
-  const stockWarehouse = parseNonNegInt(formData.get("stock_warehouse"));
-  const stockLocal = parseNonNegInt(formData.get("stock_local"));
   const listingIds = branchListingIdsFromForm(formData);
   const isPublished = listingIds
     ? listingIds.length > 0
@@ -618,8 +620,6 @@ export async function updateProduct(productId: string, formData: FormData) {
     name,
     description,
     price_cents,
-    stock_warehouse: stockWarehouse,
-    stock_local: stockLocal,
     is_published: isPublished,
     category_id,
     size_value,
@@ -683,17 +683,6 @@ export async function updateProduct(productId: string, formData: FormData) {
     }
     redirect(`/admin/products/${productId}/edit?error=db`);
   }
-  const { error: branchStockError } = await supabase.rpc(
-    "set_product_branch_stock",
-    {
-      p_product_id: productId,
-      p_quantity: stockLocal,
-    },
-  );
-  if (branchStockError) {
-    console.error("updateProduct branch inventory", branchStockError);
-    redirect(`/admin/products/${productId}/edit?error=db`);
-  }
   if (listingIds) {
     await syncProductBranchListings(supabase, productId, listingIds);
   }
@@ -704,7 +693,7 @@ export async function updateProduct(productId: string, formData: FormData) {
     entityType: "product",
     entityId: productId,
     summary: `Producto actualizado: ${name} (${reference})`,
-    metadata: { price_cents, stock_warehouse: stockWarehouse, stock_local: stockLocal },
+    metadata: { price_cents },
   });
   revalidatePath("/admin/actividades");
 
