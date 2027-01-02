@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
-import {
-  EditProductForm,
-  EditProductHeader,
-} from "@/components/admin/EditProductForm";
+import { AdminBackLink } from "@/components/admin/AdminBackLink";
+import { ProductDeleteConfirmForm } from "@/components/admin/ProductDeleteConfirmForm";
+import { ProductForm } from "@/components/admin/ProductForm";
+import { ProductStockButton } from "@/components/admin/ProductStockButton";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { updateProduct } from "@/app/actions/admin/products";
 import type { FragranceRowInitial } from "@/components/admin/ProductFragranceRows";
@@ -14,7 +14,7 @@ import {
 import { storagePublicObjectUrl } from "@/lib/storage-public-url";
 import { parseProductCatalogFields } from "@/lib/product-catalog-fields";
 import { requireAdminPermission } from "@/lib/require-admin-permission";
-import { SALE_VAT_PERCENT } from "@/lib/product-vat-price";
+import { panelErrorTextClass, panelStrongClass } from "@/lib/panel-styles";
 import { fetchCurrentBranchInventoryMap } from "@/lib/branch-inventory";
 
 export const dynamic = "force-dynamic";
@@ -62,9 +62,6 @@ function fragranceRowsForEditForm(p: ProductRow): FragranceRowInitial[] {
         (x): x is string => typeof x === "string" && x.trim().length > 0,
       )
     : [];
-  if (lines.length === 0) {
-    return [{ label: "", existingImagePath: null, previewUrl: null }];
-  }
   return lines.map((label) => {
     const raw = imgMap[label];
     const path =
@@ -79,7 +76,6 @@ function fragranceRowsForEditForm(p: ProductRow): FragranceRowInitial[] {
 
 function sizeRowsForEditForm(p: ProductRow): SizeRowState[] {
   const opts = normalizeSizeOptionsFromRow(p);
-  if (opts.length === 0) return [{ value: "", unit: "ml" }];
   return opts.map((o) => {
     const u = o.unit.trim().toLowerCase();
     const unit = (SIZE_UNITS as readonly string[]).includes(u)
@@ -128,15 +124,11 @@ export default async function EditProductPage({ params, searchParams }: Props) {
   if (!product) notFound();
 
   const p = product as ProductRow;
-  const cats = categories ?? [];
-  const categoryId = p.category_id ?? "";
   const inventory = await fetchCurrentBranchInventoryMap(supabase, [id]);
   const stockLocal = inventory.get(id) ?? 0;
   const referenceLabel =
     (p.reference ?? "").trim() || shortSku(id);
 
-  const img = storagePublicObjectUrl(p.image_path);
-  const boundUpdate = updateProduct.bind(null, id);
   const listingsReady = !listingsRes.error;
   const storeBranches = listingsReady
     ? (branchRows ?? []).map((branch) => ({
@@ -153,54 +145,69 @@ export default async function EditProductPage({ params, searchParams }: Props) {
   }
 
   return (
-    <div className="flex w-full min-w-0 max-w-none flex-col gap-4">
-      <EditProductHeader
-        productId={id}
-        productName={p.name}
-        referenceLabel={referenceLabel}
-        stockLocal={stockLocal}
-      />
+    <div className="w-full min-w-0">
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <AdminBackLink href={`/admin/products/${id}`}>{p.name}</AdminBackLink>
+          <h1 className={`text-title font-medium ${panelStrongClass}`}>
+            Editar producto
+          </h1>
+        </div>
+        <ProductDeleteConfirmForm
+          productId={id}
+          productName={p.name}
+          variant="header"
+        />
+      </div>
 
       {error ? (
-        <p className="text-sm text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]" role="alert">
+        <p role="alert" className={`mb-5 text-body ${panelErrorTextClass}`}>
           {error === "rls"
-            ? "No tienes permiso para actualizar. Verifica tu perfil admin."
+            ? "Tu usuario no tiene permiso para editar productos."
             : error === "reference"
               ? "La referencia es obligatoria."
               : error === "name"
                 ? "El nombre es obligatorio."
-                : "Error al guardar. Revisa los datos o los logs del servidor."}
+                : "No se pudo guardar. Revisa los datos e inténtalo otra vez."}
         </p>
       ) : null}
 
-      <EditProductForm
-        productId={id}
-        formAction={boundUpdate}
-        categories={cats}
-        currentImageUrl={img}
+      <ProductForm
+        formAction={updateProduct.bind(null, id)}
+        categories={categories ?? []}
         catalogFields={parseProductCatalogFields(tenant?.storefront_config)}
-        storeBranches={storeBranches}
-        listedBranchIds={listedBranchIds}
-        initial={{
-          name: p.name,
-          reference: p.reference ?? "",
-          description: p.description ?? "",
-          brand: p.brand ?? "",
-          categoryId,
-          priceCents: p.price_cents,
-          costCents: p.cost_cents ?? 0,
-          costGrossCents: p.cost_gross_cents ?? 0,
+        cancelHref={`/admin/products/${id}`}
+        editing={{
           stockLocal,
-          stockWarehouse: 0,
-          isPublished: p.is_published === true,
-          sizeRows: sizeRowsForEditForm(p),
-          hasExpiration: p.has_expiration === true,
-          expirationDate: p.expiration_date ?? "",
-          hasVat: p.has_vat ?? true,
-          vatPercent:
-            p.has_vat === false ? null : (p.vat_percent ?? SALE_VAT_PERCENT),
-          colors: Array.isArray(p.colors) ? p.colors : [],
-          fragranceRows: fragranceRowsForEditForm(p),
+          currentImageUrl: storagePublicObjectUrl(p.image_path),
+          storeBranches,
+          listedBranchIds,
+          stockAction: perm.permissions.stock_actualizar ? (
+            <ProductStockButton
+              productId={id}
+              productName={p.name}
+              referenceLabel={referenceLabel}
+              stockLocal={stockLocal}
+              returnTo={`/admin/products/${id}/edit`}
+            />
+          ) : null,
+          initial: {
+            name: p.name,
+            reference: p.reference ?? "",
+            description: p.description ?? "",
+            brand: p.brand ?? "",
+            categoryId: p.category_id ?? "",
+            priceCents: p.price_cents,
+            costCents: p.cost_cents ?? 0,
+            costGrossCents: p.cost_gross_cents ?? 0,
+            isPublished: p.is_published === true,
+            sizeRows: sizeRowsForEditForm(p),
+            hasExpiration: p.has_expiration === true,
+            expirationDate: p.expiration_date ?? "",
+            hasVat: p.has_vat ?? true,
+            colors: Array.isArray(p.colors) ? p.colors : [],
+            fragranceRows: fragranceRowsForEditForm(p),
+          },
         }}
       />
     </div>

@@ -43,6 +43,7 @@ function monthLabel(d: Date) {
 }
 
 export function ProductMoneyInput({
+  id,
   name,
   value,
   onChange,
@@ -51,6 +52,7 @@ export function ProductMoneyInput({
   panel = true,
   ariaLabel,
 }: {
+  id?: string;
   name: string;
   value: number;
   onChange: (n: number) => void;
@@ -88,6 +90,7 @@ export function ProductMoneyInput({
       </span>
       <input type="hidden" name={name} value={String(safe)} required={required && !disabled} />
       <input
+        id={id}
         type="text"
         inputMode="numeric"
         autoComplete="off"

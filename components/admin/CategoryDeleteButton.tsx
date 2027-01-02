@@ -13,7 +13,7 @@ export function CategoryDeleteButton({
     <form action={deleteCategory.bind(null, categoryId)} className="inline">
       <button
         type="submit"
-        className="text-sm font-medium text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)] hover:underline"
+        className="-mr-2 h-11 rounded-lg px-2 text-body text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)] hover:underline"
         onClick={(e) => {
           if (
             !confirm(

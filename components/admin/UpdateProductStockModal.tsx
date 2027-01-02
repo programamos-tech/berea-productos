@@ -1,27 +1,35 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+import { X } from "lucide-react";
 import { createPortal } from "react-dom";
 import { adjustProductStock } from "@/app/actions/admin/products";
 import { AdminFormSubmitButton } from "@/components/admin/AdminFormSubmitButton";
 import { AdminPortalRoot } from "@/components/admin/AdminPortalRoot";
 import { ProductQuantityInput } from "@/components/admin/product-form-primitives";
 import { formatQuantityInputGrouping } from "@/lib/money";
+import {
+  panelLabelClass,
+  panelMutedClass,
+  panelPrimaryBtnClass,
+  panelRowClass,
+  panelSecondaryBtnClass,
+  panelStrongClass,
+} from "@/lib/panel-styles";
 
 type MovementMode = "replace" | "add";
 
-type Props = {
-  open: boolean;
-  onClose: () => void;
-  productId: string;
-  productName: string;
-  referenceLabel: string;
-  stockLocal: number;
-  returnTo: string;
-};
+const MODES: { id: MovementMode; title: string; hint: string }[] = [
+  { id: "add", title: "Sumar", hint: "Llegó mercancía" },
+  { id: "replace", title: "Corregir", hint: "Conté y hay otra cantidad" },
+];
 
 function fmtQty(n: number) {
   return n <= 0 ? "0" : formatQuantityInputGrouping(n);
+}
+
+function units(n: number) {
+  return `${fmtQty(n)} ${n === 1 ? "unidad" : "unidades"}`;
 }
 
 function newSubmissionId() {
@@ -31,257 +39,187 @@ function newSubmissionId() {
   return `sub_${Date.now()}_${Math.random().toString(36).slice(2, 12)}`;
 }
 
+/** Ventana para ajustar el stock de la sucursal activa. Se monta al abrirla. */
 export function UpdateProductStockModal({
-  open,
   onClose,
   productId,
   productName,
   referenceLabel,
   stockLocal,
   returnTo,
-}: Props) {
-  const [mounted, setMounted] = useState(false);
-  const [movementMode, setMovementMode] = useState<MovementMode>("add");
+}: {
+  onClose: () => void;
+  productId: string;
+  productName: string;
+  referenceLabel: string;
+  stockLocal: number;
+  returnTo: string;
+}) {
+  const [mode, setMode] = useState<MovementMode>("add");
   const [quantity, setQuantity] = useState(0);
-  const [submissionId, setSubmissionId] = useState(newSubmissionId);
+  const [submissionId] = useState(newSubmissionId);
+  // Si el stock cambió mientras la ventana estaba abierta, ya se guardó: se cierra.
+  const [openedWith] = useState(stockLocal);
 
   useEffect(() => {
-    setMounted(true);
-  }, []);
+    if (stockLocal !== openedWith) onClose();
+  }, [stockLocal, openedWith, onClose]);
 
   useEffect(() => {
-    if (!open) return;
-    setMovementMode("add");
-    setQuantity(0);
-    setSubmissionId(newSubmissionId());
-  }, [open, productId]);
-
-  useEffect(() => {
-    if (!open) return;
-    const prev = document.body.style.overflow;
+    const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => {
-      document.body.style.overflow = prev;
+      document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", onKey);
     };
-  }, [open, onClose]);
+  }, [onClose]);
 
-  const stockAfter = useMemo(() => {
-    if (movementMode === "replace") return Math.max(0, quantity);
-    return stockLocal + Math.max(0, quantity);
-  }, [movementMode, quantity, stockLocal]);
-
-  const hasQty = quantity > 0;
-  const canConfirm = movementMode === "replace" || hasQty;
-
-  const modeHelp =
-    movementMode === "add"
-      ? "Vas a agregar unidades al stock que hay hoy en el punto."
-      : "Vas a dejar el stock del punto exactamente en el número que escribas.";
-
-  const qtyLabel =
-    movementMode === "add"
-      ? "¿Cuántas unidades llegaron?"
-      : "¿En cuánto queda el stock del punto?";
-
-  const submitLabel = !canConfirm
-    ? "Escribe una cantidad"
-    : movementMode === "add"
-      ? `Sumar ${fmtQty(quantity)} → queda ${fmtQty(stockAfter)}`
-      : `Dejar el stock en ${fmtQty(quantity)}`;
-
-  if (!open || !mounted) return null;
-
-  const boundAction = adjustProductStock.bind(null, productId);
+  const after = mode === "add" ? stockLocal + quantity : quantity;
+  const diff = after - stockLocal;
 
   return createPortal(
     <AdminPortalRoot>
-      <>
-        <button
-          type="button"
-          className="fixed inset-x-0 bottom-0 top-14 z-[100] bg-zinc-950/40 backdrop-blur-sm dark:bg-black/50 sm:top-16 lg:left-64"
-          aria-label="Cerrar"
-          onClick={onClose}
-        />
-        <div className="pointer-events-none fixed inset-x-0 bottom-0 top-14 z-[101] flex items-center justify-center p-4 sm:top-16 sm:p-6 lg:left-64">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="update-stock-title"
-            className="pointer-events-auto w-full max-w-md rounded-xl border border-zinc-200 bg-white p-5 shadow-lg shadow-zinc-900/10 dark:border-zinc-700 dark:bg-zinc-900 sm:p-6"
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label="Cerrar"
+        onClick={onClose}
+        className="fixed inset-0 z-[100] cursor-default bg-zinc-950/30 lg:left-64 dark:bg-black/50"
+      />
+      <div className="pointer-events-none fixed inset-0 z-[101] flex items-center justify-center p-3 sm:p-6 lg:left-64">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="actualizar-stock-titulo"
+          className="pointer-events-auto flex max-h-full w-full max-w-md flex-col overflow-hidden rounded-lg border border-zinc-200 bg-white text-left shadow-lg shadow-zinc-900/10 dark:border-zinc-700 dark:bg-zinc-950 dark:shadow-black/40"
+        >
+          <div className="flex shrink-0 items-start justify-between gap-3 px-5 pb-4 pt-5 sm:px-6">
+            <div className="min-w-0">
+              <h2
+                id="actualizar-stock-titulo"
+                className={`text-heading font-medium ${panelStrongClass}`}
+              >
+                Actualizar stock
+              </h2>
+              <p className={`mt-1 text-body ${panelStrongClass}`}>{productName}</p>
+              <p className={`text-caption ${panelMutedClass}`}>
+                Ref. {referenceLabel}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Cerrar"
+              className="-mr-2 inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+            >
+              <X className="size-5" strokeWidth={1.75} aria-hidden />
+            </button>
+          </div>
+
+          <form
+            action={adjustProductStock.bind(null, productId)}
+            className="admin-panel-scroll min-h-0 flex-1 overflow-y-auto px-5 pb-5 sm:px-6 sm:pb-6"
           >
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h2
-                  id="update-stock-title"
-                  className="text-[17px] font-medium tracking-tight text-zinc-900 dark:text-zinc-50"
-                >
-                  Actualizar stock del punto
-                </h2>
-                <p className="mt-1 truncate text-sm font-medium text-zinc-800 dark:text-zinc-200">
-                  {productName}
-                </p>
-                <p className="mt-0.5 text-sm text-zinc-500">
-                  Ref. {referenceLabel}
-                </p>
+            <input type="hidden" name="location" value="local" />
+            <input type="hidden" name="movement_mode" value={mode} />
+            <input type="hidden" name="return_to" value={returnTo} />
+            <input type="hidden" name="submission_id" value={submissionId} />
+
+            <div className="grid grid-cols-2 gap-2" role="group" aria-label="Tipo de ajuste">
+              {MODES.map((option) => {
+                const active = option.id === mode;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      if (active) return;
+                      setMode(option.id);
+                      // Al corregir se parte de lo que hay, para no dejarlo en 0 por descuido.
+                      setQuantity(option.id === "replace" ? stockLocal : 0);
+                    }}
+                    className={`rounded-lg border px-3 py-2.5 text-left transition-colors ${
+                      active
+                        ? "border-[var(--admin-coral)] bg-[var(--admin-coral-mist)] dark:bg-zinc-800"
+                        : "border-zinc-200 hover:border-zinc-300 dark:border-zinc-700 dark:hover:border-zinc-600"
+                    }`}
+                  >
+                    <span
+                      className={`block text-body font-medium ${panelStrongClass}`}
+                    >
+                      {option.title}
+                    </span>
+                    <span className={`block text-caption ${panelMutedClass}`}>
+                      {option.hint}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mt-5">
+              <label htmlFor="stock-cantidad" className={panelLabelClass}>
+                {mode === "add" ? "Unidades que llegaron" : "Unidades que hay"}
+              </label>
+              <ProductQuantityInput
+                key={mode}
+                id="stock-cantidad"
+                name="quantity"
+                value={quantity}
+                onChange={setQuantity}
+              />
+            </div>
+
+            <dl
+              aria-live="polite"
+              className={`mt-5 flex items-end justify-between gap-4 pt-4 ${panelRowClass}`}
+            >
+              <div>
+                <dt className={`text-caption ${panelMutedClass}`}>Hay</dt>
+                <dd className={`text-figure tabular-nums ${panelMutedClass}`}>
+                  {fmtQty(stockLocal)}
+                </dd>
               </div>
+              <div className="text-right">
+                <dt className={`text-caption ${panelMutedClass}`}>
+                  {diff === 0
+                    ? "Queda igual"
+                    : diff > 0
+                      ? `Suben ${units(diff)}`
+                      : `Bajan ${units(-diff)}`}
+                </dt>
+                <dd
+                  className={`text-title font-medium tabular-nums ${panelStrongClass}`}
+                >
+                  {fmtQty(after)}
+                </dd>
+              </div>
+            </dl>
+
+            <div className="mt-6 flex gap-2">
               <button
                 type="button"
                 onClick={onClose}
-                className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-800 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
-                aria-label="Cerrar"
+                className={`${panelSecondaryBtnClass} px-4`}
               >
-                <svg
-                  viewBox="0 0 24 24"
-                  width="16"
-                  height="16"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  aria-hidden
-                >
-                  <path d="M18 6 6 18M6 6l12 12" strokeLinecap="round" />
-                </svg>
+                Cancelar
               </button>
+              <AdminFormSubmitButton
+                pendingLabel="Guardando…"
+                disabled={diff === 0}
+                className={`${panelPrimaryBtnClass} h-11 flex-1`}
+              >
+                {diff === 0 ? "Guardar stock" : `Dejar en ${fmtQty(after)}`}
+              </AdminFormSubmitButton>
             </div>
-
-            {/* Stock actual bien visible */}
-            <div className="mt-4 flex items-baseline justify-between gap-3 rounded-xl bg-zinc-50 px-4 py-3 dark:bg-zinc-950/60">
-              <div>
-                <p className="text-zinc-500 text-sm">
-                  Stock actual en el punto
-                </p>
-                <p className="mt-1 text-3xl font-medium tabular-nums tracking-tight text-zinc-900 dark:text-zinc-50">
-                  {fmtQty(stockLocal)}
-                </p>
-              </div>
-              <p className="text-sm text-zinc-500">unidades</p>
-            </div>
-
-            <form action={boundAction} className="mt-5 space-y-4">
-              <input type="hidden" name="location" value="local" />
-              <input type="hidden" name="movement_mode" value={movementMode} />
-              <input type="hidden" name="return_to" value={returnTo} />
-              <input type="hidden" name="submission_id" value={submissionId} />
-
-              <fieldset>
-                <legend className="text-zinc-500 text-sm">
-                  ¿Qué quieres hacer?
-                </legend>
-                <div className="mt-2 grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setMovementMode("add")}
-                    aria-pressed={movementMode === "add"}
-                    className={`rounded-xl border px-3 py-2.5 text-left transition ${
-                      movementMode === "add"
-                        ? "bg-[var(--admin-coral-mist)] text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100"
-                        : "border-zinc-200 text-zinc-700 hover:border-zinc-400 dark:border-zinc-700 dark:text-zinc-300"
-                    }`}
-                  >
-                    <span className="block text-sm font-medium">Sumar</span>
-                    <span
-                      className={`mt-0.5 block text-sm leading-snug ${
-                        movementMode === "add"
-                          ? "opacity-80"
-                          : "text-zinc-500"
-                      }`}
-                    >
-                      Llegó mercancía
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setMovementMode("replace")}
-                    aria-pressed={movementMode === "replace"}
-                    className={`rounded-xl border px-3 py-2.5 text-left transition ${
-                      movementMode === "replace"
-                        ? "bg-[var(--admin-coral-mist)] text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100"
-                        : "border-zinc-200 text-zinc-700 hover:border-zinc-400 dark:border-zinc-700 dark:text-zinc-300"
-                    }`}
-                  >
-                    <span className="block text-sm font-medium">Fijar</span>
-                    <span
-                      className={`mt-0.5 block text-sm leading-snug ${
-                        movementMode === "replace"
-                          ? "opacity-80"
-                          : "text-zinc-500"
-                      }`}
-                    >
-                      Después de contar
-                    </span>
-                  </button>
-                </div>
-                <p className="mt-2 text-sm leading-relaxed text-zinc-500">
-                  {modeHelp}
-                </p>
-              </fieldset>
-
-              <div>
-                <label
-                  htmlFor="modal-stock-qty"
-                  className="mb-1.5 block text-sm font-medium text-zinc-800 dark:text-zinc-200"
-                >
-                  {qtyLabel}
-                </label>
-                <div className="max-w-[11rem]">
-                  <ProductQuantityInput
-                    id="modal-stock-qty"
-                    name="quantity"
-                    value={quantity}
-                    onChange={setQuantity}
-                  />
-                </div>
-              </div>
-
-              {/* Resultado claro */}
-              <div className="rounded-xl border border-dashed border-zinc-200 px-4 py-3 dark:border-zinc-700">
-                <p className="text-zinc-500 text-sm">
-                  Así quedará el punto
-                </p>
-                <div className="mt-2 flex flex-wrap items-end gap-3">
-                  <div>
-                    <p className="text-sm text-zinc-500">Ahora</p>
-                    <p className="text-lg font-medium tabular-nums text-zinc-500 line-through">
-                      {fmtQty(stockLocal)}
-                    </p>
-                  </div>
-                  <span className="pb-1 text-zinc-300 dark:text-zinc-600" aria-hidden>
-                    →
-                  </span>
-                  <div>
-                    <p className="text-sm text-zinc-500">Después</p>
-                    <p className="text-2xl font-medium tabular-nums tracking-tight text-zinc-900 dark:text-zinc-50">
-                      {canConfirm ? fmtQty(stockAfter) : "—"}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
-                >
-                  Cancelar
-                </button>
-                <AdminFormSubmitButton
-                  pendingLabel="Guardando…"
-                  disabled={!canConfirm}
-                  className="px-4 font-medium disabled:cursor-not-allowed inline-flex h-11 items-center justify-center rounded-lg bg-[var(--admin-coral)] text-[15px] text-white transition-colors hover:bg-[var(--admin-coral-hover)] disabled:opacity-50"
-                >
-                  {submitLabel}
-                </AdminFormSubmitButton>
-              </div>
-            </form>
-          </div>
+          </form>
         </div>
-      </>
+      </div>
     </AdminPortalRoot>,
     document.body,
   );

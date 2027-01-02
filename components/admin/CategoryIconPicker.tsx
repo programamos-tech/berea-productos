@@ -12,10 +12,8 @@ export function CategoryIconPicker({ name = "icon_key" }: { name?: string }) {
   return (
     <div className="space-y-2">
       <input type="hidden" name={name} value={selected} />
-      <p className="text-zinc-500 text-sm">
-        Icono
-      </p>
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+      <p className="text-body text-zinc-500 dark:text-zinc-400">Ícono</p>
+      <div className="grid grid-cols-5 gap-2">
         {CATEGORY_ICON_OPTIONS.map(({ key, label, Icon }) => {
           const active = selected === key;
           return (
@@ -25,13 +23,14 @@ export function CategoryIconPicker({ name = "icon_key" }: { name?: string }) {
               onClick={() => setSelected(key)}
               title={label}
               aria-label={label}
-              className={`flex h-10 items-center justify-center rounded-lg border transition ${
+              aria-pressed={active}
+              className={`flex h-11 items-center justify-center rounded-lg border transition ${
                 active
-                  ? "border-[var(--admin-coral)] bg-[var(--admin-coral)] text-white"
-                  : "border-zinc-200 bg-white text-zinc-500 hover:border-zinc-300 hover:text-zinc-800"
+                  ? "border-[var(--admin-coral)] bg-[var(--admin-coral-mist)] text-[var(--admin-coral-hover)] dark:bg-zinc-800 dark:text-[#b79cf6]"
+                  : "border-zinc-200 text-zinc-500 hover:border-zinc-300 hover:text-zinc-900 dark:border-zinc-700 dark:text-zinc-400 dark:hover:border-zinc-600 dark:hover:text-zinc-100"
               }`}
             >
-              <Icon className="size-4" />
+              <Icon className="size-5" />
             </button>
           );
         })}

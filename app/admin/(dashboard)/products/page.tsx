@@ -1,4 +1,3 @@
-import { StatusDot } from "@/components/admin/StatusDot";
 import Link from "next/link";
 import { RefreshCw } from "lucide-react";
 import { redirect } from "next/navigation";
@@ -6,7 +5,7 @@ import { AdminProductsPagination } from "@/components/admin/AdminProductsPaginat
 import { CategoriesModal } from "@/components/admin/CategoriesModal";
 import { CategoriesPanel } from "@/components/admin/CategoriesPanel";
 import { ProductFiltersBar } from "@/components/admin/ProductFiltersBar";
-import { ProductTableActions } from "@/components/admin/ProductTableActions";
+import { ProductsTable, type ProductsTableRow } from "@/components/admin/ProductsTable";
 import {
   adminProductsListHref,
   adminProductsUrlWithoutFlash,
@@ -28,10 +27,6 @@ import { AdminProductsFlashToast } from "@/components/admin/AdminProductsFlashTo
 import { AdminModuleHeader } from "@/components/admin/AdminModuleHeader";
 import { InventorySubnav } from "@/components/admin/InventorySubnav";
 import {
-  StaticCopCents,
-  StaticInteger,
-} from "@/components/admin/ReportsAnimatedFigures";
-import {
   adminToolbarBtnBaseClass,
   adminToolbarBtnIdleClass,
   adminToolbarIconBtnClass,
@@ -39,10 +34,6 @@ import {
 import { LOW_STOCK_MAX } from "@/lib/admin-low-stock-notifications";
 
 export const dynamic = "force-dynamic";
-
-const thClass =
-  "pb-3 pr-5 text-left text-zinc-500 text-sm font-normal";
-const tdClass = "py-3.5 pr-5 align-middle";
 
 type Search = {
   q?: string;
@@ -76,17 +67,7 @@ type RawAdminProductRow = {
   categories?: { name?: string | null } | { name?: string | null }[] | null;
 };
 
-type AdminProductRowModel = {
-  id: string;
-  name: string;
-  code: string;
-  categoryName: string;
-  publicPriceCents: number;
-  /** Stock del punto (local). */
-  stock_local: number;
-};
-
-function normalizeAdminProductRow(row: unknown): AdminProductRowModel {
+function normalizeAdminProductRow(row: unknown): ProductsTableRow {
   const raw = row as RawAdminProductRow;
   const stockLocal = Math.max(0, Math.floor(Number(raw.stock_local ?? raw.stock_quantity ?? 0)));
   const category = Array.isArray(raw.categories)
@@ -102,18 +83,10 @@ function normalizeAdminProductRow(row: unknown): AdminProductRowModel {
     name: raw.name,
     code:
       (raw.reference && String(raw.reference).trim()) || shortSku(raw.id),
-    categoryName: category?.name?.trim() || "—",
+    categoryName: category?.name?.trim() || null,
     publicPriceCents,
-    stock_local: stockLocal,
+    stock: stockLocal,
   };
-}
-
-function ProductStockStatus({ stock }: { stock: number }) {
-  if (stock <= 0) return <StatusDot tone="red">Sin stock</StatusDot>;
-  if (stock <= LOW_STOCK_MAX) {
-    return <StatusDot tone="amber">Stock bajo</StatusDot>;
-  }
-  return <StatusDot tone="green">Con stock</StatusDot>;
 }
 
 export default async function AdminProductsPage({
@@ -230,7 +203,7 @@ export default async function AdminProductsPage({
     const normalized = normalizeAdminProductRow(row);
     return {
       ...normalized,
-      stock_local: inventoryByProduct.get(normalized.id) ?? 0,
+      stock: inventoryByProduct.get(normalized.id) ?? 0,
     };
   });
 
@@ -360,135 +333,12 @@ export default async function AdminProductsPage({
               </div>
             ) : !queryError ? (
               <>
-                {/* Móvil */}
-                <ul
-                  role="list"
-                  className="divide-y divide-zinc-100 lg:hidden dark:divide-zinc-800"
-                >
-                  {productRows.map((p) => (
-                    <li key={p.id} className="min-w-0 py-4">
-                      <div className="flex items-start justify-between gap-4">
-                        <Link
-                          href={`/admin/products/${p.id}`}
-                          prefetch={false}
-                          className="min-w-0 flex-1 no-underline"
-                        >
-                          <p className="text-sm tabular-nums text-zinc-500">
-                            {p.code}
-                          </p>
-                          <p className="mt-1 truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                            {p.name}
-                          </p>
-                          <p className="mt-1.5 text-sm text-zinc-500">
-                            Catálogo{" "}
-                            <span className="font-medium text-zinc-700 dark:text-zinc-300">
-                              {p.categoryName}
-                            </span>
-                          </p>
-                          <p className="mt-1.5 text-sm text-zinc-500">
-                            Stock{" "}
-                            <span className="font-medium tabular-nums text-zinc-800 dark:text-zinc-200">
-                              <StaticInteger value={p.stock_local} />
-                            </span>
-                          </p>
-                          <div className="mt-2">
-                            <ProductStockStatus stock={p.stock_local} />
-                          </div>
-                          <p className="mt-1.5 text-sm font-medium tabular-nums text-zinc-900 dark:text-zinc-50">
-                            <StaticCopCents cents={p.publicPriceCents} />
-                          </p>
-                        </Link>
-                        <ProductTableActions
-                          productId={p.id}
-                          productName={p.name}
-                          referenceLabel={p.code}
-                          stockLocal={p.stock_local}
-                          canEdit={canEditProduct}
-                          canStock={canStockUpdate}
-                          returnTo={listReturnHref}
-                        />
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-
-                {/* Desktop */}
-                <div className="hidden min-w-0 overflow-x-auto lg:block">
-                  <table className="w-full min-w-[960px] table-fixed text-left text-sm">
-                    <colgroup>
-                      <col className="w-[5.5rem]" />
-                      <col />
-                      <col className="w-[16%]" />
-                      <col className="w-[6.5rem]" />
-                      <col className="w-[9.5rem]" />
-                      <col className="w-[8.5rem]" />
-                      <col className="w-[7.5rem]" />
-                    </colgroup>
-                    <thead>
-                      <tr className="border-b border-zinc-200/70 dark:border-zinc-800">
-                        <th className={`${thClass} w-[5.5rem]`}>Referencia</th>
-                        <th className={thClass}>Producto</th>
-                        <th className={thClass}>Catálogo</th>
-                        <th className={`${thClass} w-[6.5rem] text-right`}>Stock</th>
-                        <th className={thClass}>Estado del stock</th>
-                        <th className={`${thClass} text-right`}>Precio de venta</th>
-                        <th className={`${thClass} pr-2 text-right`}>Acciones</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {productRows.map((p) => (
-                        <tr
-                          key={p.id}
-                          className="border-b border-zinc-100/80 last:border-0 transition hover:bg-zinc-50/50 dark:border-zinc-800/80 dark:hover:bg-zinc-900/40"
-                        >
-                          <td
-                            className={`${tdClass} w-[5.5rem] whitespace-nowrap text-xs tabular-nums text-zinc-600 dark:text-zinc-400`}
-                          >
-                            {p.code}
-                          </td>
-                          <td className={`${tdClass} min-w-0`}>
-                            <Link
-                              href={`/admin/products/${p.id}`}
-                              prefetch={false}
-                              className="block truncate font-medium text-zinc-900 hover:underline dark:text-zinc-100"
-                            >
-                              {p.name}
-                            </Link>
-                          </td>
-                          <td className={`${tdClass} truncate text-sm text-zinc-500 dark:text-zinc-400`}>
-                            {p.categoryName}
-                          </td>
-                          <td
-                            className={`${tdClass} text-right text-base font-medium tabular-nums text-zinc-900 dark:text-zinc-50`}
-                          >
-                            <StaticInteger value={p.stock_local} />
-                          </td>
-                          <td className={tdClass}>
-                            <ProductStockStatus stock={p.stock_local} />
-                          </td>
-                          <td
-                            className={`${tdClass} text-right font-medium tabular-nums text-zinc-900 dark:text-zinc-50`}
-                          >
-                            <StaticCopCents cents={p.publicPriceCents} />
-                          </td>
-                          <td className={`${tdClass} pr-2 text-right`}>
-                            <div className="flex justify-end">
-                              <ProductTableActions
-                                productId={p.id}
-                                productName={p.name}
-                                referenceLabel={p.code}
-                                stockLocal={p.stock_local}
-                                canEdit={canEditProduct}
-                                canStock={canStockUpdate}
-                                returnTo={listReturnHref}
-                              />
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <ProductsTable
+                  rows={productRows}
+                  canEdit={canEditProduct}
+                  canStock={canStockUpdate}
+                  returnTo={listReturnHref}
+                />
 
                 <AdminProductsPagination
                   page={currentPage}

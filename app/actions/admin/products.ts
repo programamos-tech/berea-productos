@@ -273,7 +273,7 @@ function safeStockAdjustReturnTo(raw: string): string {
     // Conserva filtros/paginación del listado (?q=&page=…).
     return s.split("#")[0] ?? s;
   }
-  if (/^\/admin\/products\/[0-9a-f-]{36}$/i.test(pathOnly)) return pathOnly;
+  if (/^\/admin\/products\/[0-9a-f-]{36}(\/edit)?$/i.test(pathOnly)) return pathOnly;
   return "/admin/products";
 }
 
@@ -755,6 +755,9 @@ export async function adjustProductStock(productId: string, formData: FormData) 
   await assertActionPermission("stock_actualizar");
 
   const returnTo = safeStockAdjustReturnTo(String(formData.get("return_to") ?? ""));
+  // Redirigir vuelve a montar el formulario y borra lo que se estaba escribiendo;
+  // desde Editar basta con refrescar la página en su sitio.
+  const stayOnEditForm = returnTo.endsWith("/edit");
   const location = String(formData.get("location") ?? "local");
   const movementMode = String(formData.get("movement_mode") ?? "replace");
   const qty = parseNonNegInt(
@@ -770,6 +773,7 @@ export async function adjustProductStock(productId: string, formData: FormData) 
   );
   if (claim === "duplicate") {
     revalidateAfterStockChange(productId);
+    if (stayOnEditForm) return;
     redirect(returnTo);
   }
   if (claim === "error") {
@@ -844,6 +848,7 @@ export async function adjustProductStock(productId: string, formData: FormData) 
   });
 
   revalidateAfterStockChange(productId);
+  if (stayOnEditForm) return;
   redirect(returnTo);
 }
 

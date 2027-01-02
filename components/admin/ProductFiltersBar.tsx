@@ -31,29 +31,29 @@ export function ProductFiltersBar({
     <form
       method="get"
       action="/admin/products"
-      className="grid gap-2 sm:grid-cols-2 lg:grid-cols-12 lg:items-end lg:gap-3"
+      className="grid grid-cols-2 gap-3 md:grid-cols-[minmax(0,1fr)_11rem_14rem] md:items-end"
     >
       {categoriesModalOpen ? (
         <input type="hidden" name="categories" value="1" />
       ) : null}
       <input type="hidden" name="page" value="1" />
       <input type="hidden" name="per_page" value={String(defaultPerPage)} />
-      <div className="min-w-0 sm:col-span-2 lg:col-span-5">
+      <div className="col-span-2 min-w-0 md:col-span-1">
         <label htmlFor="q" className={adminFilterLabelClass}>
-          Nombre / código
+          Buscar
         </label>
         <input
           id="q"
           name="q"
           type="search"
           defaultValue={defaultQ}
-          placeholder="Buscar…"
+          placeholder="Nombre o referencia"
           enterKeyHint="search"
           className={adminFilterInputClass}
           autoComplete="off"
         />
       </div>
-      <div className="min-w-0 lg:col-span-3">
+      <div className="min-w-0">
         <label htmlFor="status" className={adminFilterLabelClass}>
           Estado
         </label>
@@ -71,7 +71,7 @@ export function ProductFiltersBar({
           <option value="out">Sin stock</option>
         </select>
       </div>
-      <div className="min-w-0 sm:col-span-2 lg:col-span-4">
+      <div className="min-w-0">
         <label htmlFor="category_id" className={adminFilterLabelClass}>
           Categoría
         </label>
@@ -82,7 +82,7 @@ export function ProductFiltersBar({
           onChange={(e) => e.currentTarget.form?.requestSubmit()}
           className={adminFilterInputClass}
         >
-          <option value="">Todas las categorías</option>
+          <option value="">Todas</option>
           {categories.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}

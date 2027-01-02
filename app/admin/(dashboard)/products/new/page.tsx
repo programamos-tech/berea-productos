@@ -1,8 +1,11 @@
-import { NewProductForm, NewProductHeader } from "@/components/admin/NewProductForm";
+import { createProduct } from "@/app/actions/admin/products";
+import { AdminBackLink } from "@/components/admin/AdminBackLink";
+import { ProductForm } from "@/components/admin/ProductForm";
 import { AdminNewPageShell } from "@/components/admin/AdminNewPageShell";
 import { adminCreateFailedMessage } from "@/lib/admin-create-failed-messages";
 import { parseProductCatalogFields } from "@/lib/product-catalog-fields";
 import { requireAdminPermission } from "@/lib/require-admin-permission";
+import { panelErrorTextClass, panelStrongClass } from "@/lib/panel-styles";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export default async function NewProductPage({
@@ -31,10 +34,13 @@ export default async function NewProductPage({
 
   return (
     <AdminNewPageShell>
-      <NewProductHeader />
+      <AdminBackLink href="/admin/products">Inventario</AdminBackLink>
+      <h1 className={`mb-5 text-title font-medium ${panelStrongClass}`}>
+        Nuevo producto
+      </h1>
 
       {error ? (
-        <p className="mb-6 text-[15px] text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">
+        <p role="alert" className={`mb-5 text-body ${panelErrorTextClass}`}>
           {error === "reference"
             ? "La referencia es obligatoria. Completa el código del producto."
             : error === "duplicate_reference"
@@ -42,12 +48,17 @@ export default async function NewProductPage({
             : error === "name"
               ? "El nombre es obligatorio."
               : error === "rls"
-                ? "No tienes permiso para crear productos. Tu usuario de Supabase tiene que tener una fila en la tabla public.profiles con rol admin (misma id que auth.users)."
+                ? "Tu usuario no tiene permiso para crear productos."
                 : adminCreateFailedMessage("product")}
         </p>
       ) : null}
 
-      <NewProductForm categories={cats} catalogFields={catalogFields} />
+      <ProductForm
+        formAction={createProduct}
+        categories={cats}
+        catalogFields={catalogFields}
+        cancelHref="/admin/products"
+      />
     </AdminNewPageShell>
   );
 }

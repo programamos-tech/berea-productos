@@ -1,7 +1,17 @@
 import { AdminBackLink } from "@/components/admin/AdminBackLink";
 import Image from "next/image";
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AdminProductDetailToolbar } from "@/components/admin/AdminProductDetailToolbar";
+import { ProductDeleteConfirmForm } from "@/components/admin/ProductDeleteConfirmForm";
+import { ProductStockButton } from "@/components/admin/ProductStockButton";
+import { ProductStockStatus } from "@/components/admin/ProductStockStatus";
+import {
+  panelMutedClass,
+  panelRowClass,
+  panelSecondaryBtnClass,
+  panelStrongClass,
+} from "@/lib/panel-styles";
+import { productColorLabels } from "@/lib/product-colors";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatCop, formatQuantityInputGrouping } from "@/lib/money";
 import {
@@ -9,7 +19,6 @@ import {
   normalizeSizeOptionsFromRow,
 } from "@/lib/product-size-options";
 import {
-  saleVatPercentLabel,
   unitPriceGrossCents,
   unitPriceNetCents,
 } from "@/lib/product-vat-price";
@@ -28,19 +37,6 @@ type Props = { params: Promise<{ id: string }> };
 function shortSku(id: string) {
   return id.replace(/-/g, "").slice(0, 8).toUpperCase();
 }
-
-function fmtQty(n: number) {
-  return n <= 0 ? "0" : formatQuantityInputGrouping(n);
-}
-
-const labelClass =
-  "text-zinc-500 text-sm";
-
-const th =
-  "pb-3 pr-3 text-left text-zinc-500 text-sm font-normal";
-
-const metaSep = "text-zinc-300 dark:text-zinc-600";
-const metaText = "text-zinc-700 dark:text-zinc-300";
 
 export default async function AdminProductDetailPage({ params }: Props) {
   const { id } = await params;
@@ -78,12 +74,13 @@ export default async function AdminProductDetailPage({ params }: Props) {
     has_expiration?: boolean | null;
     expiration_date?: string | null;
     fragrance_options?: string[] | null;
+    colors?: unknown;
     has_vat?: boolean | null;
     vat_percent?: number | null;
     is_published?: boolean | null;
   };
 
-  let categoryName = "Sin categoría";
+  let categoryName = "";
   if (raw.category_id) {
     const { data: cat } = await supabase
       .from("categories")
@@ -93,7 +90,7 @@ export default async function AdminProductDetailPage({ params }: Props) {
     if (cat?.name) categoryName = cat.name;
   }
 
-  const brand = (raw.brand && String(raw.brand).trim()) || "—";
+  const brand = raw.brand?.trim() ?? "";
   const reference =
     (raw.reference && String(raw.reference).trim()) || shortSku(raw.id);
   const cost = Number(raw.cost_cents ?? 0);
@@ -101,217 +98,177 @@ export default async function AdminProductDetailPage({ params }: Props) {
   const price = Number(raw.price_cents ?? 0);
   const priceNet = unitPriceNetCents(price);
   const priceGross = unitPriceGrossCents(price, raw.has_vat, raw.vat_percent);
-  const stockL = inventory.get(id) ?? 0;
-  const stockTotal = stockL;
+  const stock = Math.max(0, Math.floor(inventory.get(id) ?? 0));
   const sizeOptions = normalizeSizeOptionsFromRow({
     size_options: raw.size_options,
     size_value: raw.size_value,
     size_unit: raw.size_unit,
   });
-  const sizeLabel =
-    sizeOptions.length > 0
-      ? sizeOptions.map(formatSizeOption).join(", ")
-      : "—";
-  const expirationLabel = raw.has_expiration
-    ? raw.expiration_date || "Requiere fecha de lote"
-    : "No aplica";
-  const fragranceLabel =
-    Array.isArray(raw.fragrance_options) && raw.fragrance_options.length > 0
-      ? raw.fragrance_options.join(", ")
-      : "—";
-  const vatLabel = raw.has_vat
-    ? `${String(saleVatPercentLabel(true) ?? 0).replace(/\.0+$/, "")}%`
-    : "No";
-
-  const plataStock = cost * stockTotal;
-  const margenBruto = Math.max(0, price - cost) * stockTotal;
-  const margenPct =
-    price > 0 ? Math.round(((price - cost) / price) * 100) : 0;
-  const unitMargin = Math.max(0, price - cost);
+  const colors = productColorLabels(raw.colors);
+  const fragrances = (raw.fragrance_options ?? []).filter(Boolean);
+  const unitProfit = price - cost;
+  const marginPct = price > 0 ? Math.round((unitProfit / price) * 100) : 0;
   const salePrice = raw.has_vat ? priceGross : priceNet;
+  const canEdit = Boolean(perm?.permissions.productos_editar);
+  const canStock = Boolean(perm?.permissions.stock_actualizar);
+  const canTransfer =
+    isAccountModuleEnabled(perm?.disabledModules ?? [], "traslados") &&
+    Boolean(perm?.permissions.stock_transferir);
+
+  // Solo lo que el producto tiene: las filas vacías no dicen nada.
+  const facts: [string, string][] = [
+    ["Referencia", reference],
+    ["Categoría", categoryName],
+    ["Marca", brand],
+    ["Tamaños", sizeOptions.map(formatSizeOption).join(", ")],
+    ["Colores", colors.join(", ")],
+    ["Fragancias o tonos", fragrances.join(", ")],
+    [
+      "Vencimiento",
+      raw.has_expiration ? raw.expiration_date || "Falta la fecha" : "",
+    ],
+    ["Tienda en línea", raw.is_published ? "Publicado" : "Sin publicar"],
+  ].filter((fact): fact is [string, string] => Boolean(fact[1]));
+  const money: [string, string][] = [
+    ["Precio sin IVA", raw.has_vat ? formatCop(priceNet) : ""],
+    ["Costo sin IVA", cost > 0 ? formatCop(cost) : ""],
+    [
+      "Costo con IVA",
+      costGross > 0 && costGross !== cost ? formatCop(costGross) : "",
+    ],
+    [
+      "Ganancia por unidad",
+      cost > 0 && price > 0
+        ? `${unitProfit < 0 ? "−" : ""}${formatCop(Math.abs(unitProfit))} · ${marginPct}%`
+        : "",
+    ],
+    [
+      "Invertido en stock",
+      cost > 0 && stock > 0 ? formatCop(cost * stock) : "",
+    ],
+  ].filter((fact): fact is [string, string] => Boolean(fact[1]));
 
   const img = storagePublicObjectUrl(raw.image_path);
-  const desc =
-    (raw.description && String(raw.description).trim()) ||
-    "Sin descripción cargada.";
+  const description = raw.description?.trim() ?? "";
 
   return (
-    <div className="flex w-full min-w-0 max-w-none flex-col gap-4">
-      <header className="flex flex-wrap items-start justify-between gap-2 gap-y-2">
-        <div className="min-w-0">
+    <div className="w-full min-w-0">
+      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+        <div className="min-w-0 max-w-2xl">
           <AdminBackLink href="/admin/products">Inventario</AdminBackLink>
-          <h1 className="text-[22px] font-medium leading-tight tracking-[-0.01em] text-zinc-900 sm:text-[28px] dark:text-zinc-100">
+          <h1 className={`text-title font-medium ${panelStrongClass}`}>
             {raw.name}
           </h1>
-          <p className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-sm text-zinc-500">
-            <span className={`tabular-nums ${metaText}`}>
-              {reference}
-            </span>
-            <span className={metaSep} aria-hidden>
-              ·
-            </span>
-            <span className={metaText}>{categoryName}</span>
-            <span className={metaSep} aria-hidden>
-              ·
-            </span>
-            <span className={metaText}>{brand}</span>
-            {sizeLabel !== "—" ? (
-              <>
-                <span className={metaSep} aria-hidden>
-                  ·
-                </span>
-                <span className={metaText}>{sizeLabel}</span>
-              </>
-            ) : null}
-          </p>
         </div>
-        <AdminProductDetailToolbar
-          productId={id}
-          productName={raw.name}
-          referenceLabel={reference}
-          stockLocal={Math.max(0, Math.floor(stockL))}
-          canTransfer={
-            isAccountModuleEnabled(perm?.disabledModules ?? [], "traslados") &&
-            Boolean(perm?.permissions.stock_transferir)
-          }
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          {canEdit ? (
+            <Link
+              href={`/admin/products/${id}/edit`}
+              className={`${panelSecondaryBtnClass} px-4`}
+            >
+              Editar
+            </Link>
+          ) : null}
+          {canTransfer ? (
+            <Link
+              href={`/admin/traslados/nuevo?product=${id}`}
+              className={`${panelSecondaryBtnClass} px-4`}
+            >
+              Trasladar
+            </Link>
+          ) : null}
+          {canEdit ? (
+            <ProductDeleteConfirmForm
+              productId={id}
+              productName={raw.name}
+              variant="header"
+            />
+          ) : null}
+        </div>
       </header>
 
-      <div className="flex flex-col gap-6 border-t border-zinc-200/70 pt-4 dark:border-zinc-800 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)] lg:items-start lg:gap-8">
-        <section className="min-w-0 space-y-6">
-          <div className="flex gap-4">
-            {img ? (
-              <div className="relative size-16 shrink-0 overflow-hidden rounded-lg border border-zinc-200 bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 sm:size-20">
-                <Image
-                  src={img}
-                  alt=""
-                  fill
-                  className="object-cover"
-                  sizes="80px"
-                  unoptimized={shouldUnoptimizeStorageImageUrl(img)}
-                />
+      <div
+        className={`mt-5 grid gap-y-8 pt-6 lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-start lg:gap-x-10 xl:grid-cols-[minmax(0,1fr)_20rem] xl:gap-x-14 ${panelRowClass}`}
+      >
+        <section className="min-w-0 lg:col-start-1 lg:row-start-1">
+          {img ? (
+            <div className="relative mb-6 size-40 overflow-hidden rounded-lg bg-zinc-100 sm:size-48 dark:bg-zinc-900">
+              <Image
+                src={img}
+                alt={raw.name}
+                fill
+                className="object-cover"
+                sizes="192px"
+                unoptimized={shouldUnoptimizeStorageImageUrl(img)}
+              />
+            </div>
+          ) : null}
+          <dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
+            {facts.map(([label, value]) => (
+              <div key={label} className="min-w-0">
+                <dt className={`text-caption ${panelMutedClass}`}>{label}</dt>
+                <dd className={`mt-0.5 break-words text-body ${panelStrongClass}`}>
+                  {value}
+                </dd>
               </div>
-            ) : null}
-            <div className="min-w-0 flex-1">
-              <p className={labelClass}>Descripción</p>
-              <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
-                {desc}
+            ))}
+          </dl>
+          {description ? (
+            <div className={`mt-6 pt-5 ${panelRowClass}`}>
+              <h2 className={`text-caption ${panelMutedClass}`}>Descripción</h2>
+              <p
+                className={`mt-1 max-w-[68ch] whitespace-pre-wrap text-body leading-relaxed ${panelStrongClass}`}
+              >
+                {description}
               </p>
             </div>
-          </div>
-
-          <div className="max-h-[min(52dvh,28rem)] overflow-x-auto overflow-y-auto lg:max-h-none">
-            <table className="min-w-full text-left text-sm leading-snug sm:text-sm">
-              <thead className="sticky top-0 z-[1] bg-white dark:bg-zinc-950">
-                <tr className="border-b border-zinc-200/70 dark:border-zinc-800">
-                  <th className={th}>Código</th>
-                  <th className={th}>Categoría</th>
-                  <th className={th}>Marca</th>
-                  <th className={th}>Tamaño</th>
-                  <th className={th}>Vencimiento</th>
-                  <th className={th}>Fragancias</th>
-                  <th className={th}>IVA</th>
-                  <th className={`${th} pr-0`}>Publicado</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr className="border-b border-zinc-100/80 dark:border-zinc-800/80">
-                  <td className="whitespace-nowrap py-2.5 pr-3 align-middle text-sm text-zinc-800 dark:text-zinc-200">
-                    {reference}
-                  </td>
-                  <td className="py-2.5 pr-3 align-middle text-zinc-800 dark:text-zinc-200">
-                    {categoryName}
-                  </td>
-                  <td className="py-2.5 pr-3 align-middle text-zinc-800 dark:text-zinc-200">
-                    {brand}
-                  </td>
-                  <td className="whitespace-nowrap py-2.5 pr-3 align-middle text-zinc-800 dark:text-zinc-200">
-                    {sizeLabel}
-                  </td>
-                  <td className="py-2.5 pr-3 align-middle text-zinc-800 dark:text-zinc-200">
-                    {expirationLabel}
-                  </td>
-                  <td className="max-w-[12rem] py-2.5 pr-3 align-middle text-zinc-800 dark:text-zinc-200">
-                    {fragranceLabel}
-                  </td>
-                  <td className="whitespace-nowrap py-2.5 pr-3 align-middle tabular-nums text-zinc-800 dark:text-zinc-200">
-                    {vatLabel}
-                  </td>
-                  <td className="whitespace-nowrap py-2.5 align-middle text-zinc-800 dark:text-zinc-200">
-                    {raw.is_published ? "Sí" : "No"}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+          ) : null}
         </section>
 
-        <aside className="shrink-0 space-y-5 border-t border-zinc-200/70 pt-4 dark:border-zinc-800 lg:sticky lg:top-3 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0 dark:lg:border-zinc-800">
-          <div>
-            <p className={labelClass}>Precio de venta</p>
-            <p className="mt-1.5 text-2xl font-medium tabular-nums tracking-tight text-zinc-900 dark:text-zinc-50">
+        <aside className="row-start-1 min-w-0 lg:col-start-2">
+          <p className={`text-body ${panelMutedClass}`}>
+            Stock en {perm?.branchContext?.active.name ?? "esta sucursal"}
+          </p>
+          <div className="mt-1 flex items-baseline gap-3">
+            <span
+              className={`text-title font-medium tabular-nums ${panelStrongClass}`}
+            >
+              {formatQuantityInputGrouping(stock) || "0"}
+            </span>
+            <span className={`text-body ${panelStrongClass}`}>
+              <ProductStockStatus stock={stock} />
+            </span>
+          </div>
+          {canStock ? (
+            <ProductStockButton
+              productId={id}
+              productName={raw.name}
+              referenceLabel={reference}
+              stockLocal={stock}
+              returnTo={`/admin/products/${id}`}
+              className={`${panelSecondaryBtnClass} mt-3 w-full px-4`}
+            />
+          ) : null}
+
+          <div className={`mt-6 pt-5 ${panelRowClass}`}>
+            <p className={`text-body ${panelMutedClass}`}>
+              Precio de venta{raw.has_vat ? " con IVA" : ""}
+            </p>
+            <p
+              className={`mt-1 text-title font-medium tabular-nums ${panelStrongClass}`}
+            >
               {formatCop(salePrice)}
             </p>
-            {raw.has_vat ? (
-              <p className="mt-1 text-sm tabular-nums text-zinc-500">
-                IVA {vatLabel} incluido · {formatCop(priceNet)} sin IVA
-              </p>
-            ) : null}
-          </div>
-
-          <div>
-            <p className={labelClass}>Stock</p>
-            <div className="mt-1.5 space-y-1.5 text-sm">
-              <div className="flex justify-between gap-3">
-                <span className="text-zinc-500">
-                  {perm?.branchContext?.active.name ?? "Sucursal"}
-                </span>
-                <span className="tabular-nums font-medium text-zinc-900 dark:text-zinc-100">
-                  {fmtQty(stockL)}
-                </span>
-              </div>
-              <div className="flex justify-between gap-3 border-t border-zinc-200/70 pt-1.5 dark:border-zinc-800">
-                <span className="font-medium text-zinc-900 dark:text-zinc-100">
-                  Total
-                </span>
-                <span className="tabular-nums font-medium text-zinc-900 dark:text-zinc-100">
-                  {fmtQty(stockTotal)}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <p className={labelClass}>Costo</p>
-            <p className="mt-1.5 text-sm font-medium tabular-nums text-zinc-900 dark:text-zinc-100">
-              {formatCop(cost)}
-            </p>
-            {costGross > 0 && costGross !== cost ? (
-              <p className="mt-0.5 text-sm tabular-nums text-zinc-500">
-                {formatCop(costGross)} con IVA
-              </p>
-            ) : null}
-          </div>
-
-          <div>
-            <p className={labelClass}>Margen</p>
-            <p className="mt-1.5 text-sm font-medium tabular-nums text-zinc-900 dark:text-zinc-100">
-              {margenPct}% · {formatCop(unitMargin)} / und.
-            </p>
-            <div className="mt-2 space-y-1.5 text-sm">
-              <div className="flex justify-between gap-3">
-                <span className="text-zinc-500">Valor stock</span>
-                <span className="tabular-nums text-zinc-800 dark:text-zinc-200">
-                  {formatCop(plataStock)}
-                </span>
-              </div>
-              <div className="flex justify-between gap-3">
-                <span className="text-zinc-500">Margen stock</span>
-                <span className="tabular-nums font-medium text-zinc-900 dark:text-zinc-100">
-                  {formatCop(margenBruto)}
-                </span>
-              </div>
-            </div>
+            <dl className="mt-4 space-y-2 text-body">
+              {money.map(([label, value]) => (
+                <div key={label} className="flex justify-between gap-3">
+                  <dt className={panelMutedClass}>{label}</dt>
+                  <dd className={`text-right tabular-nums ${panelStrongClass}`}>
+                    {value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
           </div>
         </aside>
       </div>

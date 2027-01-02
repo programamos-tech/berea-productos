@@ -1,14 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { Eye, Package, Pencil } from "lucide-react";
-import { useState } from "react";
-import { UpdateProductStockModal } from "@/components/admin/UpdateProductStockModal";
+import { PackagePlus, Pencil } from "lucide-react";
+import { ProductStockButton } from "@/components/admin/ProductStockButton";
 
 const actionBtnClass =
-  "inline-flex size-8 items-center justify-center rounded-md text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/50 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100";
-
-const actionIconClass = "size-4 shrink-0";
+  "inline-flex size-11 items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-[var(--admin-coral-mist)] hover:text-[var(--admin-coral-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--admin-coral)] dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-[#b79cf6]";
 
 type Props = {
   productId: string;
@@ -21,60 +18,36 @@ type Props = {
   returnTo: string;
 };
 
+/** Stock y editar; la ficha se abre tocando la fila. */
 export function ProductTableActions({
-  productId,
-  productName,
-  referenceLabel,
-  stockLocal,
   canEdit,
   canStock,
-  returnTo,
+  ...product
 }: Props) {
-  const [stockOpen, setStockOpen] = useState(false);
-
   return (
-    <div className="flex shrink-0 flex-nowrap items-center justify-end gap-0.5">
-      <Link
-        href={`/admin/products/${productId}`}
-        prefetch={false}
-        className={actionBtnClass}
-        title="Ver detalle del producto"
-        aria-label="Ver detalle"
-      >
-        <Eye className={actionIconClass} strokeWidth={1.75} aria-hidden />
-      </Link>
+    <div
+      className="flex shrink-0 items-center justify-end"
+      // Ni los botones ni la ventana de stock deben abrir la ficha de la fila.
+      onClick={(e) => e.stopPropagation()}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") e.stopPropagation();
+      }}
+    >
+      {canStock ? (
+        <ProductStockButton {...product} className={actionBtnClass}>
+          <PackagePlus className="size-5" strokeWidth={1.75} aria-hidden />
+        </ProductStockButton>
+      ) : null}
       {canEdit ? (
         <Link
-          href={`/admin/products/${productId}/edit`}
+          href={`/admin/products/${product.productId}/edit`}
           prefetch={false}
           className={actionBtnClass}
           title="Editar producto"
-          aria-label="Editar"
+          aria-label={`Editar ${product.productName}`}
         >
-          <Pencil className={actionIconClass} strokeWidth={1.75} aria-hidden />
+          <Pencil className="size-5" strokeWidth={1.75} aria-hidden />
         </Link>
-      ) : null}
-      {canStock ? (
-        <>
-          <button
-            type="button"
-            onClick={() => setStockOpen(true)}
-            className={actionBtnClass}
-            title="Actualizar stock del punto"
-            aria-label="Actualizar stock"
-          >
-            <Package className={actionIconClass} strokeWidth={1.75} aria-hidden />
-          </button>
-          <UpdateProductStockModal
-            open={stockOpen}
-            onClose={() => setStockOpen(false)}
-            productId={productId}
-            productName={productName}
-            referenceLabel={referenceLabel}
-            stockLocal={stockLocal}
-            returnTo={returnTo}
-          />
-        </>
       ) : null}
     </div>
   );
