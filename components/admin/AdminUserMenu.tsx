@@ -2,6 +2,7 @@
 
 import { signOutAdmin } from "@/app/actions/admin/auth";
 import { LeaveAccountButton } from "@/components/admin/LeaveAccountButton";
+import { startInstallApp, useInstallApp } from "@/lib/install-app";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
@@ -23,6 +24,7 @@ export function AdminUserMenu({
   inBackoffice = false,
 }: Props) {
   const [open, setOpen] = useState(false);
+  const canInstall = useInstallApp().device !== null;
   const wrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -73,6 +75,18 @@ export function AdminUserMenu({
               <p className="truncate text-sm text-zinc-500 dark:text-zinc-400">{email}</p>
             ) : null}
           </div>
+          {canInstall ? (
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                void startInstallApp();
+              }}
+              className="mb-2 block w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-left text-sm font-medium text-zinc-900 transition hover:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-800/80 dark:text-zinc-100 dark:hover:bg-zinc-800"
+            >
+              Instalar la app
+            </button>
+          ) : null}
           {inBackoffice ? null : (
             <>
               {isPlatformOperator ? (

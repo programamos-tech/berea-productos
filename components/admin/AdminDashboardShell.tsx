@@ -9,6 +9,7 @@ import { AdminOrderNotificationsProvider } from "@/components/admin/AdminOrderNo
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { AdminTopBar } from "@/components/admin/AdminTopBar";
 import { CashRegisterMorningGateModal } from "@/components/admin/CashRegisterMorningGateModal";
+import { InstallAppPrompt } from "@/components/admin/InstallAppPrompt";
 import type { AdminCreateAction } from "@/lib/admin-create-actions";
 import type { BranchContext } from "@/lib/branch-context";
 import { pathAllowedDuringCashGate } from "@/lib/cash-register-gate";
@@ -129,6 +130,8 @@ export function AdminDashboardShell({
             storefrontUrlForBranch(storefrontOrigin, branchContext.active),
           )}
         />
+
+        <InstallAppPrompt quiet={mustOpen} />
 
         {mustOpen && cashGate ? (
           <CashRegisterMorningGateModal

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Blocks, History, LifeBuoy, Store, Users, Wallet } from "lucide-react";
 import { AdminThemeToggle } from "@/components/admin/AdminThemeToggle";
 import { AdminUserMenu } from "@/components/admin/AdminUserMenu";
+import { InstallAppPrompt } from "@/components/admin/InstallAppPrompt";
 import { BereaLogo } from "@/components/brand/BereaLogo";
 
 const NAV = [
@@ -146,6 +147,7 @@ export function OperatorBackofficeShell({
           ))}
         </div>
       </nav>
+      <InstallAppPrompt />
     </div>
   );
 }

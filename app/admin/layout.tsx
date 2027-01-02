@@ -48,6 +48,9 @@ export const viewport: Viewport = {
 /** Aplica theme-color / color-scheme antes del paint según localStorage del admin. */
 const ADMIN_THEME_BOOT = `(function(){try{var t=localStorage.getItem("tiendas-admin-theme");if(t!=="dark"&&t!=="light")t="light";var c=t==="dark"?"#09090b":"#ffffff";document.documentElement.style.colorScheme=t;document.documentElement.style.backgroundColor=c;var metas=document.querySelectorAll('meta[name="theme-color"]');if(!metas.length){var m=document.createElement("meta");m.setAttribute("name","theme-color");document.head.appendChild(m);metas=document.querySelectorAll('meta[name="theme-color"]');}metas.forEach(function(m){m.setAttribute("content",c);m.removeAttribute("media");});var a=document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');if(!a){a=document.createElement("meta");a.setAttribute("name","apple-mobile-web-app-status-bar-style");document.head.appendChild(a);}a.setAttribute("content",t==="dark"?"black-translucent":"default");}catch(e){}})();`;
 
+/** Android avisa que se puede instalar antes de que cargue React: se guarda para después. */
+const INSTALL_BOOT = `window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__bereaInstall=e;});`;
+
 export default function AdminRootLayout({
   children,
 }: {
@@ -60,6 +63,11 @@ export default function AdminRootLayout({
         id="admin-theme-boot"
         strategy="beforeInteractive"
         dangerouslySetInnerHTML={{ __html: ADMIN_THEME_BOOT }}
+      />
+      <Script
+        id="admin-install-boot"
+        strategy="beforeInteractive"
+        dangerouslySetInnerHTML={{ __html: INSTALL_BOOT }}
       />
       <AdminThemeProvider>
         <AccountSwitchLoadingProvider>{children}</AccountSwitchLoadingProvider>
