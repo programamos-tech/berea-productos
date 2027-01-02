@@ -45,6 +45,10 @@ export async function sendHtmlEmail(args: {
   html: string;
   text?: string;
   attachments?: EmailInlineAttachment[];
+  /** Remitente distinto al de los cierres de caja. */
+  from?: string;
+  /** Con la misma clave, Resend no envía el correo dos veces. */
+  idempotencyKey?: string;
 }): Promise<SendEmailResult> {
   const apiKey = process.env.RESEND_API_KEY?.trim();
   if (!apiKey) {
@@ -57,7 +61,7 @@ export async function sendHtmlEmail(args: {
   try {
     const resend = new Resend(apiKey);
     const { data, error } = await resend.emails.send({
-      from: emailFromAddress(),
+      from: args.from ?? emailFromAddress(),
       to: Array.isArray(args.to) ? args.to : [args.to],
       subject: args.subject,
       html: args.html,
@@ -68,7 +72,7 @@ export async function sendHtmlEmail(args: {
         contentId: a.contentId,
         contentType: a.contentType,
       })),
-    });
+    }, args.idempotencyKey ? { idempotencyKey: args.idempotencyKey } : undefined);
     if (error) {
       console.error("[email] resend:", error);
       return { ok: false, error: error.message };

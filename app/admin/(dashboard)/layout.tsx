@@ -1,3 +1,4 @@
+import { AccountPaymentNotice } from "@/components/admin/AccountPaymentNotice";
 import { AdminSessionAvatar } from "@/components/admin/AdminSessionAvatar";
 import { AdminDashboardShell } from "@/components/admin/AdminDashboardShell";
 import {
@@ -21,6 +22,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { canOnboardTenants } from "@/lib/tenant-onboarding-auth";
 import { requestStorefrontOrigin } from "@/lib/request-storefront-origin";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 
 export default async function AdminDashboardLayout({
   children,
@@ -129,6 +131,11 @@ export default async function AdminDashboardLayout({
       branchContext={perm.branchContext}
       storefrontOrigin={await requestStorefrontOrigin(perm.tenantId)}
     >
+      {perm.jobRole === "owner" && !perm.isPlatformOperator ? (
+        <Suspense fallback={null}>
+          <AccountPaymentNotice />
+        </Suspense>
+      ) : null}
       {children}
     </AdminDashboardShell>
   );

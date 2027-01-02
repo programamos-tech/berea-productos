@@ -11,6 +11,8 @@ type Props = {
   /** Se dibuja en el servidor para no cargar el generador de avatares aquí. */
   avatar: ReactNode;
   isPlatformOperator?: boolean;
+  /** En la administración de Berea no hay una cuenta abierta que configurar. */
+  inBackoffice?: boolean;
 };
 
 export function AdminUserMenu({
@@ -18,6 +20,7 @@ export function AdminUserMenu({
   email,
   avatar,
   isPlatformOperator = false,
+  inBackoffice = false,
 }: Props) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -70,28 +73,32 @@ export function AdminUserMenu({
               <p className="truncate text-sm text-zinc-500 dark:text-zinc-400">{email}</p>
             ) : null}
           </div>
-          {isPlatformOperator ? (
-            <LeaveAccountButton
-              className="mb-2 block w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-left text-sm font-medium text-zinc-900 transition hover:bg-zinc-50 disabled:opacity-60 dark:border-zinc-600 dark:bg-zinc-800/80 dark:text-zinc-100 dark:hover:bg-zinc-800"
-              onClick={() => setOpen(false)}
-            >
-              Cambiar de cuenta
-            </LeaveAccountButton>
-          ) : null}
-          <Link
-            href="/admin/configuracion"
-            onClick={() => setOpen(false)}
-            className="mb-2 block rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-sm font-medium text-zinc-900 transition hover:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-800/80 dark:text-zinc-100 dark:hover:bg-zinc-800"
-          >
-            Configuración
-          </Link>
-          <Link
-            href="/admin/cuenta"
-            onClick={() => setOpen(false)}
-            className="block rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-sm font-medium text-zinc-900 transition hover:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-800/80 dark:text-zinc-100 dark:hover:bg-zinc-800"
-          >
-            Mi cuenta
-          </Link>
+          {inBackoffice ? null : (
+            <>
+              {isPlatformOperator ? (
+                <LeaveAccountButton
+                  className="mb-2 block w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-left text-sm font-medium text-zinc-900 transition hover:bg-zinc-50 disabled:opacity-60 dark:border-zinc-600 dark:bg-zinc-800/80 dark:text-zinc-100 dark:hover:bg-zinc-800"
+                  onClick={() => setOpen(false)}
+                >
+                  Cambiar de cuenta
+                </LeaveAccountButton>
+              ) : null}
+              <Link
+                href="/admin/configuracion"
+                onClick={() => setOpen(false)}
+                className="mb-2 block rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-sm font-medium text-zinc-900 transition hover:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-800/80 dark:text-zinc-100 dark:hover:bg-zinc-800"
+              >
+                Configuración
+              </Link>
+              <Link
+                href="/admin/cuenta"
+                onClick={() => setOpen(false)}
+                className="block rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-sm font-medium text-zinc-900 transition hover:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-800/80 dark:text-zinc-100 dark:hover:bg-zinc-800"
+              >
+                Mi cuenta
+              </Link>
+            </>
+          )}
           <h2
             id="admin-logout-title"
             className="mt-4 text-[17px] font-medium text-zinc-900 dark:text-zinc-100"

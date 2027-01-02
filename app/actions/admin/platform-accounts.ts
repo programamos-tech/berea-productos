@@ -1,6 +1,7 @@
 "use server";
 
 import {
+  accountModuleById,
   isAccountModuleId,
   parseDisabledAccountModules,
   withModuleDisabled,
@@ -11,6 +12,7 @@ import {
   setActingTenantCookie,
 } from "@/lib/platform-operator-server";
 import { isActingTenantId } from "@/lib/platform-operator";
+import { logPlatformEvent, requirePlatformOperator } from "@/lib/platform-operator-actions";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -51,25 +53,13 @@ export async function leaveCustomerAccount() {
   redirect("/admin/cuentas");
 }
 
-export async function setTenantAccountModuleAction(formData: FormData) {
-  const perm = await loadAdminPermissions();
-  if (!perm?.isPlatformOperator) redirect("/admin/login");
-
-  const tenantId = String(formData.get("tenant_id") ?? "").trim();
-  const moduleId = String(formData.get("module_id") ?? "").trim();
-  const enabled = String(formData.get("enabled") ?? "") === "1";
-  const detailHref = `/admin/cuentas/${tenantId}`;
-
-  if (!isActingTenantId(tenantId) || !isAccountModuleId(moduleId)) {
-    redirect("/admin/cuentas");
-  }
-
-  let service: ReturnType<typeof createSupabaseServiceClient>;
-  try {
-    service = createSupabaseServiceClient();
-  } catch {
-    redirect(`${detailHref}?error=modules`);
-  }
+export async function setTenantAccountModuleAction(
+  tenantId: string,
+  moduleId: string,
+  enabled: boolean,
+): Promise<{ ok: boolean }> {
+  const { session, service } = await requirePlatformOperator();
+  if (!isActingTenantId(tenantId) || !isAccountModuleId(moduleId)) return { ok: false };
 
   const { data: tenant } = await service
     .from("tenants")
@@ -77,57 +67,100 @@ export async function setTenantAccountModuleAction(formData: FormData) {
     .eq("id", tenantId)
     .eq("kind", "customer")
     .maybeSingle();
-
-  if (!tenant?.id) redirect("/admin/cuentas");
-
-  const next = withModuleDisabled(
-    parseDisabledAccountModules(tenant.disabled_modules),
-    moduleId,
-    enabled,
-  );
+  if (!tenant?.id) return { ok: false };
 
   const { error } = await service
     .from("tenants")
-    .update({ disabled_modules: next })
+    .update({
+      disabled_modules: withModuleDisabled(
+        parseDisabledAccountModules(tenant.disabled_modules),
+        moduleId,
+        enabled,
+      ),
+    })
     .eq("id", tenant.id);
-
   if (error) {
     console.error("[cuentas] disabled_modules:", error.message);
-    redirect(`${detailHref}?error=modules`);
+    return { ok: false };
   }
-
+  await logPlatformEvent(service, {
+    tenantId,
+    actorId: session.userId,
+    summary: `${enabled ? "Encendió" : "Apagó"} el módulo ${accountModuleById(moduleId)?.label ?? moduleId}`,
+  });
   revalidatePath("/admin", "layout");
-  revalidatePath(detailHref);
-  redirect(detailHref);
+  return { ok: true };
+}
+
+/** Suspende la cuenta (nadie de su equipo entra) o la vuelve a activar. */
+export async function setTenantSuspendedAction(
+  tenantId: string,
+  suspended: boolean,
+): Promise<{ ok: boolean }> {
+  const { session, service } = await requirePlatformOperator();
+  if (!isActingTenantId(tenantId)) return { ok: false };
+  const { data, error } = await service
+    .from("tenants")
+    .update({ status: suspended ? "suspended" : "active" })
+    .eq("id", tenantId)
+    .eq("kind", "customer")
+    .select("id")
+    .maybeSingle();
+  if (error || !data) return { ok: false };
+  await logPlatformEvent(service, {
+    tenantId,
+    actorId: session.userId,
+    summary: suspended ? "Suspendió la cuenta" : "Activó la cuenta",
+  });
+  revalidatePath("/admin", "layout");
+  return { ok: true };
+}
+
+/** Apaga o enciende a una persona del equipo de una cuenta. */
+export async function setTenantUserActiveAction(
+  tenantId: string,
+  profileId: string,
+  active: boolean,
+): Promise<{ ok: boolean }> {
+  const { session, service } = await requirePlatformOperator();
+  if (!isActingTenantId(tenantId) || !isActingTenantId(profileId)) return { ok: false };
+  const { data, error } = await service
+    .from("profiles")
+    .update({ is_active: active })
+    .eq("id", profileId)
+    .eq("tenant_id", tenantId)
+    .eq("is_platform_operator", false)
+    .select("display_name")
+    .maybeSingle();
+  if (error || !data) return { ok: false };
+  await logPlatformEvent(service, {
+    tenantId,
+    actorId: session.userId,
+    summary: `${active ? "Encendió" : "Apagó"} a ${data.display_name?.trim() || "un usuario"}`,
+  });
+  revalidatePath("/admin/cuentas", "layout");
+  return { ok: true };
 }
 
 function field(formData: FormData, name: string) {
   return String(formData.get(name) ?? "").trim();
 }
 
-export async function updateCustomerAccountInfo(formData: FormData) {
-  const perm = await loadAdminPermissions();
-  if (!perm?.isPlatformOperator) redirect("/admin/login");
-
+export async function updateCustomerAccountInfo(
+  _prev: { error: string | null },
+  formData: FormData,
+): Promise<{ error: string | null }> {
+  const { service } = await requirePlatformOperator();
+  const notSaved = { error: "No se pudo guardar. Inténtalo otra vez." };
   const tenantId = String(formData.get("tenant_id") ?? "").trim();
-  const detailHref = `/admin/cuentas/${tenantId}`;
-  if (!isActingTenantId(tenantId)) redirect("/admin/cuentas");
+  if (!isActingTenantId(tenantId)) return notSaved;
 
   const holderName = field(formData, "holder_name");
   const holderEmail = field(formData, "holder_email").toLowerCase();
   const tradeName = field(formData, "trade_name");
-  if (!holderName || !tradeName) {
-    redirect(`${detailHref}?error=info`);
-  }
+  if (!holderName || !tradeName) return { error: "Faltan el titular o el nombre del negocio." };
   if (holderEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(holderEmail)) {
-    redirect(`${detailHref}?error=info`);
-  }
-
-  let service: ReturnType<typeof createSupabaseServiceClient>;
-  try {
-    service = createSupabaseServiceClient();
-  } catch {
-    redirect(`${detailHref}?error=info`);
+    return { error: "El correo no está bien escrito." };
   }
 
   const { data: tenant } = await service
@@ -136,7 +169,7 @@ export async function updateCustomerAccountInfo(formData: FormData) {
     .eq("id", tenantId)
     .eq("kind", "customer")
     .maybeSingle();
-  if (!tenant?.id) redirect("/admin/cuentas");
+  if (!tenant?.id) return notSaved;
 
   const previousEmail = String(tenant.account_holder_email ?? "")
     .trim()
@@ -174,7 +207,7 @@ export async function updateCustomerAccountInfo(formData: FormData) {
     );
     if (authError) {
       console.error("[cuentas] email:", authError.message);
-      redirect(`${detailHref}?error=email`);
+      return { error: "Ese correo ya lo usa otra persona. No se cambió nada." };
     }
   }
 
@@ -190,7 +223,7 @@ export async function updateCustomerAccountInfo(formData: FormData) {
 
   if (error) {
     console.error("[cuentas] info:", error.message);
-    redirect(`${detailHref}?error=info`);
+    return notSaved;
   }
 
   if (owner?.id) {
@@ -203,7 +236,6 @@ export async function updateCustomerAccountInfo(formData: FormData) {
       .eq("id", owner.id);
   }
 
-  revalidatePath("/admin/cuentas");
-  revalidatePath(detailHref);
-  redirect(`${detailHref}?saved=1`);
+  revalidatePath("/admin", "layout");
+  redirect(`/admin/cuentas/${tenantId}`);
 }

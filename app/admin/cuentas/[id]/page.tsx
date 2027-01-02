@@ -1,399 +1,351 @@
 import Link from "next/link";
-import { LogIn } from "lucide-react";
-import { notFound, redirect } from "next/navigation";
-import { OperatorAccountEditForm } from "@/components/admin/OperatorAccountEditForm";
+import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
+import { AdminBackLink } from "@/components/admin/AdminBackLink";
+import {
+  AccountModuleSwitches,
+  AccountTeamSwitches,
+  SuspendAccountButton,
+} from "@/components/admin/OperatorAccountControls";
 import { OperatorAccountEnterButton } from "@/components/admin/OperatorAccountEnterButton";
 import { OperatorAccountLogo } from "@/components/admin/OperatorAccountLogo";
-import { OperatorAccountModulesPanel } from "@/components/admin/OperatorAccountModulesPanel";
-import { parseDisabledAccountModules } from "@/lib/admin-account-modules";
+import { PlatformChargeList } from "@/components/admin/PlatformChargeList";
+import { PlatformPlanButton } from "@/components/admin/PlatformPlanButton";
+import { StatusDot } from "@/components/admin/StatusDot";
+import { NewSupportButton, SupportTicketList } from "@/components/admin/SupportTickets";
+import {
+  isAccountModuleEnabled,
+  listedAccountModules,
+  parseDisabledAccountModules,
+} from "@/lib/admin-account-modules";
 import {
   collaboratorJobRoleLabel,
   normalizeCollaboratorJobRole,
 } from "@/lib/admin-permissions";
-import {
-  adminPageSubtitleClass,
-  adminPageTitleClass,
-  adminPanelClass,
-  adminTableWrapClass,
-  adminToolbarBtnActiveClass,
-  adminToolbarBtnBaseClass,
-} from "@/lib/admin-ui";
-import { loadAdminPermissions } from "@/lib/load-admin-permissions";
+import { todayYmdInReportStore } from "@/lib/admin-report-range";
+import { dayAndAge } from "@/lib/day-age";
 import { formatCop } from "@/lib/money";
 import {
-  tenantAccountStatusTone,
-  tenantOperationalTone,
-  toOperatorAccountRow,
-} from "@/lib/operator-accounts";
-import { createSupabaseServiceClient } from "@/lib/supabase/service";
-import { storeOrderStatusLabel } from "@/lib/store-order-status";
-import { formatStoreDateTime } from "@/lib/store-datetime-format";
-import { parseTenantBrand } from "@/lib/tenant-brand";
+  panelLinkClass,
+  panelMutedClass,
+  panelPrimaryBtnClass,
+  panelRowClass,
+  panelSecondaryBtnClass,
+  panelStrongClass,
+} from "@/lib/panel-styles";
+import {
+  ensurePlatformCharges,
+  fetchPlatformAccounts,
+  fetchPlatformCharges,
+  fetchSupportTickets,
+} from "@/lib/platform-data";
+import { isActingTenantId } from "@/lib/platform-operator";
+import { requirePlatformOperator } from "@/lib/platform-operator-actions";
 import { tenantProductHost } from "@/lib/tenancy";
+import { parseTenantBrand } from "@/lib/tenant-brand";
 
 export const dynamic = "force-dynamic";
 
-function formatDay(iso: string | null | undefined) {
-  if (!iso) return "—";
-  return formatStoreDateTime(iso, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
+/** Cobros y soportes que se ven aquí; el resto está en su listado. */
+const VISIBLE = 6;
 
 function Section({
-  id,
   title,
   hint,
+  action,
   children,
 }: {
-  id: string;
   title: string;
   hint?: string;
-  children: React.ReactNode;
+  action?: ReactNode;
+  children: ReactNode;
 }) {
   return (
-    <section id={id} className={`${adminPanelClass} scroll-mt-24 overflow-hidden`}>
-      <div className="border-b border-zinc-200 px-4 py-3 dark:border-zinc-800 sm:px-5">
-        <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-          {title}
-        </h2>
-        {hint ? (
-          <p className="mt-0.5 text-xs text-zinc-500">{hint}</p>
-        ) : null}
+    <section className={`pb-9 pt-7 first:border-t-0 first:pt-0 ${panelRowClass}`}>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className={`text-heading font-medium ${panelStrongClass}`}>{title}</h2>
+          {hint ? <p className={`mt-0.5 text-caption ${panelMutedClass}`}>{hint}</p> : null}
+        </div>
+        {action}
       </div>
       {children}
     </section>
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className={`${adminPanelClass} px-4 py-3`}>
-      <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
-        {label}
-      </p>
-      <p className="mt-1 truncate text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
-        {value}
-      </p>
-    </div>
-  );
-}
-
-const th =
-  "px-4 py-2.5 text-left text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500";
-const td = "px-4 py-3 align-middle text-sm text-zinc-700 dark:text-zinc-300";
-
 export default async function AdminCuentaDetallePage({
   params,
-  searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { id } = await params;
-  const sp = await searchParams;
-  const perm = await loadAdminPermissions();
-  if (!perm) redirect("/admin/login");
-  if (!perm.isPlatformOperator) redirect("/admin");
+  const { service } = await requirePlatformOperator();
+  if (!isActingTenantId(id)) notFound();
+  const today = todayYmdInReportStore();
+  await ensurePlatformCharges(service, today);
 
-  let service: ReturnType<typeof createSupabaseServiceClient>;
-  try {
-    service = createSupabaseServiceClient();
-  } catch {
-    redirect("/admin/cuentas");
-  }
-
-  const { data: tenant } = await service
-    .from("tenants")
-    .select(
-      "id, slug, name, status, account_holder_name, account_holder_email, brand, custom_domains, created_at, disabled_modules",
-    )
-    .eq("id", id)
-    .eq("kind", "customer")
-    .maybeSingle();
-
-  if (!tenant?.id) notFound();
-
-  const tenantId = tenant.id as string;
-  const [lastOrderRes, staffListRes, productsRes, customersRes, ordersRes] =
+  const [tenantRes, accounts, charges, tickets, staffRes, eventsRes, productsRes, customersRes] =
     await Promise.all([
       service
-        .from("orders")
-        .select("created_at")
-        .eq("tenant_id", tenantId)
-        .order("created_at", { ascending: false })
-        .limit(1)
+        .from("tenants")
+        .select("slug, brand, custom_domains, created_at, disabled_modules")
+        .eq("id", id)
+        .eq("kind", "customer")
         .maybeSingle(),
+      fetchPlatformAccounts(service),
+      fetchPlatformCharges(service, today, { tenantId: id }),
+      fetchSupportTickets(service, { tenantId: id }),
       service
         .from("profiles")
-        .select(
-          "id, display_name, login_username, public_email, job_role, is_active",
-        )
-        .eq("tenant_id", tenantId)
+        .select("id, display_name, login_username, public_email, job_role, is_active")
+        .eq("tenant_id", id)
         .eq("is_platform_operator", false)
         .order("display_name", { ascending: true }),
       service
-        .from("products")
-        .select("id", { count: "exact", head: true })
-        .eq("tenant_id", tenantId),
-      service
-        .from("customers")
-        .select("id", { count: "exact", head: true })
-        .eq("tenant_id", tenantId),
-      service
-        .from("orders")
-        .select("id, created_at, status, total_cents, customer_name, customer_email")
-        .eq("tenant_id", tenantId)
+        .from("platform_events")
+        .select("id, summary, created_at, profiles(display_name)")
+        .eq("tenant_id", id)
         .order("created_at", { ascending: false })
-        .limit(12),
+        .limit(8),
+      service.from("products").select("id", { count: "exact", head: true }).eq("tenant_id", id),
+      service.from("customers").select("id", { count: "exact", head: true }).eq("tenant_id", id),
     ]);
+  const tenant = tenantRes.data;
+  const account = accounts.find((item) => item.id === id);
+  if (!tenant || !account) notFound();
 
-  const row = toOperatorAccountRow({
-    id: tenantId,
-    slug: tenant.slug as string,
-    name: tenant.name as string,
-    status: tenant.status,
-    account_holder_name: tenant.account_holder_name as string | null,
-    account_holder_email: tenant.account_holder_email as string | null,
-    brand: tenant.brand,
-    lastSaleAt: (lastOrderRes.data?.created_at as string | undefined) ?? null,
-  });
+  const suspended = account.status === "suspended";
   const brand = parseTenantBrand(tenant.brand);
-  const estado = tenantAccountStatusTone(row.status);
-  const operativo = tenantOperationalTone({
-    status: row.status,
-    lastSaleAt: row.lastSaleAt,
-  });
-  const domains = Array.isArray(tenant.custom_domains)
-    ? (tenant.custom_domains as string[]).filter(Boolean)
-    : [];
-  const staff = staffListRes.data ?? [];
-  const orders = ordersRes.data ?? [];
-  const ficha: Array<[string, string]> = [
-    ["Titular", row.holderName],
-    ["Correo", row.email || "—"],
-    ["Teléfono", row.phone || "—"],
-    ["WhatsApp", brand.whatsapp || "—"],
-    ["Nombre comercial", row.tradeName],
-    ["Razón social", brand.legal_name || "—"],
-    ["NIT", brand.tax_nit || "—"],
-    ["Régimen", brand.tax_regime || "—"],
-    ["Ciudad", brand.city || "—"],
-    ["Dirección", brand.address || "—"],
-    ["Correo del negocio", brand.email || "—"],
-    ["Alta", formatDay(tenant.created_at as string)],
-    ["Slug", row.slug],
-    ["Host", tenantProductHost(row.slug)],
-    ["Dominios", domains.length > 0 ? domains.join(", ") : "—"],
+  const disabledModules = parseDisabledAccountModules(tenant.disabled_modules);
+  const domains = ((tenant.custom_domains ?? []) as string[]).filter(Boolean);
+  const supportAccounts = [{ id, name: account.tradeName }];
+  const owed = charges.filter((c) => c.status === "overdue" || c.status === "pending");
+  const sortedCharges = [
+    ...owed.sort((a, b) => a.dueDate.localeCompare(b.dueDate)),
+    ...charges.filter((c) => c.status === "paid" || c.status === "voided"),
   ];
+  const shownCharges = sortedCharges.slice(0, Math.max(VISIBLE, owed.length));
+  const openTickets = tickets.filter((ticket) => ticket.status !== "done");
+  const shownTickets = [...openTickets, ...tickets.filter((t) => t.status === "done")].slice(
+    0,
+    Math.max(VISIBLE, openTickets.length),
+  );
+  const events = (eventsRes.data ?? []) as unknown as {
+    id: string;
+    summary: string;
+    created_at: string;
+    profiles: { display_name: string | null } | null;
+  }[];
+  const use: [string, string][] = [
+    ["Ventas en 30 días", account.sales30d.toLocaleString("es-CO")],
+    ["Facturó en 30 días", formatCop(account.salesTotal30d)],
+    ["Última venta", dayAndAge(account.lastSaleAt, today)?.ago ?? "Nunca"],
+    ["Último ingreso", dayAndAge(account.lastSignInAt, today)?.ago ?? "Nunca"],
+    ["Productos", (productsRes.count ?? 0).toLocaleString("es-CO")],
+    ["Clientes", (customersRes.count ?? 0).toLocaleString("es-CO")],
+  ];
+  const details = (
+    [
+      ["Titular", account.holderName],
+      ["Correo", account.email],
+      ["WhatsApp", brand.whatsapp || brand.phone],
+      ["Razón social", brand.legal_name],
+      ["NIT", brand.tax_nit],
+      ["Ciudad", brand.city],
+      ["Dirección", brand.address],
+      ["Dirección web", domains[0] ?? tenantProductHost(account.slug)],
+      ["Cliente desde", dayAndAge(tenant.created_at as string, today)?.day],
+    ] as [string, string | null | undefined][]
+  ).filter(([, value]) => value);
 
   return (
-    <div className="flex w-full min-w-0 flex-col gap-4">
-      <header id="resumen" className="flex scroll-mt-24 flex-wrap items-start justify-between gap-4">
-        <div className="flex min-w-0 items-start gap-4">
+    <div className="w-full min-w-0">
+      <AdminBackLink href="/admin/cuentas">Cuentas</AdminBackLink>
+      <header className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-4">
+        <div className="flex min-w-0 items-center gap-4">
           <OperatorAccountLogo
-            src={row.logoSrc}
-            name={row.tradeName}
-            size={64}
-            plateColor={row.plateColor}
-            fullColor={row.logoFullColor}
+            src={account.logoSrc}
+            name={account.tradeName}
+            size={56}
+            plateColor={account.plateColor}
+            fullColor={account.logoFullColor}
           />
           <div className="min-w-0">
-            <h1 className={adminPageTitleClass}>{row.holderName}</h1>
-            <p className="mt-1 truncate text-base font-medium text-zinc-900 dark:text-zinc-100">
-              {row.tradeName}
-            </p>
-            <p className={adminPageSubtitleClass}>
-              <span className={estado.className}>{estado.label}</span>
-              <span className="mx-1.5 text-zinc-400">·</span>
-              <span className={operativo.className}>{operativo.label}</span>
+            <h1 className={`break-words text-title font-medium ${panelStrongClass}`}>
+              {account.tradeName}
+            </h1>
+            <p className={`mt-0.5 text-body ${panelStrongClass}`}>
+              <StatusDot tone={suspended ? "red" : account.status === "trial" ? "amber" : "green"}>
+                {suspended ? "Suspendida" : account.status === "trial" ? "En prueba" : "Activa"}
+              </StatusDot>
             </p>
           </div>
         </div>
-        {row.canEnter ? (
-          <OperatorAccountEnterButton
-            row={row}
-            className={`${adminToolbarBtnBaseClass} ${adminToolbarBtnActiveClass}`}
-          >
-            <LogIn className="size-4" strokeWidth={2} aria-hidden />
-            Entrar a la cuenta
-          </OperatorAccountEnterButton>
-        ) : null}
+        <div className="flex gap-2">
+          <Link href={`/admin/cuentas/${id}/editar`} className={`${panelSecondaryBtnClass} px-4`}>
+            Editar datos
+          </Link>
+          {account.canEnter ? (
+            <OperatorAccountEnterButton
+              row={account}
+              className={`${panelPrimaryBtnClass} h-11`}
+            >
+              Entrar
+            </OperatorAccountEnterButton>
+          ) : null}
+        </div>
       </header>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Productos" value={String(productsRes.count ?? 0)} />
-        <Stat label="Clientes" value={String(customersRes.count ?? 0)} />
-        <Stat label="Equipo" value={String(staff.length)} />
-        <Stat label="Última venta" value={formatDay(row.lastSaleAt)} />
-      </div>
-
-      <Section
-        id="modulos"
-        title="Módulos"
-        hint="Si lo apagás, el equipo no opera ese módulo. Igual lo ven en el menú, con un ejemplo y el WhatsApp de Berea para habilitarlo."
+      <div
+        className={`grid pt-7 lg:grid-cols-[minmax(0,1fr)_17rem] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-10 xl:grid-cols-[minmax(0,1fr)_20rem] xl:gap-14 ${panelRowClass}`}
       >
-        <OperatorAccountModulesPanel
-          tenantId={row.id}
-          disabledModules={parseDisabledAccountModules(tenant.disabled_modules)}
-          errorBanner={
-            sp.error === "modules"
-              ? "No se pudo guardar los módulos. Probá de nuevo."
-              : null
-          }
-        />
-      </Section>
+        <div className="order-2 min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+          <Section title="Pagos">
+            {shownCharges.length === 0 ? (
+              <p className={`py-3 text-body ${panelMutedClass}`}>
+                {account.plan
+                  ? "El primer cobro aparece 5 días antes de su fecha."
+                  : "Configura la mensualidad para empezar a cobrar."}
+              </p>
+            ) : (
+              <PlatformChargeList charges={shownCharges} contacts={[account.contact]} today={today} />
+            )}
+            {charges.length > shownCharges.length ? (
+              <Link
+                href={`/admin/cuentas/pagos?estado=all&q=${encodeURIComponent(account.tradeName)}`}
+                className={`inline-flex min-h-11 items-center text-body ${panelLinkClass}`}
+              >
+                Ver todos los pagos
+              </Link>
+            ) : null}
+          </Section>
 
-      <Section id="equipo" title="Equipo" hint="Usuarios que entran a esta tienda.">
-        {staff.length === 0 ? (
-          <p className="px-4 py-6 text-sm text-zinc-500">Sin usuarios.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[40rem] text-left">
-              <thead className="border-b border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900/60">
-                <tr>
-                  <th className={th}>Nombre</th>
-                  <th className={th}>Usuario</th>
-                  <th className={th}>Correo</th>
-                  <th className={th}>Rol</th>
-                  <th className={th}>Estado</th>
-                </tr>
-              </thead>
-              <tbody>
-                {staff.map((person) => {
-                  const role = collaboratorJobRoleLabel(
-                    normalizeCollaboratorJobRole(person.job_role as string | null),
-                  );
-                  const active = person.is_active !== false;
-                  return (
-                    <tr
-                      key={person.id as string}
-                      className="border-b border-zinc-100 last:border-0 dark:border-zinc-800/80"
-                    >
-                      <td className={`${td} font-medium text-zinc-900 dark:text-zinc-100`}>
-                        {(person.display_name as string | null)?.trim() || "—"}
-                      </td>
-                      <td className={td}>
-                        {(person.login_username as string | null)?.trim() || "—"}
-                      </td>
-                      <td className={td}>
-                        {(person.public_email as string | null)?.trim() || "—"}
-                      </td>
-                      <td className={td}>{role}</td>
-                      <td className={td}>
-                        <span className={active ? "text-emerald-700 dark:text-emerald-400" : "text-zinc-500"}>
-                          {active ? "Activo" : "Inactivo"}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Section>
+          <Section
+            title="Soportes"
+            action={<NewSupportButton accounts={supportAccounts} secondary />}
+          >
+            {shownTickets.length === 0 ? (
+              <p className={`py-3 text-body ${panelMutedClass}`}>No han pedido soporte.</p>
+            ) : (
+              <SupportTicketList tickets={shownTickets} accounts={supportAccounts} today={today} />
+            )}
+            {tickets.length > shownTickets.length ? (
+              <Link
+                href={`/admin/cuentas/soportes?estado=all&q=${encodeURIComponent(account.tradeName)}`}
+                className={`inline-flex min-h-11 items-center text-body ${panelLinkClass}`}
+              >
+                Ver todos los soportes
+              </Link>
+            ) : null}
+          </Section>
 
-      <Section id="ventas" title="Ventas recientes">
-        {orders.length === 0 ? (
-          <p className="px-4 py-6 text-sm text-zinc-500">Sin ventas.</p>
-        ) : (
-          <div className={`${adminTableWrapClass} rounded-none border-0 shadow-none`}>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[40rem] text-left">
-                <thead className="border-b border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900/60">
-                  <tr>
-                    <th className={th}>Fecha</th>
-                    <th className={th}>Cliente</th>
-                    <th className={th}>Estado</th>
-                    <th className={`${th} text-right`}>Total</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {orders.map((order) => (
-                    <tr
-                      key={order.id as string}
-                      className="border-b border-zinc-100 last:border-0 dark:border-zinc-800/80"
-                    >
-                      <td className={`${td} whitespace-nowrap`}>
-                        {formatDay(order.created_at as string)}
-                      </td>
-                      <td className={td}>
-                        <p className="font-medium text-zinc-900 dark:text-zinc-100">
-                          {(order.customer_name as string | null)?.trim() || "—"}
-                        </p>
-                        <p className="text-xs text-zinc-500">
-                          {(order.customer_email as string | null)?.trim() || ""}
-                        </p>
-                      </td>
-                      <td className={td}>
-                        {storeOrderStatusLabel(String(order.status ?? ""))}
-                      </td>
-                      <td className={`${td} text-right font-medium text-zinc-900 dark:text-zinc-100`}>
-                        {formatCop(Number(order.total_cents) || 0)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-      </Section>
+          <Section title="Equipo" hint="Si apagas a alguien, deja de poder entrar al panel.">
+            {(staffRes.data ?? []).length === 0 ? (
+              <p className={`py-3 text-body ${panelMutedClass}`}>Todavía no hay usuarios.</p>
+            ) : (
+              <AccountTeamSwitches
+                tenantId={id}
+                people={(staffRes.data ?? []).map((person) => ({
+                  id: String(person.id),
+                  name: person.display_name?.trim() || person.login_username || "Sin nombre",
+                  detail: [
+                    collaboratorJobRoleLabel(normalizeCollaboratorJobRole(person.job_role)),
+                    person.public_email?.trim() || person.login_username?.trim(),
+                  ]
+                    .filter(Boolean)
+                    .join(" · "),
+                  active: person.is_active !== false,
+                }))}
+              />
+            )}
+          </Section>
 
-      <Section id="ficha" title="Ficha de la cuenta">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left">
-            <tbody>
-              {ficha.map(([label, value]) => (
-                <tr
-                  key={label}
-                  className="border-b border-zinc-100 last:border-0 dark:border-zinc-800/80"
-                >
-                  <th className="w-48 px-4 py-2.5 text-left text-xs font-medium text-zinc-500">
-                    {label}
-                  </th>
-                  <td className="px-4 py-2.5 text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                    {value}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <Section
+            title="Módulos"
+            hint="Los apagados se siguen viendo en su menú, con la opción de adquirirlos."
+          >
+            <AccountModuleSwitches
+              tenantId={id}
+              modules={listedAccountModules().map((mod) => ({
+                id: mod.id,
+                label: mod.label,
+                enabled: isAccountModuleEnabled(disabledModules, mod.id),
+              }))}
+            />
+          </Section>
+
+          {events.length > 0 ? (
+            <Section title="Historial" hint="Cambios hechos desde la administración de Berea.">
+              <ul>
+                {events.map((event) => (
+                  <li key={event.id} className={`py-3 ${panelRowClass}`}>
+                    <p className={`break-words text-body ${panelStrongClass}`}>{event.summary}</p>
+                    <p className={`text-caption ${panelMutedClass}`}>
+                      {event.profiles?.display_name?.trim() || "Berea"} ·{" "}
+                      {dayAndAge(event.created_at, today)?.ago}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          ) : null}
         </div>
-        <p className="border-t border-zinc-100 px-4 py-3 text-xs text-zinc-500 dark:border-zinc-800">
-          <Link href="/admin/cuentas" className="font-medium underline-offset-4 hover:underline">
-            Volver al listado
-          </Link>
-        </p>
-      </Section>
 
-      <Section
-        id="editar"
-        title="Editar información"
-        hint="Cambia el titular, el correo de acceso del propietario y los datos del negocio."
-      >
-        <OperatorAccountEditForm
-          saved={sp.saved === "1"}
-          error={sp.error === "email" || sp.error === "info" ? sp.error : null}
-          values={{
-            tenantId: row.id,
-            holderName: row.holderName === "Sin titular" ? "" : row.holderName,
-            holderEmail: row.email ?? "",
-            phone: row.phone ?? "",
-            whatsapp: brand.whatsapp ?? "",
-            tradeName: row.tradeName,
-            legalName: brand.legal_name ?? "",
-            taxNit: brand.tax_nit ?? "",
-            taxRegime: brand.tax_regime ?? "",
-            city: brand.city ?? "",
-            address: brand.address ?? "",
-            businessEmail: brand.email ?? "",
-          }}
-        />
-      </Section>
+        <aside className="order-1 min-w-0 pb-8 lg:col-start-2 lg:row-start-1 lg:pb-6">
+          <p className={`text-body ${panelMutedClass}`}>Mensualidad</p>
+          <p className={`mt-1 text-title font-medium tabular-nums ${panelStrongClass}`}>
+            {account.plan ? formatCop(account.plan.amountCents) : "Sin configurar"}
+          </p>
+          {account.plan ? (
+            <p className={`mt-1 text-body ${panelMutedClass}`}>
+              {account.plan.paused
+                ? "Cobros en pausa"
+                : account.plan.billingDay === 31
+                  ? "Paga a fin de mes"
+                  : `Paga el ${account.plan.billingDay} de cada mes`}
+              {account.plan.autoReminders ? "" : " · sin avisos automáticos"}
+            </p>
+          ) : null}
+          <div className="mt-4">
+            <PlatformPlanButton
+              tenantId={id}
+              tradeName={account.tradeName}
+              plan={account.plan}
+              currentMonth={today.slice(0, 7)}
+            />
+          </div>
+
+        </aside>
+
+        <aside className="order-3 min-w-0 lg:col-start-2 lg:row-start-2">
+          <dl className={`space-y-2 pt-5 text-body ${panelRowClass}`}>
+            {use.map(([label, value]) => (
+              <div key={label} className="flex justify-between gap-4">
+                <dt className={panelMutedClass}>{label}</dt>
+                <dd className={`text-right tabular-nums ${panelStrongClass}`}>{value}</dd>
+              </div>
+            ))}
+          </dl>
+
+          <dl className={`mt-5 space-y-3 pt-5 ${panelRowClass}`}>
+            {details.map(([label, value]) => (
+              <div key={label}>
+                <dt className={`text-caption ${panelMutedClass}`}>{label}</dt>
+                <dd className={`break-words text-body ${panelStrongClass}`}>{value}</dd>
+              </div>
+            ))}
+          </dl>
+
+          <div className={`mt-5 pt-4 ${panelRowClass}`}>
+            <SuspendAccountButton
+              tenantId={id}
+              tradeName={account.tradeName}
+              suspended={suspended}
+            />
+          </div>
+        </aside>
+      </div>
     </div>
   );
 }

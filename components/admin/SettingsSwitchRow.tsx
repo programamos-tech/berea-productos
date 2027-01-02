@@ -1,5 +1,42 @@
 "use client";
 
+export function PanelSwitch({
+  label,
+  checked,
+  disabled,
+  onToggle,
+}: {
+  label: string;
+  checked: boolean;
+  disabled: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={`${label}: ${checked ? "encendido" : "apagado"}`}
+      disabled={disabled}
+      onClick={onToggle}
+      className={[
+        "relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors",
+        checked
+          ? "border-[var(--admin-coral)] bg-[var(--admin-coral)]"
+          : "border-zinc-300 bg-zinc-200 dark:border-zinc-600 dark:bg-zinc-800",
+        disabled ? "cursor-not-allowed opacity-60" : "",
+      ].join(" ")}
+    >
+      <span
+        className={[
+          "inline-block size-5 rounded-full bg-white transition-transform duration-200",
+          checked ? "translate-x-6" : "translate-x-1",
+        ].join(" ")}
+      />
+    </button>
+  );
+}
+
 export function SettingsSwitchRow({
   title,
   description,
@@ -25,28 +62,7 @@ export function SettingsSwitchRow({
           </p>
         ) : null}
       </div>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        aria-label={`${title}: ${checked ? "encendido" : "apagado"}`}
-        disabled={disabled}
-        onClick={onToggle}
-        className={[
-          "relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors",
-          checked
-            ? "border-[var(--admin-coral)] bg-[var(--admin-coral)]"
-            : "border-zinc-300 bg-zinc-200 dark:border-zinc-600 dark:bg-zinc-800",
-          disabled ? "cursor-not-allowed opacity-60" : "",
-        ].join(" ")}
-      >
-        <span
-          className={[
-            "inline-block size-5 rounded-full bg-white transition-transform duration-200",
-            checked ? "translate-x-6" : "translate-x-1",
-          ].join(" ")}
-        />
-      </button>
+      <PanelSwitch label={title} checked={checked} disabled={disabled} onToggle={onToggle} />
     </div>
   );
 }

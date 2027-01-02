@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { cache } from "react";
 import { loadBranchContext } from "@/lib/branch-server";
 import type { BranchContext } from "@/lib/branch-context";
@@ -19,6 +20,9 @@ import {
   adminAccountChrome,
   type AdminAccountChrome,
 } from "@/lib/tenant-brand";
+
+/** Pantalla para quien tiene sesión pero ya no tiene acceso. */
+const ADMIN_NO_ACCESS_PATH = "/admin/sin-acceso";
 
 const ADMIN_AUTH_TIMEOUT_MS = 12_000;
 
@@ -69,7 +73,7 @@ async function loadAdminPermissionsUncached(): Promise<AdminSession | null> {
     supabase
       .from("profiles")
       .select(
-        "permissions, job_role, tenant_id, display_name, is_platform_operator, tenants!inner(slug, name, brand, disabled_modules)",
+        "permissions, job_role, tenant_id, display_name, is_active, is_platform_operator, tenants!inner(slug, name, status, brand, disabled_modules)",
       )
       .eq("id", user.id)
       .maybeSingle(),
@@ -99,12 +103,14 @@ async function loadAdminPermissionsUncached(): Promise<AdminSession | null> {
     | {
         slug?: string;
         name?: string;
+        status?: string;
         brand?: unknown;
         disabled_modules?: unknown;
       }
     | {
         slug?: string;
         name?: string;
+        status?: string;
         brand?: unknown;
         disabled_modules?: unknown;
       }[]
@@ -118,6 +124,13 @@ async function loadAdminPermissionsUncached(): Promise<AdminSession | null> {
   }
 
   const isPlatformOperator = row.is_platform_operator === true;
+  // Usuario apagado o cuenta suspendida. La base tampoco les entrega datos.
+  if (
+    row.is_active === false ||
+    (!isPlatformOperator && homeTenant?.status === "suspended")
+  ) {
+    redirect(ADMIN_NO_ACCESS_PATH);
+  }
   const acting = isPlatformOperator
     ? await resolveActingCustomerTenant()
     : null;

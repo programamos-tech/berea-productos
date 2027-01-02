@@ -12,7 +12,6 @@ import {
   parseProductCatalogFields,
 } from "@/lib/product-catalog-fields";
 import { requireAdminSession } from "@/lib/require-admin-permission";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 
 export async function updateInvoiceLayoutAction(formData: FormData) {
@@ -22,8 +21,9 @@ export async function updateInvoiceLayoutAction(formData: FormData) {
   }
 
   const layout = parseInvoiceLayout(String(formData.get("invoice_layout") ?? ""));
-  const supabase = await createSupabaseServerClient();
-  const { data: tenant } = await supabase
+  // `tenants` no se edita con la sesión del usuario: la base lo ignora sin dar error.
+  const service = createSupabaseServiceClient();
+  const { data: tenant } = await service
     .from("tenants")
     .select("storefront_config")
     .eq("id", session.tenantId)
@@ -37,7 +37,7 @@ export async function updateInvoiceLayoutAction(formData: FormData) {
       ? (tenant.storefront_config as Record<string, unknown>)
       : {};
 
-  const { error } = await supabase
+  const { data: updated, error } = await service
     .from("tenants")
     .update({
       storefront_config: {
@@ -45,8 +45,9 @@ export async function updateInvoiceLayoutAction(formData: FormData) {
         invoice_layout: layout,
       },
     })
-    .eq("id", session.tenantId);
-  if (error) redirect("/admin/configuracion?notice=error");
+    .eq("id", session.tenantId)
+    .select("id");
+  if (error || !updated?.length) redirect("/admin/configuracion?notice=error");
 
   revalidatePath("/admin", "layout");
   revalidatePath("/admin/configuracion");

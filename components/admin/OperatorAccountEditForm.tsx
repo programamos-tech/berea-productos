@@ -1,108 +1,113 @@
+"use client";
+
+import Link from "next/link";
+import { startTransition, useActionState } from "react";
 import { updateCustomerAccountInfo } from "@/app/actions/admin/platform-accounts";
 import {
-  adminFilterInputClass,
-  adminFilterLabelClass,
-  adminToolbarBtnActiveClass,
-  adminToolbarBtnBaseClass,
-} from "@/lib/admin-ui";
+  panelErrorTextClass,
+  panelInputClass,
+  panelLabelClass,
+  panelMutedClass,
+  panelPrimaryBtnClass,
+  panelRowClass,
+  panelSecondaryBtnClass,
+  panelStrongClass,
+} from "@/lib/panel-styles";
 
 export type AccountEditValues = {
   tenantId: string;
-  holderName: string;
-  holderEmail: string;
-  phone: string;
+  holder_name: string;
+  holder_email: string;
   whatsapp: string;
-  tradeName: string;
-  legalName: string;
-  taxNit: string;
-  taxRegime: string;
+  phone: string;
+  trade_name: string;
+  legal_name: string;
+  tax_nit: string;
+  tax_regime: string;
   city: string;
   address: string;
-  businessEmail: string;
+  business_email: string;
 };
 
-function TextField({
-  name,
-  label,
-  defaultValue,
-  type = "text",
-  required = false,
-}: {
-  name: string;
-  label: string;
-  defaultValue: string;
-  type?: string;
-  required?: boolean;
-}) {
-  return (
-    <label className="block min-w-0">
-      <span className={adminFilterLabelClass}>{label}</span>
-      <input
-        name={name}
-        type={type}
-        required={required}
-        defaultValue={defaultValue}
-        className={adminFilterInputClass}
-      />
-    </label>
-  );
-}
+type FieldName = Exclude<keyof AccountEditValues, "tenantId">;
 
-export function OperatorAccountEditForm({
-  values,
-  saved,
-  error,
-}: {
-  values: AccountEditValues;
-  saved: boolean;
-  error: "info" | "email" | null;
-}) {
+const GROUPS: { title: string; fields: [FieldName, string, string?][] }[] = [
+  {
+    title: "Titular",
+    fields: [
+      ["holder_name", "Nombre"],
+      ["holder_email", "Correo para entrar y recibir avisos", "email"],
+      ["whatsapp", "WhatsApp", "tel"],
+      ["phone", "Teléfono", "tel"],
+    ],
+  },
+  {
+    title: "Negocio",
+    fields: [
+      ["trade_name", "Nombre comercial"],
+      ["legal_name", "Razón social"],
+      ["tax_nit", "NIT"],
+      ["tax_regime", "Régimen"],
+      ["city", "Ciudad"],
+      ["address", "Dirección"],
+      ["business_email", "Correo del negocio", "email"],
+    ],
+  },
+];
+const REQUIRED: FieldName[] = ["holder_name", "trade_name"];
+
+export function OperatorAccountEditForm({ values }: { values: AccountEditValues }) {
+  const [state, dispatch, pending] = useActionState(updateCustomerAccountInfo, {
+    error: null,
+  });
   return (
-    <form action={updateCustomerAccountInfo} className="px-4 py-4 sm:px-5">
+    <form
+      className={`grid pt-6 lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-start lg:gap-10 xl:grid-cols-[minmax(0,1fr)_20rem] xl:gap-14 ${panelRowClass}`}
+      action={dispatch}
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        startTransition(() => dispatch(data));
+      }}
+    >
       <input type="hidden" name="tenant_id" value={values.tenantId} />
-      {saved ? (
-        <p className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-200">
-          Información guardada.
-        </p>
-      ) : null}
-      {error === "email" ? (
-        <p className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-900/50 dark:bg-red-950/35 dark:text-red-100">
-          Ese correo ya está en uso. El resto no se cambió.
-        </p>
-      ) : null}
-      {error === "info" ? (
-        <p className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-900/50 dark:bg-red-950/35 dark:text-red-100">
-          No se pudo guardar. Revisa el nombre, el negocio y el correo.
-        </p>
-      ) : null}
-      <div className="grid gap-3 sm:grid-cols-2">
-        <TextField name="holder_name" label="Titular" defaultValue={values.holderName} required />
-        <TextField name="holder_email" label="Correo" type="email" defaultValue={values.holderEmail} />
-        <TextField name="phone" label="Teléfono" defaultValue={values.phone} />
-        <TextField name="whatsapp" label="WhatsApp" defaultValue={values.whatsapp} />
-        <TextField name="trade_name" label="Nombre comercial" defaultValue={values.tradeName} required />
-        <TextField name="legal_name" label="Razón social" defaultValue={values.legalName} />
-        <TextField name="tax_nit" label="NIT" defaultValue={values.taxNit} />
-        <TextField name="tax_regime" label="Régimen" defaultValue={values.taxRegime} />
-        <TextField name="city" label="Ciudad" defaultValue={values.city} />
-        <TextField name="business_email" label="Correo del negocio" type="email" defaultValue={values.businessEmail} />
-        <label className="block min-w-0 sm:col-span-2">
-          <span className={adminFilterLabelClass}>Dirección</span>
-          <input
-            name="address"
-            defaultValue={values.address}
-            className={adminFilterInputClass}
-          />
-        </label>
+      <div className="min-w-0 space-y-8">
+        {GROUPS.map((group) => (
+          <section key={group.title}>
+            <h2 className={`mb-4 text-heading font-medium ${panelStrongClass}`}>{group.title}</h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {group.fields.map(([name, label, type]) => (
+                <label key={name} className="block min-w-0">
+                  <span className={panelLabelClass}>{label}</span>
+                  <input
+                    name={name}
+                    type={type ?? "text"}
+                    required={REQUIRED.includes(name)}
+                    defaultValue={values[name]}
+                    className={panelInputClass}
+                  />
+                </label>
+              ))}
+            </div>
+          </section>
+        ))}
       </div>
-      <div className="mt-4">
-        <button
-          type="submit"
-          className={`${adminToolbarBtnBaseClass} ${adminToolbarBtnActiveClass}`}
-        >
-          Guardar información
+      <aside className={`mt-6 min-w-0 pt-6 lg:sticky lg:top-24 lg:mt-0 lg:border-t-0 lg:pt-0 ${panelRowClass}`}>
+        <p className={`text-body ${panelMutedClass}`}>
+          Si cambias el correo del titular, desde ahora entra al panel con el nuevo.
+        </p>
+        {state.error ? (
+          <p role="alert" className={`mt-4 text-body ${panelErrorTextClass}`}>
+            {state.error}
+          </p>
+        ) : null}
+        <button type="submit" disabled={pending} className={`${panelPrimaryBtnClass} mt-5 h-12 w-full`}>
+          {pending ? "Guardando…" : "Guardar cambios"}
         </button>
-      </div>
+        <Link href={`/admin/cuentas/${values.tenantId}`} className={`${panelSecondaryBtnClass} mt-2 w-full`}>
+          Cancelar
+        </Link>
+      </aside>
     </form>
   );
 }

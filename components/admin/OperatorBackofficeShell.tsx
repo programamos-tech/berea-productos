@@ -2,29 +2,21 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Building2, LayoutGrid, Pencil, Receipt, ToggleRight, Users } from "lucide-react";
+import { LifeBuoy, Store, Wallet } from "lucide-react";
 import { AdminThemeToggle } from "@/components/admin/AdminThemeToggle";
 import { AdminUserMenu } from "@/components/admin/AdminUserMenu";
 import { BereaLogo } from "@/components/brand/BereaLogo";
 
-const ACCOUNT_SECTIONS = [
-  { href: "#resumen", label: "Resumen", icon: LayoutGrid },
-  { href: "#modulos", label: "Módulos", icon: ToggleRight },
-  { href: "#equipo", label: "Equipo", icon: Users },
-  { href: "#ventas", label: "Ventas", icon: Receipt },
-  { href: "#ficha", label: "Ficha", icon: Building2 },
-  { href: "#editar", label: "Editar", icon: Pencil },
+const NAV = [
+  { href: "/admin/cuentas", label: "Cuentas", icon: Store },
+  { href: "/admin/cuentas/pagos", label: "Pagos", icon: Wallet },
+  { href: "/admin/cuentas/soportes", label: "Soportes", icon: LifeBuoy },
 ] as const;
 
-function navClass(active: boolean) {
-  return [
-    "flex items-center gap-2.5 rounded-lg px-3 py-2 text-[15px] transition",
-    active
-      ? "bg-[var(--admin-coral-mist)] text-zinc-900 dark:bg-white/[0.08] dark:text-white"
-      : "text-zinc-700 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-white/[0.06] dark:hover:text-zinc-100",
-  ].join(" ");
-}
+const focusRing =
+  "outline-none focus-visible:ring-2 focus-visible:ring-[var(--admin-coral)]/50";
 
+/** Administración de Berea: las cuentas, sus pagos y sus soportes. */
 export function OperatorBackofficeShell({
   displayName,
   email,
@@ -37,92 +29,94 @@ export function OperatorBackofficeShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname() || "/admin/cuentas";
-  const onList = pathname === "/admin/cuentas";
-  const onAccount = /^\/admin\/cuentas\/[^/]+$/.test(pathname);
+  const current =
+    NAV.slice(1).find((item) => pathname.startsWith(item.href))?.href ?? NAV[0].href;
 
   return (
     <div className="isolate flex min-h-dvh max-w-full items-stretch antialiased">
-      <aside className="fixed inset-y-0 left-0 z-[50] hidden w-64 shrink-0 flex-col border-r border-zinc-200 bg-[var(--admin-sidebar-bg)] lg:flex dark:border-zinc-800/90">
-        <div className="border-b border-zinc-200 px-4 py-4 dark:border-zinc-800/90">
-          <Link href="/admin/cuentas" className="inline-flex rounded-md outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/50">
-            <BereaLogo accent className="h-6 text-zinc-900 dark:text-white" />
+      <aside className="fixed inset-y-0 left-0 z-[50] hidden w-64 shrink-0 flex-col border-r border-zinc-200 bg-[var(--admin-sidebar-bg)] print:hidden lg:flex dark:border-zinc-800">
+        <div className="flex flex-col items-center gap-2 px-7 pb-5 pt-7">
+          <Link href="/admin/cuentas" aria-label="Berea" className={`inline-flex rounded-lg ${focusRing}`}>
+            <BereaLogo accent animated className="h-7 text-zinc-900 dark:text-white" />
           </Link>
-          <p className="mt-2 text-[10px] font-medium uppercase tracking-[0.14em] text-zinc-500">
-            Backoffice
-          </p>
+          <p className="text-caption text-zinc-500 dark:text-zinc-400">Administración</p>
         </div>
-        <nav className="admin-sidebar-nav-scroll flex-1 space-y-6 overflow-y-auto px-2.5 py-4">
-          <div>
-            <p className="px-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
-              Plataforma
-            </p>
-            <ul className="mt-2">
-              <li>
-                <Link href="/admin/cuentas" className={navClass(onList)}>
-                  <LayoutGrid className="size-[18px] shrink-0" strokeWidth={1.65} aria-hidden />
-                  Cuentas
-                </Link>
-              </li>
-            </ul>
-          </div>
-          {onAccount ? (
-            <div>
-              <p className="px-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
-                Esta cuenta
-              </p>
-              <ul className="mt-2 space-y-0.5">
-                {ACCOUNT_SECTIONS.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <li key={item.href}>
-                      <a href={item.href} className={navClass(false)}>
-                        <Icon className="size-[18px] shrink-0" strokeWidth={1.65} aria-hidden />
-                        {item.label}
-                      </a>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ) : null}
+        <nav aria-label="Administración" className="flex-1 overflow-y-auto px-4 py-2">
+          <ul className="space-y-0.5">
+            {NAV.map(({ href, label, icon: Icon }) => {
+              const active = href === current;
+              return (
+                <li key={href}>
+                  <Link
+                    href={href}
+                    aria-current={active ? "page" : undefined}
+                    className={`flex min-h-[42px] items-center gap-3 rounded-lg px-3 text-body transition-colors ${focusRing} ${
+                      active
+                        ? "bg-[var(--admin-coral-mist)] font-medium text-zinc-900 dark:bg-white/[0.08] dark:text-white"
+                        : "text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-white/[0.05] dark:hover:text-white"
+                    }`}
+                  >
+                    <Icon
+                      className={`size-[18px] ${
+                        active
+                          ? "text-[var(--admin-coral)] dark:text-[var(--admin-coral-soft)]"
+                          : "text-zinc-500 dark:text-zinc-400"
+                      }`}
+                      strokeWidth={1.6}
+                      aria-hidden
+                    />
+                    {label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
         </nav>
       </aside>
 
-      <div className="relative z-10 flex min-h-dvh min-w-0 max-w-full flex-1 flex-col bg-white dark:bg-zinc-950 lg:ml-64">
-        <header className="sticky top-0 z-50 border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
-          <div className="flex h-14 items-center gap-3 px-3 sm:h-16 sm:px-6">
-            <p className="min-w-0 flex-1 truncate text-sm font-medium text-zinc-500">
-              <Link href="/admin/cuentas" className="hover:text-zinc-900 dark:hover:text-zinc-100">
-                Cuentas
-              </Link>
-              {onAccount ? (
-                <span className="text-zinc-400"> · Detalle</span>
-              ) : null}
-            </p>
-            <AdminThemeToggle className="rounded-full" />
+      <div className="relative z-10 flex min-h-dvh min-w-0 max-w-full flex-1 flex-col overflow-x-clip bg-white lg:ml-64 dark:bg-zinc-950">
+        <header className="sticky top-0 z-50 border-b border-zinc-200 bg-white before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-24 before:bg-white print:hidden dark:border-zinc-800 dark:bg-zinc-950 dark:before:bg-zinc-950">
+          <div className="flex h-14 items-center gap-1 px-4 md:px-6 lg:h-16 lg:px-10">
+            <Link href="/admin/cuentas" aria-label="Berea" className={`mr-auto inline-flex rounded-lg lg:invisible ${focusRing}`}>
+              <BereaLogo accent className="h-6 text-zinc-900 dark:text-white" />
+            </Link>
+            <AdminThemeToggle />
             <AdminUserMenu
               displayName={displayName}
               email={email}
               avatar={avatar}
               isPlatformOperator
+              inBackoffice
             />
           </div>
-          {onAccount ? (
-            <nav className="flex gap-1 overflow-x-auto border-t border-zinc-100 px-3 py-2 lg:hidden dark:border-zinc-800">
-              {ACCOUNT_SECTIONS.map((item) => (
-                <a
-                  key={item.href}
-                  href={item.href}
-                  className="shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
-                >
-                  {item.label}
-                </a>
-              ))}
-            </nav>
-          ) : null}
         </header>
-        <main className="min-w-0 flex-1 p-3 sm:p-4 md:p-6">{children}</main>
+        <main className="relative z-0 min-w-0 flex-1 p-4 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] md:p-6 lg:px-10 lg:pb-10">
+          {children}
+        </main>
       </div>
+
+      <nav
+        aria-label="Administración"
+        className="fixed inset-x-0 bottom-0 z-[50] border-t border-zinc-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden dark:border-zinc-800 dark:bg-zinc-950"
+      >
+        <div className="flex gap-0.5 p-2">
+          {NAV.map(({ href, label, icon: Icon }) => (
+            <Link
+              key={href}
+              href={href}
+              aria-current={href === current ? "page" : undefined}
+              className={`flex min-h-[52px] flex-1 flex-col items-center justify-center gap-1 rounded-lg text-xs ${focusRing} ${
+                href === current
+                  ? "text-[var(--admin-coral-hover)] dark:text-[var(--admin-coral-soft)]"
+                  : "text-zinc-500 dark:text-zinc-400"
+              }`}
+            >
+              <Icon className="size-[21px]" strokeWidth={1.6} aria-hidden />
+              {label}
+            </Link>
+          ))}
+        </div>
+      </nav>
     </div>
   );
 }
