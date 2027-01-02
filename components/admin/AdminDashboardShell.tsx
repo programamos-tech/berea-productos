@@ -9,6 +9,7 @@ import { AdminOrderNotificationsProvider } from "@/components/admin/AdminOrderNo
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { AdminTopBar } from "@/components/admin/AdminTopBar";
 import { CashRegisterMorningGateModal } from "@/components/admin/CashRegisterMorningGateModal";
+import type { AdminCreateAction } from "@/lib/admin-create-actions";
 import type { BranchContext } from "@/lib/branch-context";
 import { pathAllowedDuringCashGate } from "@/lib/cash-register-gate";
 import { isAdminPathInMaintenance } from "@/lib/admin-nav-maintenance";
@@ -28,6 +29,7 @@ export function AdminDashboardShell({
   lockedNavHrefs = [],
   notifyNewOrders = false,
   notifyLowStock = false,
+  createActions,
   cashGate = null,
   sessionUser,
   actingAccount = null,
@@ -42,6 +44,7 @@ export function AdminDashboardShell({
   lockedNavHrefs?: string[];
   notifyNewOrders?: boolean;
   notifyLowStock?: boolean;
+  createActions: AdminCreateAction[];
   cashGate?: {
     mustOpen: boolean;
     businessDayLabel: string;
@@ -109,6 +112,7 @@ export function AdminDashboardShell({
             accountBrand={accountBrand}
             branchContext={branchContext}
             showNotifications={(notifyNewOrders || notifyLowStock) && !mustOpen}
+            createActions={createActions}
           />
           <main className="relative z-0 min-h-0 min-w-0 max-w-full flex-1 overflow-x-clip overflow-y-visible p-4 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] md:p-6 lg:px-10 lg:pb-6 print:bg-white print:p-8 print:pb-8">
             {children}

@@ -3,17 +3,17 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AccountMark, type AccountBrand } from "@/components/admin/AccountMark";
+import { AdminCreateMenu } from "@/components/admin/AdminCreateMenu";
 import { AdminGlobalSearch } from "@/components/admin/AdminGlobalSearch";
 import { AdminNotificationBell } from "@/components/admin/AdminNotificationBell";
 import { AdminThemeToggle } from "@/components/admin/AdminThemeToggle";
 import { AdminUserMenu } from "@/components/admin/AdminUserMenu";
 import { BranchSwitcher } from "@/components/admin/BranchSwitcher";
 import { LeaveAccountButton } from "@/components/admin/LeaveAccountButton";
+import type { AdminCreateAction } from "@/lib/admin-create-actions";
 import type { BranchContext } from "@/lib/branch-context";
 
-const NEW_INVOICE_HREF = "/admin/ventas/nueva";
-
-/** Pantallas con su propio botón principal: ahí no se repite "Nueva factura". */
+/** Pantallas con su propio botón principal: ahí no va "Crear". */
 const HAS_OWN_PRIMARY =
   /^\/admin\/(ventas\/nueva|.*\/(new|nuevo|edit|stock|transfer|nueva-(factura|orden|deuda)))\/?$/;
 
@@ -28,6 +28,8 @@ type AdminTopBarProps = {
   accountBrand: AccountBrand;
   branchContext: BranchContext;
   showNotifications?: boolean;
+  /** Lo que esta sesión puede crear desde la barra. */
+  createActions: AdminCreateAction[];
 };
 
 export function AdminTopBar({
@@ -38,17 +40,18 @@ export function AdminTopBar({
   accountBrand,
   branchContext,
   showNotifications = false,
+  createActions,
 }: AdminTopBarProps) {
   const pathname = usePathname();
   return (
     <header className="sticky top-0 z-50 w-full min-w-0 max-w-full overflow-visible border-b border-zinc-200 bg-white print:hidden dark:border-zinc-800 dark:bg-zinc-950">
       {actingAccount ? (
-        <div className="flex min-h-9 items-center justify-between gap-2 border-b border-zinc-800 bg-zinc-900 px-3 py-1.5 text-[12px] text-zinc-100 sm:px-6">
+        <div className="flex min-h-9 items-center justify-between gap-2 border-b border-zinc-800 bg-zinc-900 px-3 py-1.5 text-body text-zinc-100 sm:px-6">
           <p className="min-w-0 truncate">
-            <span className="font-semibold">Cuenta de {actingAccount.holderName}</span>
+            <span className="font-medium">Cuenta de {actingAccount.holderName}</span>
             <span className="text-zinc-400"> · {actingAccount.storeName}</span>
           </p>
-          <LeaveAccountButton className="shrink-0 rounded-md px-2 py-0.5 font-medium text-zinc-300 transition hover:bg-zinc-800 hover:text-white disabled:opacity-60">
+          <LeaveAccountButton className="shrink-0 rounded-lg px-2 py-0.5 font-medium text-zinc-300 transition hover:bg-zinc-800 hover:text-white disabled:opacity-60">
             Cambiar
           </LeaveAccountButton>
         </div>
@@ -86,12 +89,10 @@ export function AdminTopBar({
           <AdminGlobalSearch />
         </div>
         {HAS_OWN_PRIMARY.test(pathname) ? null : (
-          <Link
-            href={NEW_INVOICE_HREF}
-            className="mb-2 ml-2 flex h-11 shrink-0 items-center rounded-lg bg-[var(--admin-coral)] px-4 text-[15px] font-medium text-white outline-none transition-colors hover:bg-[var(--admin-coral-hover)] focus-visible:ring-2 focus-visible:ring-[var(--admin-coral)]/50 focus-visible:ring-offset-2 lg:order-3 lg:mb-0 lg:ml-0 dark:focus-visible:ring-offset-zinc-950"
-          >
-            Nueva factura
-          </Link>
+          <AdminCreateMenu
+            actions={createActions}
+            className="mb-2 ml-2 lg:order-3 lg:mb-0 lg:ml-0"
+          />
         )}
       </div>
     </header>

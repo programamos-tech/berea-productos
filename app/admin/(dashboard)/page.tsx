@@ -113,7 +113,7 @@ export default async function AdminHomePage({ searchParams }: PageProps) {
                 isCurrentTiendaMonth={isCurrentTiendaMonth}
               />
             }
-            actionsClassName="flex w-full min-w-0 flex-wrap items-center gap-2 xl:w-auto xl:flex-none xl:justify-end"
+            actionsClassName="relative flex w-full min-w-0 flex-wrap items-center gap-2 xl:w-auto xl:flex-none xl:justify-end"
             actions={
               <>
               <ReportsVistaFilter
@@ -133,13 +133,7 @@ export default async function AdminHomePage({ searchParams }: PageProps) {
                   todayKey={todayKey}
                 />
               )}
-              <ReportsAleyaExportButton
-                defaultYearMonth={
-                  rangeFrom.slice(0, 7) === rangeTo.slice(0, 7)
-                    ? rangeFrom.slice(0, 7)
-                    : currentYm
-                }
-              />
+              <ReportsAleyaExportButton currentYm={currentYm} />
               <ReportsRefreshButton />
               <ReportsNavPendingBadge />
               </>

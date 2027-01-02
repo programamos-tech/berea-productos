@@ -2,14 +2,14 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { AdminModuleHeader } from "@/components/admin/AdminModuleHeader";
-import { CashLateExpenseForm } from "@/components/admin/CashLateExpenseForm";
+import { CashLateExpenseModal } from "@/components/admin/CashLateExpenseModal";
 import {
   CashClosedMoneyGrid,
   CashDifference,
   CashExpensesReadonly,
   CashStockOutReadonly,
 } from "@/components/admin/CashRegisterForms";
-import { prettyReportDayShortLabel } from "@/lib/admin-report-range";
+import { prettyReportDayLabel } from "@/lib/admin-report-range";
 import { jobRoleSkipsCashRegister } from "@/lib/admin-permissions";
 import {
   enrichStockOutLinesRemaining,
@@ -123,8 +123,8 @@ export default async function AdminCajaDetailPage({
         })
       : null;
   const windowOpen = (laterRes.data ?? []).length === 0;
-  const canAnnotate =
-    windowOpen &&
+  /** Puede anotar gastos en cierres; si el día está sellado, la ventana lo explica. */
+  const canManageLate =
     jobRoleSkipsCashRegister(perm.jobRole) &&
     Boolean(perm.permissions.caja_gestionar && perm.permissions.egresos_crear);
   const conceptChoices = concepts
@@ -145,7 +145,7 @@ export default async function AdminCajaDetailPage({
       defaultPayment: concept.default_payment_method,
     }));
 
-  const dayLabel = prettyReportDayShortLabel(session.business_day);
+  const dayLabel = prettyReportDayLabel(session.business_day);
   const diff = session.cash_difference_cents;
 
   const moneyRows = [
@@ -166,6 +166,9 @@ export default async function AdminCajaDetailPage({
   ];
 
   const lateBanner = lateExpenseMessage(lateRaw);
+  // Un error que se puede corregir se muestra en la ventana, junto al formulario.
+  const lateErrorInModal =
+    canManageLate && windowOpen && lateRaw !== "ok" ? lateBanner : null;
 
   const reportBanner =
     reportRaw === "sent"
@@ -180,7 +183,7 @@ export default async function AdminCajaDetailPage({
     <div className="w-full min-w-0 pb-8">
       <Link
         href="/admin/caja"
-        className={`-ml-1 mb-2 inline-flex min-h-9 items-center gap-1 text-[15px] transition-colors hover:text-zinc-900 dark:hover:text-zinc-100 ${panelMutedClass}`}
+        className={`-ml-1 mb-2 inline-flex min-h-9 items-center gap-1 text-body transition-colors hover:text-zinc-900 dark:hover:text-zinc-100 ${panelMutedClass}`}
       >
         <ChevronLeft className="size-4 shrink-0" strokeWidth={1.75} aria-hidden />
         Caja
@@ -193,16 +196,43 @@ export default async function AdminCajaDetailPage({
             <span>Cerró {closedByLabel ?? "—"}</span>
           </span>
         }
+        actions={
+          canManageLate ? (
+            <CashLateExpenseModal
+              dayLabel={dayLabel}
+              sealed={!windowOpen}
+              errorMessage={lateErrorInModal}
+              recordedCount={lateRows.length}
+              sessionId={session.id}
+              submissionId={crypto.randomUUID()}
+              concepts={conceptChoices}
+              expectedCashCents={session.expected_cash_cents ?? 0}
+              countedCashCents={session.counted_cash_cents ?? 0}
+              existingLateCashCents={adjusted?.lateCashCents ?? 0}
+            />
+          ) : null
+        }
       />
 
       {reportBanner ? (
         <p
           role="status"
-          className={`mt-3 text-[15px] ${
+          className={`mt-3 text-body ${
             reportRaw === "sent" ? panelStrongClass : panelWarnTextClass
           }`}
         >
           {reportBanner}
+        </p>
+      ) : null}
+
+      {lateBanner && !lateErrorInModal ? (
+        <p
+          role="status"
+          className={`mt-3 text-body ${
+            lateRaw === "ok" ? panelStrongClass : panelWarnTextClass
+          }`}
+        >
+          {lateBanner}
         </p>
       ) : null}
 
@@ -217,7 +247,7 @@ export default async function AdminCajaDetailPage({
         <div className={`mt-9 pt-7 ${panelRowClass}`}>
           <h2 className={panelSectionTitleClass}>Nota del cierre</h2>
           <p
-            className={`mt-2 max-w-3xl whitespace-pre-line break-words text-[15px] leading-relaxed ${panelStrongClass}`}
+            className={`mt-2 max-w-3xl whitespace-pre-line break-words text-body leading-relaxed ${panelStrongClass}`}
           >
             {session.notes.trim()}
           </p>
@@ -229,69 +259,50 @@ export default async function AdminCajaDetailPage({
         <CashExpensesReadonly lines={session.expense_lines} />
       </div>
 
-      {canAnnotate || lateRows.length > 0 ? (
+      {lateRows.length > 0 ? (
         <section className={`mt-9 pt-7 ${panelRowClass}`}>
-          <h2 className={panelSectionTitleClass}>Gasto olvidado</h2>
-          <p
-            className={`mt-2 max-w-2xl text-[15px] leading-relaxed ${panelMutedClass}`}
-          >
-            El cierre no se reabre y el efectivo contado queda igual. Si se olvidó
-            un gasto, un administrador lo anota aquí con el motivo. Queda aparte
-            del cierre de esa noche, hasta que se cierre la caja siguiente.
-          </p>
-          {lateBanner ? (
-            <p
-              role="status"
-              className={`mt-3 text-[15px] ${
-                lateRaw === "ok" ? panelStrongClass : panelWarnTextClass
-              }`}
-            >
-              {lateBanner}
-            </p>
-          ) : null}
-          {lateRows.length > 0 ? (
-            <ul className="mt-4">
-              {lateRows.map((row) => {
-                const cancelled = row.is_cancelled === true;
-                const actorId = String(row.after_close_by ?? "");
-                return (
-                  <li key={String(row.id)} className={`py-3 text-[15px] ${panelRowClass}`}>
-                    <p className="flex flex-wrap items-baseline justify-between gap-2">
-                      <Link
-                        href={`/admin/egresos/${row.id}`}
-                        className={`font-medium text-zinc-900 hover:underline dark:text-zinc-100 ${
-                          cancelled ? "line-through" : ""
-                        }`}
-                      >
-                        {String(row.concept ?? "Gasto")}
-                      </Link>
-                      <span className="tabular-nums font-medium text-zinc-900 dark:text-zinc-100">
-                        {formatCop(Number(row.amount_cents ?? 0))}
-                      </span>
+          <h2 className={panelSectionTitleClass}>Gastos anotados después del cierre</h2>
+          <ul className="mt-4">
+            {lateRows.map((row) => {
+              const cancelled = row.is_cancelled === true;
+              const actorId = String(row.after_close_by ?? "");
+              return (
+                <li key={String(row.id)} className={`py-3 text-body ${panelRowClass}`}>
+                  <p className="flex flex-wrap items-baseline justify-between gap-2">
+                    <Link
+                      href={`/admin/egresos/${row.id}`}
+                      className={`font-medium text-zinc-900 hover:underline dark:text-zinc-100 ${
+                        cancelled ? "line-through" : ""
+                      }`}
+                    >
+                      {String(row.concept ?? "Gasto")}
+                    </Link>
+                    <span className="tabular-nums font-medium text-zinc-900 dark:text-zinc-100">
+                      {formatCop(Number(row.amount_cents ?? 0))}
+                    </span>
+                  </p>
+                  <p className={`mt-0.5 text-caption ${panelMutedClass}`}>
+                    {expenseKindLabel(parseExpenseKind(row.expense_kind))}
+                    {" · "}
+                    {expensePaymentMethodLabel(String(row.payment_method ?? ""))}
+                    {" · "}
+                    {actorNames.get(actorId) ?? "Administrador"}
+                    {row.after_close_at
+                      ? ` · ${formatStoreDateTime(String(row.after_close_at), { dateStyle: "medium", timeStyle: "short" })}`
+                      : ""}
+                    {cancelled ? " · Anulado" : ""}
+                  </p>
+                  {row.after_close_reason ? (
+                    <p className={`mt-1 ${panelMutedClass}`}>
+                      {String(row.after_close_reason)}
                     </p>
-                    <p className={`mt-0.5 text-sm ${panelMutedClass}`}>
-                      {expenseKindLabel(parseExpenseKind(row.expense_kind))}
-                      {" · "}
-                      {expensePaymentMethodLabel(String(row.payment_method ?? ""))}
-                      {" · "}
-                      {actorNames.get(actorId) ?? "Administrador"}
-                      {row.after_close_at
-                        ? ` · ${formatStoreDateTime(String(row.after_close_at), { dateStyle: "medium", timeStyle: "short" })}`
-                        : ""}
-                      {cancelled ? " · Anulado" : ""}
-                    </p>
-                    {row.after_close_reason ? (
-                      <p className={`mt-1 ${panelMutedClass}`}>
-                        {String(row.after_close_reason)}
-                      </p>
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ul>
-          ) : null}
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
           {adjusted && adjusted.lateCashCents > 0 ? (
-            <p className={`mt-3 max-w-2xl text-[15px] ${panelStrongClass}`}>
+            <p className={`mt-3 max-w-2xl text-body ${panelStrongClass}`}>
               El conteo sigue en {formatCop(session.counted_cash_cents ?? 0)}.
               Con el efectivo anotado después, la diferencia queda{" "}
               {adjusted.adjustedDifferenceCents === 0
@@ -301,16 +312,6 @@ export default async function AdminCajaDetailPage({
                   : `con faltante de ${formatCop(Math.abs(adjusted.adjustedDifferenceCents))}`}
               . El cierre de arriba no cambia.
             </p>
-          ) : null}
-          {canAnnotate ? (
-            <CashLateExpenseForm
-              sessionId={session.id}
-              submissionId={crypto.randomUUID()}
-              concepts={conceptChoices}
-              expectedCashCents={session.expected_cash_cents ?? 0}
-              countedCashCents={session.counted_cash_cents ?? 0}
-              existingLateCashCents={adjusted?.lateCashCents ?? 0}
-            />
           ) : null}
         </section>
       ) : null}

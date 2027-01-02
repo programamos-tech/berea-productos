@@ -8,10 +8,10 @@ function Icon(props: SVGProps<SVGSVGElement> & { children: ReactNode }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={1.6}
+      strokeWidth={1.75}
       strokeLinecap="round"
       strokeLinejoin="round"
-      className={`size-[18px] shrink-0 ${className}`}
+      className={`size-5 shrink-0 ${className}`}
       aria-hidden
       {...rest}
     >
@@ -215,6 +215,18 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
     ],
   },
 ];
+
+/** Ícono de un módulo del menú, para repetirlo fuera de él (botón Crear). */
+export function adminNavIcon(href: string): ReactNode {
+  for (const { items } of ADMIN_NAV_SECTIONS) {
+    for (const item of items) {
+      if (item.href === href) return item.icon;
+      const child = item.children?.find((c) => c.href === href);
+      if (child) return child.icon;
+    }
+  }
+  return null;
+}
 
 const PRODUCTS_HREF = "/admin/products";
 const KITS_HREF = "/admin/kits";

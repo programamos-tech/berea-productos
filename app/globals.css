@@ -778,3 +778,62 @@ html.store-checkout-nav-pending body {
 [data-header-tone="light"] :is(.hover\:text-white):hover {
   color: var(--store-header-fg);
 }
+
+/*
+ * Escala única del panel de Berea Facturas. Todo texto del panel usa una de estas clases;
+ * para cambiar un tamaño en todo el sistema se cambia aquí.
+ *   text-display  cifra principal de la pantalla (una por pantalla)
+ *   text-title    título de la pantalla
+ *   text-figure   cifras secundarias
+ *   text-heading  título de sección o de ventana
+ *   text-body     texto, celdas, etiquetas y botones
+ *   text-field    campos (16 px en celular para que iPhone no acerque la pantalla)
+ *   text-caption  apoyo: encabezados de tabla, notas y segundas líneas
+ * Controles: 44 px de alto (h-11), íconos sueltos 40 px (size-10) y 36 px dentro de tablas (size-9), esquinas de 8 px (rounded-lg).
+ * Íconos: 16 px junto a texto (size-4), 20 px solos o en el menú (size-5), trazo 1.75.
+ */
+@utility text-display {
+  font-size: 42px;
+  line-height: var(--tw-leading, 1);
+  letter-spacing: -0.02em;
+  @media (width >= 40rem) {
+    font-size: 56px;
+  }
+}
+/* Cifra principal con montos de 10 millones o más, para que quepa en su columna. */
+@utility text-display-compact {
+  font-size: 42px;
+  line-height: var(--tw-leading, 1);
+  letter-spacing: -0.02em;
+}
+@utility text-title {
+  font-size: 22px;
+  line-height: var(--tw-leading, 1.25);
+  letter-spacing: -0.01em;
+  @media (width >= 40rem) {
+    font-size: 28px;
+  }
+}
+@utility text-figure {
+  font-size: 22px;
+  line-height: var(--tw-leading, 1.3);
+}
+@utility text-heading {
+  font-size: 17px;
+  line-height: var(--tw-leading, 1.4);
+}
+@utility text-body {
+  font-size: 15px;
+  line-height: var(--tw-leading, 1.45);
+}
+@utility text-field {
+  font-size: 16px;
+  line-height: var(--tw-leading, 1.45);
+  @media (width >= 40rem) {
+    font-size: 15px;
+  }
+}
+@utility text-caption {
+  font-size: 14px;
+  line-height: var(--tw-leading, 1.45);
+}

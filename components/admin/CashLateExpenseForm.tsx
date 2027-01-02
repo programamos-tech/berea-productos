@@ -8,6 +8,7 @@ import {
   panelInputClass,
   panelLabelClass,
   panelMutedClass,
+  panelPrimaryBtnClass,
   panelSecondaryBtnClass,
   panelTextareaClass,
 } from "@/lib/panel-styles";
@@ -48,9 +49,9 @@ function usablePayment(raw: string | undefined): string {
 }
 
 function diffLabel(cents: number): string {
-  if (cents === 0) return "cuadra";
-  if (cents > 0) return `sobrante ${formatCop(cents)}`;
-  return `faltante ${formatCop(Math.abs(cents))}`;
+  if (cents === 0) return "cuadrado";
+  if (cents > 0) return `con sobrante de ${formatCop(cents)}`;
+  return `con faltante de ${formatCop(Math.abs(cents))}`;
 }
 
 export function CashLateExpenseForm({
@@ -60,6 +61,7 @@ export function CashLateExpenseForm({
   expectedCashCents,
   countedCashCents,
   existingLateCashCents,
+  onCancel,
 }: {
   sessionId: string;
   submissionId: string;
@@ -67,6 +69,7 @@ export function CashLateExpenseForm({
   expectedCashCents: number;
   countedCashCents: number;
   existingLateCashCents: number;
+  onCancel: () => void;
 }) {
   const [kind, setKind] = useState<ExpenseKind>("gasto");
   const options = useMemo(
@@ -113,7 +116,7 @@ export function CashLateExpenseForm({
   const canSubmit = Boolean(selected) && amount > 0 && reasonOk;
 
   return (
-    <form action={addExpenseToClosedCashSession} className="mt-4 max-w-xl">
+    <form action={addExpenseToClosedCashSession} className="mt-5">
       <input type="hidden" name="session_id" value={sessionId} />
       <input type="hidden" name="submission_id" value={submissionId} />
       <div className="grid gap-5 sm:grid-cols-2">
@@ -202,7 +205,7 @@ export function CashLateExpenseForm({
         />
       </label>
       {amount > 0 ? (
-        <p className={`mt-3 text-[15px] ${panelMutedClass}`}>
+        <p className={`mt-3 text-body ${panelMutedClass}`}>
           El conteo sigue en {formatCop(countedCashCents)}. El cierre quedó{" "}
           {diffLabel(originalDiff)}.
           {payment === "efectivo"
@@ -210,13 +213,22 @@ export function CashLateExpenseForm({
             : " Este medio no mueve la gaveta."}
         </p>
       ) : null}
-      <AdminFormSubmitButton
-        disabled={!canSubmit}
-        pendingLabel="Anotando…"
-        className={`${panelSecondaryBtnClass} mt-5 px-4`}
-      >
-        Anotar en este cierre
-      </AdminFormSubmitButton>
+      <div className="mt-6 flex justify-end gap-2">
+        <button
+          type="button"
+          onClick={onCancel}
+          className={`${panelSecondaryBtnClass} px-4`}
+        >
+          Cancelar
+        </button>
+        <AdminFormSubmitButton
+          disabled={!canSubmit}
+          pendingLabel="Anotando…"
+          className={`${panelPrimaryBtnClass} h-11`}
+        >
+          Anotar gasto
+        </AdminFormSubmitButton>
+      </div>
     </form>
   );
 }

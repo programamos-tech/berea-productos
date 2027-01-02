@@ -3,7 +3,8 @@ import {
   adminNavAllowedHrefList,
   adminNavLockedHrefList,
 } from "@/lib/admin-nav-allowed";
-import { prettyReportDayShortLabel } from "@/lib/admin-report-range";
+import { adminCreateActions } from "@/lib/admin-create-actions";
+import { prettyReportDayLabel } from "@/lib/admin-report-range";
 import {
   fetchCashSessionForBusinessDay,
   fetchSuggestedOpeningFloatCents,
@@ -84,7 +85,7 @@ export default async function AdminDashboardLayout({
     ]);
     cashGate = {
       mustOpen: true,
-      businessDayLabel: prettyReportDayShortLabel(today),
+      businessDayLabel: prettyReportDayLabel(today),
       displayName:
         profile?.display_name != null
           ? String(profile.display_name)
@@ -99,6 +100,14 @@ export default async function AdminDashboardLayout({
       lockedNavHrefs={lockedNavHrefs}
       notifyNewOrders={Boolean(perm.permissions.ventas_ver)}
       notifyLowStock={Boolean(perm.permissions.inventario_ver)}
+      createActions={
+        mustOpen
+          ? []
+          : adminCreateActions(
+              perm.permissions,
+              perm.branchContext.available.length,
+            )
+      }
       cashGate={cashGate}
       sessionUser={{
         displayName: perm.displayName,

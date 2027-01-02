@@ -1,10 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { StatusDot, type StatusDotTone } from "@/components/admin/StatusDot";
+import { LOW_STOCK_MAX } from "@/lib/admin-low-stock-notifications";
 import { formatCop } from "@/lib/money";
 import { unitPriceGrossCents } from "@/lib/product-vat-price";
 import {
+  formatVentaFecha,
+  isPosQuotation,
   ventaEstadoBadge,
   ventaFormaPagoLabel,
 } from "@/lib/ventas-sales";
@@ -39,8 +49,94 @@ type OrderHit = {
   checkout_payment_method?: string | null;
 };
 
-const sectionTitle =
-  "px-3 pb-1 pt-2 text-sm text-zinc-500 dark:text-zinc-400";
+const orderTone: Record<string, StatusDotTone> = {
+  paid: "green",
+  pending: "amber",
+  cancelled: "red",
+  failed: "red",
+  quotation: "gray",
+};
+
+function ProductStock({ units }: { units: number }) {
+  if (units <= 0) return <StatusDot tone="red">Sin stock</StatusDot>;
+  return (
+    <StatusDot tone={units <= LOW_STOCK_MAX ? "amber" : "green"}>
+      {units.toLocaleString("es-CO")} en stock
+    </StatusDot>
+  );
+}
+
+function HitSection({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="border-t border-zinc-200 py-2 first:border-t-0 dark:border-zinc-800">
+      <h2 className="px-3 py-2 text-caption text-zinc-500 md:px-4 dark:text-zinc-400">
+        {title}
+      </h2>
+      <ul>{children}</ul>
+    </section>
+  );
+}
+
+/**
+ * Una fila de resultado. En computador y tablet reparte los datos en columnas
+ * a todo el ancho; en celular, `detail` baja junto a `meta`.
+ */
+function HitRow({
+  href,
+  onSelect,
+  title,
+  meta,
+  detail,
+  status,
+  amount,
+}: {
+  href: string;
+  onSelect: () => void;
+  title: ReactNode;
+  meta: ReactNode;
+  detail?: string | null;
+  status?: ReactNode;
+  amount?: ReactNode;
+}) {
+  return (
+    <li>
+      <Link
+        href={href}
+        onClick={onSelect}
+        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 rounded-lg px-3 py-2.5 text-body outline-none transition-colors hover:bg-[var(--admin-coral-mist)] focus-visible:bg-[var(--admin-coral-mist)] md:grid-cols-[minmax(0,1fr)_10rem_8rem_7rem] md:px-4 dark:hover:bg-zinc-800/90 dark:focus-visible:bg-zinc-800/90"
+      >
+        <span className={`min-w-0 ${detail ? "" : "md:col-span-2"}`}>
+          <span className="block truncate font-medium text-zinc-900 dark:text-zinc-100">
+            {title}
+          </span>
+          <span className="mt-0.5 block truncate text-caption text-zinc-500 dark:text-zinc-400">
+            {meta}
+            {detail ? <span className="md:hidden"> · {detail}</span> : null}
+          </span>
+        </span>
+        {detail ? (
+          <span className="hidden truncate text-zinc-600 md:block dark:text-zinc-400">
+            {detail}
+          </span>
+        ) : null}
+        <span className="flex flex-col-reverse items-end gap-0.5 md:contents">
+          <span className="text-zinc-600 max-md:text-caption dark:text-zinc-400">
+            {status}
+          </span>
+          <span className="tabular-nums md:text-right">{amount}</span>
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+const amountClass = "font-medium text-zinc-900 dark:text-zinc-100";
 
 function IconSearch({ className }: { className?: string }) {
   return (
@@ -65,7 +161,7 @@ function IconX({ className }: { className?: string }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={2}
+      strokeWidth={1.75}
       strokeLinecap="round"
       className={className}
       aria-hidden
@@ -77,9 +173,12 @@ function IconX({ className }: { className?: string }) {
 
 /** Buscador del navbar del backoffice (`AdminTopBar`). No confundir con la tienda (`StoreSearch`). */
 
-/** Panel bajo el input: fondo opaco para leer resultados sobre el dashboard. */
+/**
+ * Panel de resultados. Se ancla al `header` fijo (no al campo) para ocupar todo
+ * el ancho de la barra, con los mismos márgenes laterales que el contenido.
+ */
 const liquidPanelClass =
-  "absolute left-0 right-0 top-[calc(100%+8px)] z-[100] max-h-[min(65vh,440px)] overflow-y-auto overscroll-contain rounded-lg border border-zinc-200 bg-white shadow-lg shadow-zinc-950/10 dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-black/40";
+  "absolute inset-x-4 top-[calc(100%+8px)] z-[100] max-h-[min(65dvh,600px)] md:inset-x-6 lg:inset-x-10 overflow-y-auto overscroll-contain rounded-lg border border-zinc-200 bg-white shadow-lg shadow-zinc-950/10 dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-black/40";
 
 export function AdminGlobalSearch() {
   const [q, setQ] = useState("");
@@ -190,12 +289,12 @@ export function AdminGlobalSearch() {
   };
 
   return (
-    <div ref={rootRef} className="relative w-full min-w-0 max-w-full">
+    <div ref={rootRef} className="w-full min-w-0 max-w-full">
       <label htmlFor="admin-global-search" className="sr-only">
         Buscar clientes, facturas y productos
       </label>
       <div className="relative min-w-0 max-w-full" role="search">
-        <IconSearch className="pointer-events-none absolute left-0 top-1/2 size-[18px] -translate-y-1/2 text-zinc-500 dark:text-zinc-400" />
+        <IconSearch className="pointer-events-none absolute left-0 top-1/2 size-5 -translate-y-1/2 text-zinc-500 dark:text-zinc-400" />
         <input
           ref={inputRef}
           id="admin-global-search"
@@ -207,7 +306,7 @@ export function AdminGlobalSearch() {
           onFocus={() => setPanelOpen(true)}
           autoComplete="off"
           placeholder="Buscar producto, cliente o factura"
-          className="box-border h-11 w-full min-w-0 border-0 border-b border-transparent bg-transparent pl-8 pr-10 text-base text-zinc-900 transition-colors placeholder:text-zinc-500 focus:border-[var(--admin-coral)] focus:outline-none lg:text-[15px] dark:text-zinc-100 dark:placeholder:text-zinc-400"
+          className="box-border h-11 w-full min-w-0 border-0 border-b border-transparent bg-transparent pl-8 pr-10 text-field text-zinc-900 transition-colors placeholder:text-zinc-500 focus:border-[var(--admin-coral)] focus:outline-none dark:text-zinc-100 dark:placeholder:text-zinc-400"
         />
         {q.trim() ? (
           <button
@@ -231,11 +330,11 @@ export function AdminGlobalSearch() {
       {showPanel ? (
         <div
           className={liquidPanelClass}
-          role="listbox"
+          role="region"
           aria-label="Resultados de búsqueda"
         >
           {fetchError ? (
-            <p className="px-4 py-6 text-center text-sm text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">
+            <p className="px-4 py-6 text-center text-body text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">
               {fetchError}
             </p>
           ) : null}
@@ -247,114 +346,97 @@ export function AdminGlobalSearch() {
           ) : null}
 
           {showEmpty ? (
-            <p className="px-4 py-8 text-center text-sm text-zinc-700 dark:text-zinc-300">
+            <p className="px-4 py-8 text-center text-body text-zinc-700 dark:text-zinc-300">
               No hay coincidencias. Prueba con otro término o n.º de factura.
             </p>
           ) : null}
 
           {!loading && !fetchError && hasResults ? (
-            <div className="p-1.5">
+            <div className="px-1.5">
               {products.length > 0 ? (
-                <div>
-                  <p className={sectionTitle}>Inventario</p>
-                  <ul className="space-y-0.5">
-                    {products.map((p) => (
-                      <li key={p.id}>
-                        <Link
-                          href={`/admin/products/${p.id}`}
-                          onClick={closePanel}
-                          className="flex items-start justify-between gap-3 rounded-xl px-3 py-2.5 transition hover:bg-[var(--admin-coral-mist)] dark:hover:bg-zinc-800/90"
-                        >
-                          <div className="min-w-0">
-                            <p className="font-medium text-zinc-900 dark:text-zinc-100">{p.name}</p>
-                            <p className="mt-0.5 text-xs text-zinc-700 dark:text-zinc-400">
-                              {p.reference?.trim() || "—"} ·{" "}
-                              {formatCop(
-                                unitPriceGrossCents(
-                                  Number(p.price_cents ?? 0),
-                                  p.has_vat,
-                                  p.vat_percent,
-                                ),
-                              )}
-                            </p>
-                          </div>
-                          <span className="shrink-0 tabular-nums rounded-full bg-zinc-200/90 px-2 py-0.5 text-xs font-medium text-zinc-800 ring-1 ring-zinc-300/70 dark:bg-zinc-800 dark:text-zinc-200 dark:ring-zinc-600/80">
-                            {Number(p.stock_local ?? p.stock_quantity ?? 0)}
-                          </span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                <HitSection title="Inventario">
+                  {products.map((p) => (
+                    <HitRow
+                      key={p.id}
+                      href={`/admin/products/${p.id}`}
+                      onSelect={closePanel}
+                      title={p.name}
+                      meta={
+                        p.reference?.trim()
+                          ? `Ref. ${p.reference.trim()}`
+                          : "Sin referencia"
+                      }
+                      status={
+                        <ProductStock
+                          units={Number(p.stock_local ?? p.stock_quantity ?? 0)}
+                        />
+                      }
+                      amount={
+                        <span className={amountClass}>
+                          {formatCop(
+                            unitPriceGrossCents(
+                              Number(p.price_cents ?? 0),
+                              p.has_vat,
+                              p.vat_percent,
+                            ),
+                          )}
+                        </span>
+                      }
+                    />
+                  ))}
+                </HitSection>
               ) : null}
 
               {customers.length > 0 ? (
-                <div className={products.length > 0 ? "mt-3" : ""}>
-                  <p className={sectionTitle}>Clientes</p>
-                  <ul className="space-y-0.5">
-                    {customers.map((c) => (
-                      <li key={c.id}>
-                        <Link
-                          href={`/admin/customers/${c.id}`}
-                          onClick={closePanel}
-                          className="block rounded-xl px-3 py-2.5 transition hover:bg-[var(--admin-coral-mist)] dark:hover:bg-zinc-800/90"
-                        >
-                          <p className="font-medium text-zinc-900 dark:text-zinc-100">{c.name}</p>
-                          <p className="mt-0.5 text-xs text-zinc-700 dark:text-zinc-400">
-                            {[c.email, c.phone].filter(Boolean).join(" · ") ||
-                              c.document_id ||
-                              "—"}
-                          </p>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                <HitSection title="Clientes">
+                  {customers.map((c) => (
+                    <HitRow
+                      key={c.id}
+                      href={`/admin/customers/${c.id}`}
+                      onSelect={closePanel}
+                      title={c.name}
+                      meta={c.email || c.document_id || "Sin correo"}
+                      detail={c.phone}
+                    />
+                  ))}
+                </HitSection>
               ) : null}
 
               {orders.length > 0 ? (
-                <div
-                  className={
-                    products.length > 0 || customers.length > 0 ? "mt-3" : ""
-                  }
-                >
-                  <p className={sectionTitle}>Facturas</p>
-                  <ul className="space-y-0.5">
-                    {orders.map((o) => {
-                      const est = ventaEstadoBadge(o.status);
-                      return (
-                        <li key={o.id}>
-                          <Link
-                            href={`/admin/orders/${o.id}`}
-                            onClick={closePanel}
-                            className="flex items-start justify-between gap-3 rounded-xl px-3 py-2.5 transition hover:bg-[var(--admin-coral-mist)] dark:hover:bg-zinc-800/90"
-                          >
-                            <div className="min-w-0">
-                              <p className="flex flex-wrap items-center gap-2">
-                                <span className="text-sm font-medium text-zinc-950 dark:text-zinc-100">
-                                  #{o.invoiceRef}
-                                </span>
-                                <span className="text-sm text-zinc-500 dark:text-zinc-400">
-                                  {est.label}
-                                </span>
-                              </p>
-                              <p className="mt-0.5 text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                                {o.customer_name}
-                              </p>
-                              <p className="mt-0.5 text-xs text-zinc-700 dark:text-zinc-400">
-                                {ventaFormaPagoLabel(o.wompi_reference, {
-                                  checkoutPaymentMethod: o.checkout_payment_method,
-                                })}{" "}
-                                ·{" "}
-                                {formatCop(Number(o.total_cents ?? 0))}
-                              </p>
-                            </div>
-                          </Link>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
+                <HitSection title="Facturas">
+                  {orders.map((o) => (
+                    <HitRow
+                      key={o.id}
+                      href={`/admin/orders/${o.id}`}
+                      onSelect={closePanel}
+                      title={o.customer_name}
+                      meta={`#${o.invoiceRef} · ${formatVentaFecha(o.created_at)}`}
+                      detail={
+                        isPosQuotation(o.wompi_reference)
+                          ? "Sin pago"
+                          : ventaFormaPagoLabel(o.wompi_reference, {
+                              checkoutPaymentMethod: o.checkout_payment_method,
+                            })
+                      }
+                      status={
+                        <StatusDot tone={orderTone[o.status] ?? "gray"}>
+                          {ventaEstadoBadge(o.status).label}
+                        </StatusDot>
+                      }
+                      amount={
+                        <span
+                          className={
+                            o.status === "cancelled"
+                              ? "text-zinc-500 line-through dark:text-zinc-400"
+                              : amountClass
+                          }
+                        >
+                          {formatCop(Number(o.total_cents ?? 0))}
+                        </span>
+                      }
+                    />
+                  ))}
+                </HitSection>
               ) : null}
             </div>
           ) : null}

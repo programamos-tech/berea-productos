@@ -5,11 +5,13 @@ import { unstable_noStore as noStore } from "next/cache";
 import { CashRegisterFiltersBar } from "@/components/admin/CashRegisterFiltersBar";
 import { CashRegisterPageChrome } from "@/components/admin/CashRegisterPageChrome";
 import { CashDifference } from "@/components/admin/CashRegisterForms";
+import { ClickableTableRow } from "@/components/admin/ClickableTableRow";
 import { AdminPagination } from "@/components/admin/AdminPagination";
 import { StaticCopCents } from "@/components/admin/ReportsAnimatedFigures";
 import { StatusDot } from "@/components/admin/StatusDot";
 import {
-  prettyReportDayShortLabel,
+  prettyReportDayLabel,
+  prettyReportWeekdayLabel,
   todayYmdInReportStore,
 } from "@/lib/admin-report-range";
 import {
@@ -191,8 +193,8 @@ export default async function AdminCajaPage({
       })
     : null;
 
-  const dayLabel = prettyReportDayShortLabel(open?.business_day ?? today);
-  const todayLabel = prettyReportDayShortLabel(today);
+  const dayLabel = prettyReportDayLabel(open?.business_day ?? today);
+  const todayLabel = prettyReportDayLabel(today);
   const todayAlreadyClosed = !open && todaySession?.status === "closed";
   const canOpenToday = canManage && !open && !todayAlreadyClosed;
   const previewClose =
@@ -248,7 +250,7 @@ export default async function AdminCajaPage({
       />
 
       {!open && !canManage && !todayAlreadyClosed ? (
-        <p className={`text-[15px] ${panelMutedClass}`}>
+        <p className={`text-body ${panelMutedClass}`}>
           No hay caja abierta. Pídele a alguien con permiso de gestionar caja que
           la abra.
         </p>
@@ -256,7 +258,7 @@ export default async function AdminCajaPage({
 
       {open ? (
         <p
-          className={`flex flex-wrap gap-x-4 gap-y-1 text-[15px] ${panelMutedClass}`}
+          className={`flex flex-wrap gap-x-4 gap-y-1 text-body ${panelMutedClass}`}
         >
           <span className={panelStrongClass}>
             <StatusDot tone="amber">Caja abierta, {dayLabel}</StatusDot>
@@ -282,7 +284,7 @@ export default async function AdminCajaPage({
       </Suspense>
 
       {recent.length === 0 ? (
-        <p className={`py-16 text-center text-[15px] ${panelMutedClass}`}>
+        <p className={`py-16 text-center text-body ${panelMutedClass}`}>
           {hasListFilters
             ? "No hay cierres con esos filtros."
             : "Todavía no hay cierres."}
@@ -291,14 +293,15 @@ export default async function AdminCajaPage({
         <section className="mt-3" aria-label="Cierres de caja">
           <ul role="list" className="md:hidden">
             {recent.map((s) => {
-              const day = prettyReportDayShortLabel(s.business_day);
+              const day = prettyReportDayLabel(s.business_day);
               const body = (
                 <>
                   <span className="min-w-0 flex-1">
-                    <span className={`block text-[15px] font-medium ${panelStrongClass}`}>
+                    <span className={`block text-body font-medium ${panelStrongClass}`}>
                       {day}
                     </span>
-                    <span className={`mt-0.5 block truncate text-sm ${panelMutedClass}`}>
+                    <span className={`mt-0.5 block truncate text-caption ${panelMutedClass}`}>
+                      {prettyReportWeekdayLabel(s.business_day, today)} ·{" "}
                       {s.status === "open"
                         ? "Abierta"
                         : ((s.closed_by && profileLabel.get(s.closed_by)) ??
@@ -306,25 +309,25 @@ export default async function AdminCajaPage({
                     </span>
                     {s.notes?.trim() ? (
                       <span
-                        className={`mt-0.5 block truncate text-sm ${panelMutedClass}`}
+                        className={`mt-0.5 block truncate text-caption ${panelMutedClass}`}
                       >
                         {s.notes.trim()}
                       </span>
                     ) : null}
                   </span>
                   <span className="shrink-0 text-right">
-                    <span className={`block text-[15px] font-medium ${panelStrongClass}`}>
+                    <span className={`block text-body font-medium ${panelStrongClass}`}>
                       {s.counted_cash_cents != null ? (
                         <StaticCopCents cents={s.counted_cash_cents} />
                       ) : (
                         "—"
                       )}
                     </span>
-                    <span className={`mt-0.5 block text-sm ${panelMutedClass}`}>
+                    <span className={`mt-0.5 block text-caption ${panelMutedClass}`}>
                       efectivo contado
                     </span>
                     {s.cash_difference_cents != null ? (
-                      <span className={`mt-0.5 block text-sm ${panelStrongClass}`}>
+                      <span className={`mt-0.5 block text-body ${panelStrongClass}`}>
                         <CashDifference diff={s.cash_difference_cents} />
                       </span>
                     ) : null}
@@ -355,7 +358,7 @@ export default async function AdminCajaPage({
           </ul>
 
           <div className="hidden min-w-0 overflow-x-auto md:block">
-            <table className="w-full min-w-[840px] text-left text-[15px]">
+            <table className="w-full min-w-[840px] text-left text-body">
               <thead>
                 <tr>
                   <th className={panelThClass}>Día</th>
@@ -371,23 +374,16 @@ export default async function AdminCajaPage({
               <tbody>
                 {recent.map((s) => {
                   const note = String(s.notes ?? "").trim();
-                  const day = prettyReportDayShortLabel(s.business_day);
-                  return (
-                    <tr key={s.id} className={panelRowClass}>
-                      <td className={`whitespace-nowrap py-3 pr-4 ${panelStrongClass}`}>
-                        {s.status === "closed" ? (
-                          <Link
-                            href={`/admin/caja/${s.id}`}
-                            prefetch={false}
-                            className="text-[var(--admin-coral-hover)] underline-offset-2 hover:underline dark:text-[#b79cf6]"
-                            title="Ver cierre"
-                            aria-label={`Ver cierre del ${day}`}
-                          >
-                            {day}
-                          </Link>
-                        ) : (
-                          day
-                        )}
+                  const day = prettyReportDayLabel(s.business_day);
+                  const cells = (
+                    <>
+                      <td className="whitespace-nowrap py-3 pr-5">
+                        <span className={`block font-medium ${panelStrongClass}`}>
+                          {day}
+                        </span>
+                        <span className={`block text-caption ${panelMutedClass}`}>
+                          {prettyReportWeekdayLabel(s.business_day, today)}
+                        </span>
                       </td>
                       <td className="w-full max-w-0 py-3 pr-4">
                         <span className={`block truncate ${panelStrongClass}`}>
@@ -399,7 +395,7 @@ export default async function AdminCajaPage({
                         </span>
                         {note ? (
                           <span
-                            className={`block truncate text-sm ${panelMutedClass}`}
+                            className={`block truncate text-caption ${panelMutedClass}`}
                             title={note}
                           >
                             {note}
@@ -420,6 +416,20 @@ export default async function AdminCajaPage({
                       <td className={`py-3 text-right ${panelMutedClass}`}>
                         {s.units_sold ?? "—"}
                       </td>
+                    </>
+                  );
+                  return s.status === "closed" ? (
+                    <ClickableTableRow
+                      key={s.id}
+                      href={`/admin/caja/${s.id}`}
+                      ariaLabel={`Ver cierre del ${day}`}
+                      className={panelRowClass}
+                    >
+                      {cells}
+                    </ClickableTableRow>
+                  ) : (
+                    <tr key={s.id} className={panelRowClass}>
+                      {cells}
                     </tr>
                   );
                 })}

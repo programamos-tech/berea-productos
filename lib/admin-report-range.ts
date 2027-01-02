@@ -309,6 +309,32 @@ export function prettyReportDayShortLabel(ymd: string): string {
   }).format(inst);
 }
 
+function formatStoreCalendarYmd(
+  ymd: string,
+  options: Intl.DateTimeFormatOptions,
+): string {
+  if (!isValidYmd(ymd)) return ymd;
+  const [y, mo, d] = ymd.split("-").map(Number);
+  if (!y || !mo || !d) return ymd;
+  return new Intl.DateTimeFormat("es-CO", {
+    timeZone: REPORT_STORE_TIME_ZONE,
+    ...options,
+  }).format(new Date(noonOnStoreCalendarYmdAsUtcMs(y, mo, d)));
+}
+
+/** «31 de diciembre», para leer la fecha sin abreviar. */
+export function prettyReportDayLabel(ymd: string): string {
+  return formatStoreCalendarYmd(ymd, { day: "numeric", month: "long" });
+}
+
+/** «Jueves»; con el año si no es el de `todayYmd`: «Jueves, 2026». */
+export function prettyReportWeekdayLabel(ymd: string, todayYmd: string): string {
+  const weekday = formatStoreCalendarYmd(ymd, { weekday: "long" });
+  const label = weekday.charAt(0).toUpperCase() + weekday.slice(1);
+  const year = ymd.slice(0, 4);
+  return year === todayYmd.slice(0, 4) ? label : `${label}, ${year}`;
+}
+
 export function prettyReportPeriodLabel(
   from: string,
   to: string,

@@ -8,12 +8,15 @@ import {
   adminToolbarBtnBaseClass,
   adminToolbarBtnIdleClass,
 } from "@/lib/admin-ui";
+import {
+  ReportsMonthList,
+  reportsPanelClass,
+  sentenceCase,
+} from "@/components/admin/ReportsMonthList";
 import { useReportsNavPending } from "@/components/admin/ReportsNavPending";
+import { useDismiss } from "@/lib/use-dismiss";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-
-const panelClass =
-  "absolute right-0 top-[calc(100%+0.35rem)] z-40 w-[min(16rem,calc(100dvw-1.5rem))] max-w-full rounded-xl border border-zinc-200 bg-white p-2 shadow-lg shadow-zinc-900/10 dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-black/40";
 
 const MONTHS_SHORT = [
   "ene",
@@ -36,12 +39,6 @@ function mobileMonthLabel(ym: string): string {
   const month = MONTHS_SHORT[Number(match[2]) - 1];
   if (!month) return ym;
   return `${month} ${match[1].slice(2)}`;
-}
-
-function sentenceCase(label: string): string {
-  const t = label.trim();
-  if (!t) return t;
-  return t.charAt(0).toUpperCase() + t.slice(1);
 }
 
 export function ReportsMonthFilter({
@@ -80,17 +77,14 @@ export function ReportsMonthFilter({
     return qs ? `/admin?${qs}` : "/admin";
   }
 
+  useDismiss(wrapRef, open, setOpen);
+
   useEffect(() => {
     if (!open) return;
-    const onDown = (ev: MouseEvent) => {
-      if (!wrapRef.current?.contains(ev.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", onDown);
     // Prefetch meses cercanos mientras el panel está abierto.
     for (const ym of months.slice(0, 4)) {
       router.prefetch(hrefForMonth(ym));
     }
-    return () => document.removeEventListener("mousedown", onDown);
   }, [open, months, router, searchParams, currentYm]);
 
   function selectMonth(ym: string) {
@@ -113,15 +107,14 @@ export function ReportsMonthFilter({
   return (
     <div
       ref={wrapRef}
-      className={`relative shrink-0 transition-opacity ${busy ? "opacity-70" : ""}`}
+      className={`shrink-0 sm:relative transition-opacity ${busy ? "opacity-70" : ""}`}
       aria-busy={busy}
     >
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className={`${adminToolbarBtnBaseClass} max-w-[13rem] ${adminToolbarBtnIdleClass}`}
+        className={`${adminToolbarBtnBaseClass} ${adminToolbarBtnIdleClass}`}
         aria-expanded={open}
-        aria-haspopup="listbox"
         aria-label={summaryFull}
         title={summaryFull}
       >
@@ -132,7 +125,7 @@ export function ReportsMonthFilter({
           className={`size-4 shrink-0 opacity-70 transition ${open ? "rotate-180" : ""}`}
           fill="none"
           stroke="currentColor"
-          strokeWidth={2}
+          strokeWidth={1.75}
           aria-hidden
         >
           <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
@@ -140,35 +133,16 @@ export function ReportsMonthFilter({
       </button>
 
       {open ? (
-        <div className={panelClass} role="listbox" aria-label="Mes de la tienda">
-          <ul className="max-h-[min(20rem,50vh)] overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {months.map((ym) => {
-              const active = ym === selectedYm;
-              const label =
-                ym === currentYm
-                  ? `${sentenceCase(prettyYearMonthLabel(ym))} · hasta hoy`
-                  : sentenceCase(prettyYearMonthLabel(ym));
-              return (
-                <li key={ym}>
-                  <button
-                    type="button"
-                    role="option"
-                    aria-selected={active}
-                    disabled={busy}
-                    onMouseEnter={() => router.prefetch(hrefForMonth(ym))}
-                    onClick={() => selectMonth(ym)}
-                    className={`w-full rounded-lg px-3 py-2 text-left text-sm transition disabled:cursor-wait ${
-                      active
-                        ? "font-medium bg-[var(--admin-coral-mist)] text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100"
-                        : "font-medium text-zinc-800 hover:bg-zinc-100 dark:text-zinc-100 dark:hover:bg-zinc-800"
-                    }`}
-                  >
-                    {label}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+        <div className={`${reportsPanelClass} sm:right-auto sm:w-64`}>
+          <ReportsMonthList
+            label="Mes de la tienda"
+            months={months}
+            selectedYm={selectedYm}
+            disabled={busy}
+            noteFor={(ym) => (ym === currentYm ? "Hasta hoy" : null)}
+            onSelect={selectMonth}
+            onHover={(ym) => router.prefetch(hrefForMonth(ym))}
+          />
         </div>
       ) : null}
     </div>

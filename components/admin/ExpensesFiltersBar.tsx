@@ -2,12 +2,10 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { AdminDateInput } from "@/components/admin/product-form-primitives";
-import {
-  adminFilterInputClass,
-  adminFilterLabelClass,
-} from "@/lib/admin-ui";
+import { Search } from "lucide-react";
+import { AdminPeriodFilter } from "@/components/admin/AdminPeriodFilter";
 import { expenseConceptFilterOptions } from "@/lib/expense-concepts";
+import { panelInputClass, panelMutedClass } from "@/lib/panel-styles";
 
 function buildExpensesQuery(
   pathname: string,
@@ -32,6 +30,8 @@ type Props = {
   initialFrom: string;
   initialTo: string;
   conceptOptions?: string[];
+  /** Día de hoy en la hora de la tienda. */
+  today: string;
 };
 
 export function ExpensesFiltersBar({
@@ -40,6 +40,7 @@ export function ExpensesFiltersBar({
   initialFrom,
   initialTo,
   conceptOptions,
+  today,
 }: Props) {
   const router = useRouter();
   const pathname = usePathname();
@@ -80,75 +81,48 @@ export function ExpensesFiltersBar({
     concept && CONCEPT_OPTIONS.includes(concept) ? concept : "all";
 
   return (
-    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-12 lg:items-end lg:gap-3">
-      <div className="min-w-0 sm:col-span-2 lg:col-span-3">
-        <label htmlFor="expense-q" className={adminFilterLabelClass}>
-          Buscar
-        </label>
+    <div className="grid grid-cols-2 gap-2 lg:flex lg:flex-wrap">
+      <div className="relative col-span-2 min-w-0 lg:flex-1">
+        <Search
+          className={`pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 ${panelMutedClass}`}
+          strokeWidth={1.75}
+          aria-hidden
+        />
         <input
-          id="expense-q"
           name="q"
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Notas, texto…"
-          className={adminFilterInputClass}
+          placeholder="Concepto o nota"
+          className={`${panelInputClass} !pl-10`}
           autoComplete="off"
-          aria-label="Buscar por notas o texto"
+          aria-label="Buscar gastos por concepto o nota"
         />
       </div>
-      <div className="min-w-0 sm:col-span-2 lg:col-span-3">
-        <label htmlFor="expense-concept" className={adminFilterLabelClass}>
-          Concepto
-        </label>
-        <select
-          id="expense-concept"
-          value={conceptValue}
-          onChange={(e) => pushQuery({ concept: e.target.value })}
-          className={adminFilterInputClass}
-        >
-          <option value="all">Todos</option>
-          {CONCEPT_OPTIONS.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="min-w-0 lg:col-span-3">
-        <label htmlFor="expense-from" className={adminFilterLabelClass}>
-          Desde
-        </label>
-        <AdminDateInput
-          id="expense-from"
-          name="from"
-          value={from}
-          allowEmpty
-          emptyLabel="dd/mm/aaaa"
-          className={adminFilterInputClass}
-          onChange={(next) => {
-            setFrom(next);
-            pushQuery({ from: next });
-          }}
-        />
-      </div>
-      <div className="min-w-0 lg:col-span-3">
-        <label htmlFor="expense-to" className={adminFilterLabelClass}>
-          Hasta
-        </label>
-        <AdminDateInput
-          id="expense-to"
-          name="to"
-          value={to}
-          allowEmpty
-          emptyLabel="dd/mm/aaaa"
-          className={adminFilterInputClass}
-          onChange={(next) => {
-            setTo(next);
-            pushQuery({ to: next });
-          }}
-        />
-      </div>
+      <select
+        value={conceptValue}
+        onChange={(e) => pushQuery({ concept: e.target.value })}
+        className={`${panelInputClass} lg:!w-48`}
+        aria-label="Filtrar por concepto"
+      >
+        <option value="all">Conceptos</option>
+        {CONCEPT_OPTIONS.map((c) => (
+          <option key={c} value={c}>
+            {c}
+          </option>
+        ))}
+      </select>
+      <AdminPeriodFilter
+        today={today}
+        from={from}
+        to={to}
+        className="lg:!w-44"
+        onChange={(next) => {
+          if (next.from !== undefined) setFrom(next.from);
+          if (next.to !== undefined) setTo(next.to);
+          pushQuery(next);
+        }}
+      />
     </div>
   );
 }

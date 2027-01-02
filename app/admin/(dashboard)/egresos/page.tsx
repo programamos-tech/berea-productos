@@ -8,8 +8,11 @@ import {
   type ExpenseTableRow,
 } from "@/components/admin/ExpensesTable";
 import { NewExpenseModalHost } from "@/components/admin/NewExpenseForm";
-import { VentasPagination } from "@/components/admin/VentasPagination";
-import { currentYearMonthInReportStore } from "@/lib/admin-report-range";
+import { AdminPagination } from "@/components/admin/AdminPagination";
+import {
+  currentYearMonthInReportStore,
+  todayYmdInReportStore,
+} from "@/lib/admin-report-range";
 import { loadAdminPermissions } from "@/lib/load-admin-permissions";
 import { parseExpenseConceptFilter } from "@/lib/expense-concepts";
 import {
@@ -77,6 +80,7 @@ export default async function AdminEgresosPage({
   const supabase = await createSupabaseServerClient();
   const perm = await loadAdminPermissions();
   const canCancel = Boolean(perm?.permissions.egresos_crear);
+  const today = todayYmdInReportStore();
   const canCreate = Boolean(perm?.permissions.egresos_crear);
 
   const conceptFilterNames = await fetchExpenseConceptFilterNames(supabase);
@@ -226,7 +230,7 @@ export default async function AdminEgresosPage({
             </Link>
           ) : null}
           <ExpensesExportButton
-            defaultYearMonth={currentYearMonthInReportStore()}
+            currentYm={currentYearMonthInReportStore()}
           />
           {canCreate ? (
             <Link
@@ -245,7 +249,7 @@ export default async function AdminEgresosPage({
           fallback={
             <div
               role="status"
-              className="h-16 animate-pulse rounded-lg bg-zinc-100/80 dark:bg-zinc-800/60 motion-reduce:animate-none"
+              className="h-11 animate-pulse rounded-lg bg-zinc-100/80 dark:bg-zinc-800/60 motion-reduce:animate-none"
             >
               <span className="sr-only">Cargando filtros…</span>
             </div>
@@ -257,12 +261,13 @@ export default async function AdminEgresosPage({
             initialFrom={dateFrom ?? ""}
             initialTo={dateTo ?? ""}
             conceptOptions={conceptFilterNames}
+            today={today}
           />
         </Suspense>
 
-        <section className="min-h-0 border-t border-zinc-200/70 pt-4 dark:border-zinc-800">
+        <section className="mt-2 min-h-0">
           {expensesError ? (
-            <p className="py-6 text-sm text-[#8a5a00] dark:text-amber-300">
+            <p className="py-6 text-body text-[#8a5a00] dark:text-amber-300">
               No se pudieron aplicar los filtros: {expensesError}
             </p>
           ) : (
@@ -270,13 +275,14 @@ export default async function AdminEgresosPage({
               <ExpensesTable
                 rows={tableRows}
                 canCancel={canCancel}
+                today={today}
                 emptyMessage={
                   hasExplicitFilters
                     ? "No hay registros que coincidan con la búsqueda o las fechas."
                     : "Aún no hay gastos ni egresos registrados."
                 }
               />
-              <VentasPagination
+              <AdminPagination
                 page={page}
                 pageSize={EGRESOS_PAGE_SIZE}
                 total={total}
