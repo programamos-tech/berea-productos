@@ -25,7 +25,7 @@ import {
 /** Pantalla para quien tiene sesión pero ya no tiene acceso. */
 const ADMIN_NO_ACCESS_PATH = "/admin/sin-acceso";
 /** Pantalla de la cuenta bloqueada por falta de pago. */
-const ADMIN_BLOCKED_PATH = "/admin/bloqueado";
+const ADMIN_BLOCKED_PATH = "/admin/en-pausa";
 
 const ADMIN_AUTH_TIMEOUT_MS = 12_000;
 

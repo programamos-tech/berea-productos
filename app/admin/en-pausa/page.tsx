@@ -11,7 +11,7 @@ import { ACCOUNT_PAY_PATH } from "@/lib/platform-billing";
 export const dynamic = "force-dynamic";
 
 /** La cuenta no pagó a tiempo. Quien la administra puede pagar y reactivarla desde aquí. */
-export default async function AdminBloqueadoPage() {
+export default async function AdminEnPausaPage() {
   const [viewer, debts] = await Promise.all([requireBillingViewer(), loadAccountDebts()]);
   const today = todayYmdInReportStore();
   if (!accountIsBlocked(debts, today)) redirect("/admin");
@@ -19,11 +19,11 @@ export default async function AdminBloqueadoPage() {
   return (
     <AdminAuthShell>
       <div className="text-center">
-        <h1 className="text-2xl font-medium">El soporte del servidor no se ha pagado</h1>
+        <h1 className="text-2xl font-medium">Tu sistema está en pausa</h1>
         <p className="mt-3 text-body text-zinc-500 dark:text-zinc-400">
           {viewer.canPay
-            ? "Por eso el sistema está bloqueado. Tu información está guardada y vuelves a entrar apenas subas el comprobante."
-            : "Por eso el sistema está bloqueado. Pídele a quien administra el negocio que entre con su usuario y haga el pago."}
+            ? "Falta el pago del soporte del servidor. Tu información está segura y vuelves a entrar apenas subas el comprobante."
+            : "Falta el pago del soporte del servidor. Pídele a quien administra el negocio que entre con su usuario y lo haga."}
         </p>
         {viewer.canPay ? (
           <>

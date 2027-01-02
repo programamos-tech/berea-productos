@@ -110,7 +110,7 @@ function PlanModal({ tenantId, tradeName, plan, currentMonth, onClose }: Props &
         </div>
 
         <label className="mt-4 block">
-          <span className={panelLabelClass}>Si no paga, bloquear el sistema</span>
+          <span className={panelLabelClass}>Si no paga, poner el sistema en pausa</span>
           <select
             name="block_after_days"
             value={block ?? ""}
@@ -142,7 +142,7 @@ function PlanModal({ tenantId, tradeName, plan, currentMonth, onClose }: Props &
             <div>
               <p className={`text-body ${panelStrongClass}`}>Pausar los cobros</p>
               <p className={`text-caption ${panelMutedClass}`}>
-                No se crean cobros nuevos ni se bloquea el sistema.
+                No se crean cobros nuevos ni el sistema entra en pausa.
               </p>
             </div>
             <PanelSwitch label="Pausar los cobros" checked={paused} disabled={pending} onToggle={() => setPaused((on) => !on)} />

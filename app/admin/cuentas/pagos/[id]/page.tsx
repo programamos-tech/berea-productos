@@ -110,8 +110,8 @@ export default async function AdminPagosCuentaPage({
                       : `paga el ${plan.billingDay}`
                 }${
                   plan.blockAfterDays === null
-                    ? " · no se bloquea"
-                    : ` · se bloquea ${plan.blockAfterDays === 1 ? "1 día" : `${plan.blockAfterDays} días`} después`
+                    ? " · nunca entra en pausa"
+                    : ` · entra en pausa ${plan.blockAfterDays === 1 ? "1 día" : `${plan.blockAfterDays} días`} después`
                 }`
               : "Todavía no tiene mensualidad"}
             {" · "}

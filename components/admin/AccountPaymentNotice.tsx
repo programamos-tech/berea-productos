@@ -27,7 +27,7 @@ export async function AccountPaymentNotice() {
       <span>
         El soporte del servidor {when}.
         {overdue && debt.blocksOn
-          ? ` Sin el pago, el sistema se bloquea el ${prettyReportDayLabel(debt.blocksOn)}.`
+          ? ` Si no alcanzas a pagar, el sistema entra en pausa el ${prettyReportDayLabel(debt.blocksOn)}.`
           : ""}{" "}
         <Link href={ACCOUNT_PAY_PATH} className={`font-medium ${panelLinkClass}`}>
           Pagar
