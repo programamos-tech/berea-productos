@@ -16,7 +16,7 @@ export default async function AdminBannersPage({ searchParams }: Props) {
   return (
     <div className="w-full min-w-0">
       <div className="border-b border-zinc-100 pb-6 dark:border-zinc-800">
-        <h1 className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 sm:text-2xl md:text-3xl">
+        <h1 className="text-[22px] font-medium leading-tight tracking-[-0.01em] text-zinc-900 sm:text-[28px] dark:text-zinc-100">
           Banners
         </h1>
         <p className="mt-1 max-w-2xl text-sm text-zinc-600 dark:text-zinc-400">

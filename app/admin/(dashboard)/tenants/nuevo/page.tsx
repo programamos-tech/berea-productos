@@ -19,7 +19,7 @@ export default async function TenantOnboardingPage() {
         <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400">
           Berea · Sistema
         </p>
-        <h1 className="mt-0.5 text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+        <h1 className="text-[22px] font-medium leading-tight tracking-[-0.01em] text-zinc-900 sm:text-[28px] dark:text-zinc-100">
           Nueva tienda
         </h1>
         <p className="mt-1 max-w-xl text-xs text-zinc-500 dark:text-zinc-400">

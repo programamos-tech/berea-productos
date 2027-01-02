@@ -64,11 +64,11 @@ function errorMessage(code: string | undefined) {
     case "amount":
       return "Monto inválido.";
     case "kind":
-      return "Elegí si es gasto o egreso.";
+      return "Elige si es gasto o egreso.";
     case "scope":
-      return "Elegí si es caja del turno o cuenta mensual.";
+      return "Elige si es caja del turno o cuenta mensual.";
     case "payment":
-      return "En cuenta mensual usá transferencia, tarjeta, efectivo acumulado u otro.";
+      return "En cuenta mensual usa transferencia, tarjeta, efectivo acumulado u otro.";
     case "db":
       return adminCreateFailedMessage("expense");
     default:
@@ -256,13 +256,13 @@ export function NewExpenseModal({
           role="dialog"
           aria-modal="true"
           aria-labelledby="new-expense-title"
-          className="pointer-events-auto flex max-h-[min(92dvh,880px)] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-zinc-200/90 bg-white shadow-2xl dark:border-zinc-700 dark:bg-zinc-900"
+          className="pointer-events-auto flex max-h-[min(92dvh,880px)] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-zinc-200/90 bg-white shadow-lg shadow-zinc-900/10 dark:border-zinc-700 dark:bg-zinc-900"
         >
         <div className="flex shrink-0 items-start justify-between gap-3 border-b border-zinc-100 px-5 py-4 dark:border-zinc-800 sm:px-6">
           <div className="min-w-0">
             <h2
               id="new-expense-title"
-              className="text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-100"
+              className="text-lg font-medium tracking-tight text-zinc-900 dark:text-zinc-100"
             >
               Nuevo gasto o egreso
             </h2>
@@ -288,7 +288,7 @@ export function NewExpenseModal({
         >
           <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4 sm:px-6">
             {err ? (
-              <p className="rounded-xl border border-red-100 bg-red-50 px-3 py-2.5 text-sm text-red-900 dark:border-red-900/50 dark:bg-red-950/35 dark:text-red-100">
+              <p className="text-[15px] text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">
                 {err}
               </p>
             ) : null}
@@ -319,11 +319,11 @@ export function NewExpenseModal({
                           className={choiceRadio}
                           required
                         />
-                        <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                        <span className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
                           {opt.label}
                         </span>
                       </span>
-                      <span className="mt-1 block pl-5 text-[11px] leading-snug text-zinc-500 dark:text-zinc-400">
+                      <span className="mt-1 block pl-5 text-sm leading-snug text-zinc-500 dark:text-zinc-400">
                         {opt.value === "gasto"
                           ? "Operativo del negocio"
                           : "Impuestos SAS"}
@@ -361,11 +361,11 @@ export function NewExpenseModal({
                           className={choiceRadio}
                           required
                         />
-                        <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                        <span className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
                           {opt.label}
                         </span>
                       </span>
-                      <span className="mt-1 block pl-5 text-[11px] leading-snug text-zinc-500 dark:text-zinc-400">
+                      <span className="mt-1 block pl-5 text-sm leading-snug text-zinc-500 dark:text-zinc-400">
                         {opt.value === "diario"
                           ? "Si es efectivo, baja el cierre"
                           : "No toca el cierre de caja"}
@@ -386,8 +386,8 @@ export function NewExpenseModal({
                   onChange={setAmountCents}
                 />
               </div>
-              <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-                Escribí solo números; se formatea solo.
+              <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+                Escribe solo números; se formatea solo.
               </p>
             </div>
 
@@ -425,7 +425,7 @@ export function NewExpenseModal({
                   className={`${inputClass} mt-2`}
                   aria-label="Seleccionar a quién se le pagó el turno"
                 >
-                  <option value="">Elegí a quién se le pagó el turno…</option>
+                  <option value="">Elige a quién se le pagó el turno…</option>
                   {turnWorkers.map((w) => (
                     <option key={w.id} value={w.id}>
                       {w.label}
@@ -459,7 +459,7 @@ export function NewExpenseModal({
                       key={opt.value}
                       type="button"
                       onClick={() => setPaymentMethod(opt.value)}
-                      className={`rounded-xl border px-2 py-2.5 text-center text-xs font-semibold transition sm:text-sm ${
+                      className={`rounded-xl border px-2 py-2.5 text-center text-xs font-medium transition sm:text-sm ${
                         selected ? choiceSelected : choiceIdle
                       }`}
                     >
@@ -469,7 +469,7 @@ export function NewExpenseModal({
                 })}
               </div>
               {expenseScope === "mensual" && paymentMethod === "efectivo_acumulado" ? (
-                <p className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
+                <p className="mt-1.5 text-sm text-zinc-500 dark:text-zinc-400">
                   Sale del efectivo juntado de cajas anteriores. No baja el cierre de hoy.
                 </p>
               ) : null}
@@ -512,7 +512,7 @@ export function NewExpenseModal({
             <AdminFormSubmitButton
               pendingLabel="Registrando…"
               disabled={submitBlocked}
-              className="rounded-lg border border-[var(--admin-coral)] bg-[var(--admin-coral)] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:border-[var(--admin-coral-hover)] hover:bg-[var(--admin-coral-hover)] disabled:cursor-not-allowed disabled:border-zinc-200 disabled:bg-zinc-200 disabled:text-zinc-500 dark:disabled:border-zinc-700 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500"
+              className="rounded-lg border border-[var(--admin-coral)] bg-[var(--admin-coral)] px-5 py-2.5 text-sm font-medium text-white transition hover:border-[var(--admin-coral-hover)] hover:bg-[var(--admin-coral-hover)] disabled:cursor-not-allowed disabled:border-zinc-200 disabled:bg-zinc-200 disabled:text-zinc-500 dark:disabled:border-zinc-700 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500"
             >
               {expenseKind === "egreso" ? "Registrar egreso" : "Registrar gasto"}
             </AdminFormSubmitButton>

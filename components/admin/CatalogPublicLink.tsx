@@ -65,8 +65,8 @@ export function CatalogPublicLink({ url }: { url: string }) {
           <ExternalLink className="size-4" strokeWidth={2} aria-hidden />
         </a>
       </div>
-      <p className="mt-1.5 text-[11px] text-zinc-500">
-        Copiá el link para enviárselo a tus clientes, o entrá a la tienda.
+      <p className="mt-1.5 text-sm text-zinc-500">
+        Copia el enlace para enviárselo a tus clientes, o entra a la tienda.
       </p>
     </div>
   );

@@ -42,7 +42,7 @@ const SUBTITLES: Partial<Record<AccountModuleId, string>> = {
 };
 
 const thClass =
-  "pb-2 pr-4 text-left text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500";
+  "pb-3 pr-4 text-left text-zinc-500 text-sm font-normal";
 
 export const MOCK_CREDITS: CreditListRow[] = [
   {

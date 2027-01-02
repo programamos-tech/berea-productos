@@ -6,13 +6,13 @@ import { deleteKitAction } from "@/app/actions/admin/kits";
 import { adminButtonCancelClass } from "@/lib/admin-ui";
 
 const btnIcon =
-  "inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-zinc-300 bg-white text-zinc-700 transition hover:border-zinc-400 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:border-zinc-600 dark:hover:bg-zinc-800";
+  "inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-zinc-300 bg-white text-zinc-700 transition hover:border-zinc-400 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:border-zinc-600 dark:hover:bg-zinc-800";
 
 const btnPrimary =
-  "inline-flex h-8 shrink-0 items-center justify-center rounded-lg border border-[var(--admin-coral)] bg-[var(--admin-coral)] px-2.5 text-xs font-medium text-white transition hover:border-[var(--admin-coral-hover)] hover:bg-[var(--admin-coral-hover)]";
+  "inline-flex h-11 shrink-0 items-center justify-center rounded-lg border border-zinc-300 bg-white px-4 text-[15px] font-medium text-zinc-900 transition hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:hover:bg-zinc-800";
 
 const dialogClass =
-  "fixed left-1/2 top-1/2 z-[200] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-zinc-200 bg-white p-6 text-zinc-900 shadow-2xl max-h-[min(90dvh,100%)] overflow-y-auto dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 [&::backdrop]:bg-zinc-950/50";
+  "fixed left-1/2 top-1/2 z-[200] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-xl border border-zinc-200 bg-white p-6 text-zinc-900 shadow-lg shadow-zinc-900/10 max-h-[min(90dvh,100%)] overflow-y-auto dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 [&::backdrop]:bg-zinc-950/50";
 
 type Props = {
   kitId: string;
@@ -86,13 +86,13 @@ export function AdminKitDetailToolbar({ kitId, kitName, canEdit }: Props) {
           >
             <h2
               id="kit-delete-dialog-title"
-              className="text-lg font-semibold text-zinc-900 dark:text-zinc-100"
+              className="text-lg font-medium text-zinc-900 dark:text-zinc-100"
             >
               ¿Eliminar este kit?
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
               Se va a borrar{" "}
-              <span className="font-semibold text-zinc-800 dark:text-zinc-200">
+              <span className="font-medium text-zinc-800 dark:text-zinc-200">
                 «{kitName}»
               </span>{" "}
               del catálogo. Esta acción no se puede deshacer.
@@ -110,7 +110,7 @@ export function AdminKitDetailToolbar({ kitId, kitName, canEdit }: Props) {
                 type="button"
                 disabled={pending}
                 onClick={confirmDelete}
-                className="rounded-lg border border-red-600 bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-50"
+                className="rounded-lg border border-[#b3434a] bg-[#b3434a] px-4 text-[15px] font-medium text-white transition hover:bg-[#9c383f] disabled:opacity-50 inline-flex h-11 items-center justify-center"
               >
                 {pending ? "Eliminando…" : "Eliminar"}
               </button>
@@ -118,27 +118,6 @@ export function AdminKitDetailToolbar({ kitId, kitName, canEdit }: Props) {
           </dialog>
         </>
       ) : null}
-      <Link
-        href="/admin/kits"
-        className={btnIcon}
-        title="Volver a kits"
-        aria-label="Volver a kits"
-      >
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={2}
-          className="size-4"
-          aria-hidden
-        >
-          <path
-            d="m15 18-6-6 6-6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      </Link>
     </div>
   );
 }

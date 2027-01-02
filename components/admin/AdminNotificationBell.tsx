@@ -85,23 +85,23 @@ export function AdminNotificationBell({ className }: { className?: string }) {
       >
         <IconBell className="size-5" />
         {unreadCount > 0 ? (
-          <span className="absolute right-1 top-1 flex min-w-[1.1rem] items-center justify-center rounded-full bg-amber-600 px-1 text-[10px] font-bold leading-none text-white">
+          <span className="absolute right-1 top-1 flex min-w-[1.1rem] items-center justify-center rounded-full bg-amber-600 px-1 text-xs font-medium leading-none text-white">
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         ) : null}
       </button>
 
       {panelOpen ? (
-        <div className="absolute right-0 top-full z-[80] mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xl dark:border-zinc-700 dark:bg-zinc-900">
+        <div className="absolute right-0 top-full z-[80] mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-lg shadow-zinc-900/10 dark:border-zinc-700 dark:bg-zinc-900">
           <div className="flex items-center justify-between gap-2 border-b border-zinc-100 px-4 py-3 dark:border-zinc-800">
-            <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+            <p className="text-zinc-500 text-sm">
               Avisos
             </p>
             {unreadCount > 0 ? (
               <button
                 type="button"
                 onClick={markAllRead}
-                className="text-[11px] font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+                className="text-sm font-medium text-[var(--admin-profit)] dark:text-[var(--admin-profit-dark)] hover:underline"
               >
                 Marcar leídas
               </button>
@@ -115,7 +115,7 @@ export function AdminNotificationBell({ className }: { className?: string }) {
             <div className="max-h-[min(28rem,70vh)] overflow-y-auto">
               {ordersEnabled ? (
                 <section>
-                  <p className="px-4 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400">
+                  <p className="px-4 pb-1 pt-3 text-zinc-500 text-sm">
                     Pedidos nuevos
                   </p>
                   {notifications.length === 0 ? (
@@ -141,18 +141,18 @@ export function AdminNotificationBell({ className }: { className?: string }) {
                             ].join(" ")}
                           >
                             <div className="flex items-start justify-between gap-2">
-                              <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                              <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
                                 #{ventaNumeroReferencia(n.id)} · {n.customerName}
                               </p>
                               {!n.read ? (
                                 <span className="mt-1 size-2 shrink-0 rounded-full bg-emerald-500" />
                               ) : null}
                             </div>
-                            <p className="mt-0.5 text-xs text-zinc-500">
+                            <p className="mt-0.5 text-sm text-zinc-500">
                               {webOrderPaymentLabel(n.checkoutPaymentMethod)} ·{" "}
                               {formatCop(n.totalCents)}
                             </p>
-                            <p className="mt-1 text-[11px] text-zinc-400">
+                            <p className="mt-1 text-sm text-zinc-500">
                               {formatStoreDateTime(n.createdAt, {
                                 dateStyle: "short",
                                 timeStyle: "short",
@@ -168,7 +168,7 @@ export function AdminNotificationBell({ className }: { className?: string }) {
 
               {stockEnabled ? (
                 <section>
-                  <p className="px-4 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400">
+                  <p className="px-4 pb-1 pt-3 text-zinc-500 text-sm">
                     Stock bajo
                   </p>
                   {lowStock.length === 0 ? (
@@ -196,7 +196,7 @@ export function AdminNotificationBell({ className }: { className?: string }) {
                             ].join(" ")}
                           >
                             <div className="flex items-start justify-between gap-2">
-                              <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                              <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
                                 {n.name}
                               </p>
                               {!n.read ? (
@@ -207,7 +207,7 @@ export function AdminNotificationBell({ className }: { className?: string }) {
                                 />
                               ) : null}
                             </div>
-                            <p className="mt-0.5 text-xs text-zinc-500">
+                            <p className="mt-0.5 text-sm text-zinc-500">
                               {n.reference ? `${n.reference} · ` : ""}
                               {stockLabel(n.quantity)}
                             </p>
@@ -221,7 +221,7 @@ export function AdminNotificationBell({ className }: { className?: string }) {
                       href="/admin/products?status=low"
                       prefetch={false}
                       onClick={() => setPanelOpen(false)}
-                      className="block px-4 py-3 text-center text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+                      className="block px-4 py-3 text-center text-xs font-medium text-[var(--admin-profit)] dark:text-[var(--admin-profit-dark)] hover:underline"
                     >
                       Ver el inventario
                     </Link>

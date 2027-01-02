@@ -1,3 +1,4 @@
+import { AdminBackLink } from "@/components/admin/AdminBackLink";
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
@@ -21,10 +22,10 @@ export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ id: string }> };
 
 const labelClass =
-  "text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500";
+  "text-zinc-500 text-sm";
 
 const th =
-  "pb-2 pr-4 text-left text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500";
+  "pb-3 pr-4 text-left text-zinc-500 text-sm font-normal";
 
 const metaSep = "text-zinc-300 dark:text-zinc-600";
 const metaText = "text-zinc-700 dark:text-zinc-300";
@@ -54,11 +55,6 @@ export default async function AdminKitDetailPage({ params }: Props) {
     (kit.description && String(kit.description).trim()) ||
     "Sin descripción cargada.";
 
-  const crumb =
-    kit.name.trim().length > 40
-      ? `${kit.name.trim().slice(0, 39)}…`
-      : kit.name.trim();
-
   const margenPct =
     margin.marginPercent != null
       ? Math.round(margin.marginPercent)
@@ -70,17 +66,8 @@ export default async function AdminKitDetailPage({ params }: Props) {
     <div className="flex w-full min-w-0 max-w-none flex-col gap-4">
       <header className="flex flex-wrap items-start justify-between gap-2 gap-y-2">
         <div className="min-w-0">
-          <p className="text-[11px] text-zinc-500">
-            <Link
-              href="/admin/kits"
-              className="hover:text-zinc-800 dark:hover:text-zinc-200"
-            >
-              Kits
-            </Link>
-            <span className="mx-1.5 text-zinc-400">/</span>
-            {crumb}
-          </p>
-          <h1 className="mt-0.5 text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 sm:text-2xl">
+          <AdminBackLink href="/admin/kits">Kits</AdminBackLink>
+          <h1 className="text-[22px] font-medium leading-tight tracking-[-0.01em] text-zinc-900 sm:text-[28px] dark:text-zinc-100">
             {kit.name}
           </h1>
           <p className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-sm text-zinc-500">
@@ -105,8 +92,8 @@ export default async function AdminKitDetailPage({ params }: Props) {
             <span
               className={
                 available
-                  ? "font-medium text-emerald-700 dark:text-emerald-400"
-                  : "font-medium text-amber-800 dark:text-amber-300"
+                  ? "font-medium text-[var(--admin-profit)] dark:text-[var(--admin-profit-dark)]"
+                  : "font-medium text-[#8a5a00] dark:text-amber-300"
               }
             >
               {available ? "Disponible" : "Sin stock para armar"}
@@ -146,7 +133,7 @@ export default async function AdminKitDetailPage({ params }: Props) {
           <div>
             <p className={labelClass}>Datos</p>
             <div className="mt-2 max-h-[min(40dvh,18rem)] overflow-x-auto overflow-y-auto lg:max-h-none">
-              <table className="min-w-full text-left text-[13px] leading-snug sm:text-sm">
+              <table className="min-w-full text-left text-sm leading-snug sm:text-sm">
                 <thead className="sticky top-0 z-[1] bg-white dark:bg-zinc-950">
                   <tr className="border-b border-zinc-200/70 dark:border-zinc-800">
                     <th className={th}>Publicado</th>
@@ -181,7 +168,7 @@ export default async function AdminKitDetailPage({ params }: Props) {
               <p className="mt-2 text-sm text-zinc-500">Sin productos.</p>
             ) : (
               <div className="mt-2 max-h-[min(52dvh,28rem)] overflow-x-auto overflow-y-auto lg:max-h-none">
-                <table className="min-w-full text-left text-[13px] leading-snug sm:text-sm">
+                <table className="min-w-full text-left text-sm leading-snug sm:text-sm">
                   <thead className="sticky top-0 z-[1] bg-white dark:bg-zinc-950">
                     <tr className="border-b border-zinc-200/70 dark:border-zinc-800">
                       <th className={th}>Producto</th>
@@ -220,7 +207,7 @@ export default async function AdminKitDetailPage({ params }: Props) {
                               </span>
                             )}
                           </td>
-                          <td className="whitespace-nowrap py-2.5 pr-4 align-middle font-mono text-[13px] text-zinc-600 dark:text-zinc-400">
+                          <td className="whitespace-nowrap py-2.5 pr-4 align-middle text-sm text-zinc-600 dark:text-zinc-400">
                             {ref}
                           </td>
                           <td className="whitespace-nowrap py-2.5 pr-4 align-middle tabular-nums text-zinc-800 dark:text-zinc-200">
@@ -242,7 +229,7 @@ export default async function AdminKitDetailPage({ params }: Props) {
         <aside className="shrink-0 space-y-5 border-t border-zinc-200/70 pt-4 dark:border-zinc-800 lg:sticky lg:top-3 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0 dark:lg:border-zinc-800">
           <div>
             <p className={labelClass}>Precio de venta</p>
-            <p className="mt-1.5 text-2xl font-semibold tabular-nums tracking-tight text-zinc-900 dark:text-zinc-50">
+            <p className="mt-1.5 text-2xl font-medium tabular-nums tracking-tight text-zinc-900 dark:text-zinc-50">
               {formatCop(margin.saleCents)}
             </p>
             {kit.pricing_mode === "sum_discount" &&

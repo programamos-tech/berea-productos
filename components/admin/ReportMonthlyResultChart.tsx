@@ -1,39 +1,26 @@
 import Link from "next/link";
-import { formatCop, formatCopCompact } from "@/lib/money";
+import { formatCop } from "@/lib/money";
 import type { MonthlyPulsePoint } from "@/lib/admin-report-monthly-pulse";
-import { REPORT_CHART } from "@/components/admin/ReportSalesWeekTrendChart";
+import {
+  panelMutedClass,
+  panelSectionTitleClass,
+  panelStrongClass,
+} from "@/lib/panel-styles";
 
 function monthHref(yearMonth: string, isCurrent: boolean): string {
   if (isCurrent) return "/admin";
   return `/admin?mes=${encodeURIComponent(yearMonth)}`;
 }
 
-function monthAbbrev(shortLabel: string): string {
-  return shortLabel.slice(0, 3);
+/** Los montos se guardan en pesos; la gráfica los muestra en millones. */
+function inMillions(value: number): string {
+  const millions = value / 1_000_000;
+  return millions.toLocaleString("es-CO", {
+    maximumFractionDigits: Math.abs(millions) >= 100 ? 0 : 1,
+  });
 }
 
-function smoothLine(pts: Array<{ x: number; y: number }>): string {
-  if (pts.length === 0) return "";
-  if (pts.length === 1) return `M ${pts[0].x} ${pts[0].y}`;
-  let d = `M ${pts[0].x} ${pts[0].y}`;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const p0 = pts[Math.max(0, i - 1)];
-    const p1 = pts[i];
-    const p2 = pts[i + 1];
-    const p3 = pts[Math.min(pts.length - 1, i + 2)];
-    const cp1x = p1.x + (p2.x - p0.x) / 6;
-    const cp1y = p1.y + (p2.y - p0.y) / 6;
-    const cp2x = p2.x - (p3.x - p1.x) / 6;
-    const cp2y = p2.y - (p3.y - p1.y) / 6;
-    d += ` C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${p2.x} ${p2.y}`;
-  }
-  return d;
-}
-
-/**
- * Ingresos vs egresos por mes: responde “¿la tienda vende más o gasta más?”
- * (no repite la ganancia/pérdida de las métricas de arriba).
- */
+/** Ingresos y gastos por mes. Cada mes abre su reporte. */
 export function ReportMonthlyResultChart({
   months,
   highlightYearMonth,
@@ -43,14 +30,13 @@ export function ReportMonthlyResultChart({
   highlightYearMonth?: string | null;
   showExpenses?: boolean;
 }) {
+  const title = showExpenses ? "Ingresos y gastos por mes" : "Ingresos por mes";
+
   if (months.length === 0) {
     return (
-      <div className="flex min-h-[12rem] w-full flex-col justify-center">
-        <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-          <span className="sm:hidden">{showExpenses ? "Ingresos y gastos" : "Ingresos"}</span>
-          <span className="hidden sm:inline">{showExpenses ? "Ingresos vs egresos" : "Ingresos"}</span>
-        </h2>
-        <p className="mt-2 text-sm text-zinc-500">
+      <div className="w-full">
+        <h2 className={panelSectionTitleClass}>{title}</h2>
+        <p className={`mt-2 text-[15px] ${panelMutedClass}`}>
           {showExpenses
             ? "Cuando haya ventas, verás si cada mes entra más de lo que sale."
             : "Cuando haya ventas, verás cómo entran mes a mes."}
@@ -59,234 +45,98 @@ export function ReportMonthlyResultChart({
     );
   }
 
-  const maxVal = Math.max(
+  const max = Math.max(
     ...months.map((m) =>
       showExpenses ? Math.max(m.ingresosConIva, m.egresos) : m.ingresosConIva,
     ),
     1,
   );
-  const yMax = maxVal * 1.08;
-
-  const chartW = 1000;
-  const chartH = 260;
-  const padL = 52;
-  const padR = 16;
-  const padT = 14;
-  const padB = 36;
-  const plotW = chartW - padL - padR;
-  const plotH = chartH - padT - padB;
-
-  const xAt = (i: number) => {
-    if (months.length === 1) return padL + plotW / 2;
-    return padL + (i / Math.max(1, months.length - 1)) * plotW;
-  };
-  const yAt = (v: number) => padT + plotH - (Math.max(0, v) / yMax) * plotH;
-
-  const ingresosPts = months.map((m, i) => ({
-    x: xAt(i),
-    y: yAt(m.ingresosConIva),
-  }));
-  const egresosPts = months.map((m, i) => ({
-    x: xAt(i),
-    y: yAt(m.egresos),
-  }));
-  const ingresosPath = smoothLine(ingresosPts);
-  const egresosPath = smoothLine(egresosPts);
-  const areaPath =
-    ingresosPts.length > 0
-      ? `${ingresosPath} L ${ingresosPts[ingresosPts.length - 1].x} ${padT + plotH} L ${ingresosPts[0].x} ${padT + plotH} Z`
-      : "";
-
-  const gridSteps = 4;
-  const yTicks: number[] = [];
-  for (let s = 0; s <= gridSteps; s += 1) yTicks.push((yMax * s) / gridSteps);
-
-  const fillId = "reportsIncomeExpenseFill";
+  const pct = (v: number) => `${(Math.max(0, v) / max) * 100}%`;
 
   return (
-    <div className="flex w-full min-w-0 flex-col">
-      <div className="mb-2 min-w-0 shrink-0">
-        <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-          <span className="sm:hidden">{showExpenses ? "Ingresos y gastos" : "Ingresos"}</span>
-          <span className="hidden sm:inline">{showExpenses ? "Ingresos vs egresos" : "Ingresos"}</span>
-        </h2>
-        <p className="mt-0.5 hidden text-[11px] leading-snug text-zinc-500 sm:block">
-          {showExpenses
-            ? "Lo que entra a la caja de ventas vs lo que sale en gastos"
-            : "Lo que entra a la caja de ventas"}
-        </p>
+    <div className="w-full min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
+        <h2 className={panelSectionTitleClass}>{title}</h2>
+        {showExpenses ? (
+          <p className={`flex gap-4 text-sm ${panelMutedClass}`}>
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                className="size-2.5 rounded-[3px] bg-[#cfc2f8] dark:bg-[#5b4a8f]"
+                aria-hidden
+              />
+              Ingresos
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                className="size-2.5 rounded-[3px] bg-[#a8a4b3] dark:bg-zinc-500"
+                aria-hidden
+              />
+              Gastos
+            </span>
+          </p>
+        ) : null}
       </div>
 
-      <svg
-        viewBox={`0 0 ${chartW} ${chartH}`}
-        className="block max-w-full w-full shrink-0 overflow-hidden touch-pan-y"
-        style={{ aspectRatio: `${chartW} / ${chartH}` }}
-        preserveAspectRatio="xMidYMid meet"
-        role="img"
-        aria-label="Ingresos y egresos por mes"
-      >
-        <defs>
-          <linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
-            <stop
-              offset="0%"
-              stopColor="var(--admin-chart-line, var(--admin-coral))"
-              stopOpacity="0.22"
-            />
-            <stop
-              offset="100%"
-              stopColor="var(--admin-chart-line, var(--admin-coral))"
-              stopOpacity="0"
-            />
-          </linearGradient>
-        </defs>
-
-        {yTicks.map((tick, idx) => {
-          const y = yAt(tick);
+      <ol className="mt-5 flex gap-1 sm:gap-2" aria-label={title}>
+        {months.map((m) => {
+          const selected = highlightYearMonth
+            ? highlightYearMonth === m.yearMonth
+            : m.isCurrent;
+          const detail = showExpenses
+            ? `${m.label}: ingresos ${formatCop(m.ingresosConIva)}, gastos ${formatCop(m.egresos)}`
+            : `${m.label}: ingresos ${formatCop(m.ingresosConIva)}`;
           return (
-            <g key={`g-${idx}`}>
-              {idx > 0 ? (
-                <line
-                  x1={padL}
-                  y1={y}
-                  x2={padL + plotW}
-                  y2={y}
-                  stroke="currentColor"
-                  className="text-zinc-200 dark:text-zinc-800"
-                  strokeWidth={1}
-                />
-              ) : null}
-              <text
-                x={padL - 8}
-                y={y + 3}
-                textAnchor="end"
-                className="fill-zinc-500"
-                style={{ fontSize: "10px" }}
-              >
-                {tick === 0 ? "$0" : formatCopCompact(Math.round(tick))}
-              </text>
-            </g>
-          );
-        })}
-
-        <path d={areaPath} fill={`url(#${fillId})`} />
-        {showExpenses ? (
-        <path
-          d={egresosPath}
-          fill="none"
-          stroke={REPORT_CHART.secondary}
-          strokeWidth={1.75}
-          strokeDasharray="5 5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        ) : null}
-        <path
-          d={ingresosPath}
-          fill="none"
-          stroke="var(--admin-chart-line, var(--admin-coral))"
-          strokeWidth={2.25}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-
-        {months.map((m, i) => {
-          const selected = highlightYearMonth === m.yearMonth;
-          const spendsMore = m.egresos > m.ingresosConIva && m.ingresosConIva > 0;
-          return (
-            <g key={m.yearMonth}>
-              <a
+            <li key={m.yearMonth} className="min-w-0 flex-1">
+              <Link
                 href={monthHref(m.yearMonth, m.isCurrent)}
-                aria-label={
-                  showExpenses
-                    ? `${m.label}: ingresos ${formatCop(m.ingresosConIva)}, egresos ${formatCop(m.egresos)}`
-                    : `${m.label}: ingresos ${formatCop(m.ingresosConIva)}`
-                }
+                prefetch={false}
+                title={detail}
+                aria-label={detail}
+                className="group block rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-[var(--admin-coral)]/50"
               >
-                {selected ? (
-                  <circle
-                    cx={xAt(i)}
-                    cy={yAt(m.ingresosConIva)}
-                    r={10}
-                    fill="var(--admin-chart-line, var(--admin-coral))"
-                    fillOpacity={0.14}
-                  />
-                ) : null}
-                <circle
-                  cx={xAt(i)}
-                  cy={yAt(m.ingresosConIva)}
-                  r={selected ? 4.5 : 3.5}
-                  fill="#09090b"
-                  stroke="var(--admin-chart-line, var(--admin-coral))"
-                  strokeWidth={1.75}
-                  className="dark:fill-zinc-950"
-                />
-                {showExpenses ? (
-                <circle
-                  cx={xAt(i)}
-                  cy={yAt(m.egresos)}
-                  r={2.75}
-                  fill="#09090b"
-                  stroke={
-                    spendsMore ? REPORT_CHART.negative : REPORT_CHART.secondary
-                  }
-                  strokeWidth={1.5}
-                  className="dark:fill-zinc-950"
-                />
-                ) : null}
-                <title>
-                  {showExpenses
-                    ? `${m.label}\nIngresos ${formatCop(m.ingresosConIva)}\nEgresos ${formatCop(m.egresos)}`
-                    : `${m.label}\nIngresos ${formatCop(m.ingresosConIva)}`}
-                </title>
-              </a>
-              <text
-                x={xAt(i)}
-                y={chartH - 8}
-                textAnchor="middle"
-                className={
-                  selected || m.isCurrent
-                    ? "fill-zinc-800 dark:fill-zinc-200"
-                    : "fill-zinc-500"
-                }
-                style={{
-                  fontSize: "10px",
-                  fontWeight: selected || m.isCurrent ? 600 : 400,
-                }}
-              >
-                {monthAbbrev(m.shortLabel)}
-              </text>
-            </g>
+                <span className="flex h-52 items-end justify-center gap-0.5 pt-6 sm:gap-1">
+                  <span className="relative flex h-full w-full max-w-7 items-end">
+                    <span
+                      className={`relative block min-h-[3px] w-full rounded-t-md transition-colors ${
+                        selected
+                          ? "bg-[var(--admin-coral)]"
+                          : "bg-[#e5defc] group-hover:bg-[#cfc2f8] dark:bg-[#3a3058] dark:group-hover:bg-[#5b4a8f]"
+                      }`}
+                      style={{ height: pct(m.ingresosConIva) }}
+                    >
+                      <span
+                        className={`absolute bottom-full left-1/2 mb-1 -translate-x-1/2 text-xs sm:text-[13px] ${
+                          selected
+                            ? panelStrongClass
+                            : `max-sm:hidden ${panelMutedClass}`
+                        }`}
+                      >
+                        {inMillions(m.ingresosConIva)}
+                      </span>
+                    </span>
+                  </span>
+                  {showExpenses ? (
+                    <span
+                      className="block min-h-[3px] w-1.5 shrink-0 rounded-t-[3px] bg-[#a8a4b3] sm:w-2 dark:bg-zinc-500"
+                      style={{ height: pct(m.egresos) }}
+                    />
+                  ) : null}
+                </span>
+                <span
+                  className={`mt-2 block text-center text-xs sm:text-sm ${
+                    selected ? panelStrongClass : panelMutedClass
+                  }`}
+                >
+                  {m.shortLabel.slice(0, 3)}
+                </span>
+              </Link>
+            </li>
           );
         })}
-      </svg>
-
-      <div className="mt-1 flex shrink-0 flex-wrap items-center justify-center gap-4 text-[11px] text-zinc-500">
-        <span className="inline-flex items-center gap-1.5">
-          <span
-            className="inline-block h-0.5 w-4 rounded-full bg-[var(--admin-chart-line,var(--admin-coral))]"
-            aria-hidden
-          />
-          Ingresos
-        </span>
-        {showExpenses ? (
-        <span className="inline-flex items-center gap-1.5">
-          <span
-            className="inline-block h-0 w-4 border-t border-dashed"
-            style={{ borderColor: REPORT_CHART.secondary }}
-            aria-hidden
-          />
-          Egresos
-        </span>
-        ) : null}
-      </div>
-
-      <nav className="sr-only" aria-label="Abrir un mes">
-        {months.map((m) => (
-          <Link key={m.yearMonth} href={monthHref(m.yearMonth, m.isCurrent)}>
-            {m.label}
-          </Link>
-        ))}
-      </nav>
+      </ol>
+      <p className={`mt-3 text-sm ${panelMutedClass}`}>
+        Ingresos en millones de pesos
+      </p>
     </div>
   );
 }

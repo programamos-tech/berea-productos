@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { AdminBackLink } from "@/components/admin/AdminBackLink";
 import { useEffect, useMemo, useState } from "react";
 import { createSupplierInvoiceAction } from "@/app/actions/admin/suppliers";
 import { AdminFormSubmitButton } from "@/components/admin/AdminFormSubmitButton";
@@ -19,7 +19,7 @@ import {
 } from "@/lib/supplier-invoices";
 
 const cardSectionClass =
-  "rounded-lg border border-zinc-200/90 bg-white p-3 shadow-sm ring-1 ring-zinc-950/5 sm:p-4 dark:border-zinc-700/90 dark:bg-zinc-900 dark:shadow-none dark:ring-white/[0.06]";
+  "border-t border-zinc-200 pt-5 dark:border-zinc-800";
 
 const VAT_RATE_OPTIONS: { label: string; value: number }[] = [
   { label: "19 % (general)", value: 1900 },
@@ -83,7 +83,6 @@ export function SupplierNewInvoiceHeader({
   supplierName?: string | null;
   variant?: "factura" | "orden";
 }) {
-  const crumb = variant === "orden" ? "Nueva orden de compra" : "Nueva factura";
   const title =
     variant === "orden"
       ? fixedSupplierId && supplierName
@@ -95,45 +94,16 @@ export function SupplierNewInvoiceHeader({
   return (
     <div className="mb-4 flex min-w-0 flex-col gap-3 sm:mb-5 sm:flex-row sm:items-start sm:justify-between">
       <div className="min-w-0">
-        <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-          <Link
-            href="/admin/proveedores"
-            className="hover:text-zinc-800 dark:hover:text-zinc-200"
-          >
-            Proveedores
-          </Link>
-          {fixedSupplierId && supplierName ? (
-            <>
-              <span className="mx-1.5 text-zinc-300 dark:text-zinc-600">/</span>
-              <Link
-                href={`/admin/proveedores/${fixedSupplierId}`}
-                className="hover:text-zinc-800 dark:hover:text-zinc-200"
-              >
-                {supplierName}
-              </Link>
-            </>
-          ) : null}
-          <span className="mx-1.5 text-zinc-300 dark:text-zinc-600">/</span>
-          <span className="text-zinc-700 dark:text-zinc-300">{crumb}</span>
-        </p>
-        <h1 className="mt-1.5 text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 sm:text-xl md:text-2xl">
+        <AdminBackLink href={`/admin/proveedores/${fixedSupplierId}`}>{supplierName}</AdminBackLink>
+        <h1 className="text-[22px] font-medium leading-tight tracking-[-0.01em] text-zinc-900 sm:text-[28px] dark:text-zinc-100">
           {title}
         </h1>
         <p className="mt-1.5 max-w-2xl text-sm leading-snug text-zinc-500 dark:text-zinc-400">
           {variant === "orden"
-            ? "Elegí el proveedor y los productos que te surte. Quedan asociados a él. El total es a crédito y después registrás abonos."
-            : "Armá la orden con productos del catálogo: el precio unitario es sin IVA. El total incluye IVA; después registrás abonos."}
+            ? "Elige el proveedor y los productos que te surte. Quedan asociados a él. El total es a crédito y después registras abonos."
+            : "Arma la orden con productos del catálogo: el precio unitario es sin IVA. El total incluye IVA; después registras abonos."}
         </p>
       </div>
-      <Link
-        href={fixedSupplierId ? `/admin/proveedores/${fixedSupplierId}` : "/admin/proveedores"}
-        className="inline-flex size-10 shrink-0 items-center justify-center self-start rounded-lg border border-zinc-200/90 bg-white text-zinc-600 transition hover:bg-zinc-50 hover:text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-100 sm:self-auto"
-        aria-label="Volver"
-      >
-        <span className="text-lg leading-none" aria-hidden>
-          ←
-        </span>
-      </Link>
     </div>
   );
 }
@@ -283,7 +253,7 @@ export function SupplierNewInvoiceForm({
               ) : (
                 <div className="sm:col-span-2">
                   <label htmlFor="sin-supplier" className={labelClass}>
-                    Proveedor <span className="text-red-600 dark:text-red-400">*</span>
+                    Proveedor <span className="text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">*</span>
                   </label>
                   <select
                     id="sin-supplier"
@@ -302,7 +272,7 @@ export function SupplierNewInvoiceForm({
               )}
               <div>
                 <label htmlFor="sin-issue" className={labelClass}>
-                  Fecha de emisión <span className="text-red-600 dark:text-red-400">*</span>
+                  Fecha de emisión <span className="text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">*</span>
                 </label>
                 <div className="mt-1.5">
                   <AdminDateInput
@@ -320,9 +290,9 @@ export function SupplierNewInvoiceForm({
           <section className={cardSectionClass}>
             <h2 className={sectionTitle}>Buscar productos</h2>
             <p className="mt-1.5 max-w-xl text-sm leading-snug text-zinc-500 dark:text-zinc-400">
-              Escribí nombre o referencia del producto del catálogo. El precio sugerido es el{" "}
+              Escribe nombre o referencia del producto del catálogo. El precio sugerido es el{" "}
               <strong className="font-medium text-zinc-700 dark:text-zinc-300">costo</strong> (o lista si no hay
-              costo), <strong className="font-medium text-zinc-700 dark:text-zinc-300">sin IVA</strong>; elegís la
+              costo), <strong className="font-medium text-zinc-700 dark:text-zinc-300">sin IVA</strong>; eliges la
               tasa por ítem (por defecto 19 %).
             </p>
             <div className="relative mt-3">
@@ -349,7 +319,7 @@ export function SupplierNewInvoiceForm({
                         className="flex w-full flex-col items-start gap-0.5 px-3 py-2 text-left text-sm hover:bg-zinc-50 dark:hover:bg-zinc-800/90"
                       >
                         <span className="font-medium text-zinc-900 dark:text-zinc-100">{p.name}</span>
-                        <span className="text-xs text-zinc-500 dark:text-zinc-400">
+                        <span className="text-sm text-zinc-500 dark:text-zinc-400">
                           {p.reference ? `${p.reference} · ` : null}
                           {formatCop(defaultUnitCents(p))} sugerido
                         </span>
@@ -370,7 +340,7 @@ export function SupplierNewInvoiceForm({
             </div>
             {lines.length === 0 ? (
               <p className="mt-3 text-sm text-zinc-500 dark:text-zinc-400">
-                Agregá al menos un producto para generar la factura y el total.
+                Agrega al menos un producto para generar la factura y el total.
               </p>
             ) : (
               <ul className="mt-3 space-y-2">
@@ -381,11 +351,11 @@ export function SupplierNewInvoiceForm({
                   return (
                     <li
                       key={line.key}
-                      className="rounded-lg border border-zinc-200 bg-zinc-50/60 p-3 dark:border-zinc-700 dark:bg-zinc-800/50 sm:flex sm:flex-wrap sm:items-end sm:justify-between sm:gap-3"
+                      className="sm:flex sm:flex-wrap sm:items-end sm:justify-between sm:gap-3 border-t border-zinc-200 pt-5 dark:border-zinc-800"
                     >
                       <div className="min-w-0 flex-1">
                         <p className="font-medium text-zinc-900 dark:text-zinc-100">{line.product.name}</p>
-                        <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                        <p className="text-sm text-zinc-500 dark:text-zinc-400">
                           {line.product.reference ? `Ref. ${line.product.reference}` : line.product.id}
                         </p>
                         <div className="mt-2.5 grid gap-2 sm:grid-cols-3">
@@ -448,19 +418,19 @@ export function SupplierNewInvoiceForm({
                             </>
                           ) : null}{" "}
                           ·{" "}
-                          <span className="font-semibold text-zinc-900 dark:text-zinc-100">
+                          <span className="font-medium text-zinc-900 dark:text-zinc-100">
                             Total {formatCop(gross)}
                           </span>
                         </p>
                       </div>
                       <div className="mt-2 flex shrink-0 items-center justify-between gap-2 sm:mt-0 sm:flex-col sm:items-end">
-                        <p className="text-sm font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">
+                        <p className="text-sm font-medium tabular-nums text-zinc-900 dark:text-zinc-100">
                           {formatCop(gross)}
                         </p>
                         <button
                           type="button"
                           onClick={() => removeLine(line.key)}
-                          className="text-xs font-semibold text-[var(--admin-coral-deep)] hover:underline"
+                          className="text-xs font-medium text-[var(--admin-coral-deep)] hover:underline"
                         >
                           Quitar
                         </button>
@@ -484,9 +454,9 @@ export function SupplierNewInvoiceForm({
         </div>
 
         <div className="space-y-4 lg:sticky lg:top-16 lg:col-span-1 lg:self-start">
-          <section className="rounded-lg border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-none">
+          <section className="border-t border-zinc-200 pt-5 dark:border-zinc-800">
             <h2 className={sectionTitle}>Resumen</h2>
-            <div className="mt-3 rounded-lg border border-zinc-200 bg-zinc-50/80 p-3 text-sm dark:border-zinc-700 dark:bg-zinc-950/80">
+            <div className="mt-3 text-sm border-t border-zinc-200 pt-5 dark:border-zinc-800">
               <dl className="space-y-1.5 text-zinc-700 dark:text-zinc-300">
                 <div className="flex justify-between gap-2">
                   <dt className="text-zinc-500 dark:text-zinc-400">Proveedor</dt>
@@ -514,12 +484,12 @@ export function SupplierNewInvoiceForm({
                 </div>
                 <div className="flex justify-between gap-2 border-t border-zinc-200/80 pt-1.5 dark:border-zinc-700/90">
                   <dt className="text-zinc-500 dark:text-zinc-400">Total estimado</dt>
-                  <dd className="text-right text-base font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">
+                  <dd className="text-right text-base font-medium tabular-nums text-zinc-900 dark:text-zinc-50">
                     {formatCop(invoiceTotals.grossCents)}
                   </dd>
                 </div>
               </dl>
-              <p className="mt-2 text-xs leading-snug text-zinc-500 dark:text-zinc-400">
+              <p className="mt-2 text-sm leading-snug text-zinc-500 dark:text-zinc-400">
                 El total guardado es la suma de cada línea (neto + IVA según la tasa elegida). Los precios unitarios
                 son sin IVA.
               </p>
@@ -528,7 +498,7 @@ export function SupplierNewInvoiceForm({
             <AdminFormSubmitButton
               pendingLabel="Creando…"
               disabled={!canSubmit}
-              className="mt-4 w-full rounded-lg border border-[var(--admin-coral)] bg-[var(--admin-coral)] py-3 text-sm font-semibold text-white shadow-sm transition hover:border-[var(--admin-coral-hover)] hover:bg-[var(--admin-coral-hover)] disabled:cursor-not-allowed disabled:border-zinc-200 disabled:bg-zinc-200 disabled:text-zinc-500 dark:disabled:border-zinc-700 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500"
+              className="mt-4 w-full rounded-lg border border-[var(--admin-coral)] bg-[var(--admin-coral)] py-3 text-sm font-medium text-white transition hover:border-[var(--admin-coral-hover)] hover:bg-[var(--admin-coral-hover)] disabled:cursor-not-allowed disabled:border-zinc-200 disabled:bg-zinc-200 disabled:text-zinc-500 dark:disabled:border-zinc-700 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500"
             >
               {formContext === "orden" ? "Crear orden" : "Crear factura"}
             </AdminFormSubmitButton>

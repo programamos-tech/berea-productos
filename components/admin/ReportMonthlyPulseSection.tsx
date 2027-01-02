@@ -17,7 +17,7 @@ export function ReportMonthlyPulseSkeleton({
       className={`animate-pulse ${
         flat || compact
           ? "h-full min-h-0 rounded-lg bg-zinc-100/40 dark:bg-zinc-900/40"
-          : "mt-6 h-52 rounded-2xl bg-zinc-100/40 dark:bg-zinc-900/40"
+          : "mt-6 h-52 rounded-xl bg-zinc-100/40 dark:bg-zinc-900/40"
       }`}
       role="status"
     >

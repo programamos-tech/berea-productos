@@ -40,7 +40,7 @@ export function CategoriesModal({ closeHref, children }: Props) {
       />
       <div
         className={[
-          "relative z-10 flex w-full flex-col overflow-hidden bg-white shadow-xl ring-1 ring-zinc-950/5",
+          "relative z-10 flex w-full flex-col overflow-hidden bg-white shadow-lg shadow-zinc-900/10",
           "max-lg:h-full max-lg:w-[min(100%,26rem)] max-lg:border-l max-lg:border-zinc-200/90 max-lg:shadow-[-12px_0_48px_rgba(15,23,42,0.12)]",
           "lg:max-h-[min(90vh,720px)] lg:max-w-xl lg:rounded-2xl lg:border lg:border-zinc-200/90",
         ].join(" ")}
@@ -48,7 +48,7 @@ export function CategoriesModal({ closeHref, children }: Props) {
         <Link
           href={closeHref}
           scroll={false}
-          className="absolute right-3 top-3 z-20 inline-flex size-9 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-900 max-lg:right-4 max-lg:top-4"
+          className="absolute right-3 top-3 z-20 inline-flex size-9 items-center justify-center rounded-lg text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900 max-lg:right-4 max-lg:top-4"
           aria-label="Cerrar"
         >
           <span className="sr-only">Cerrar</span>

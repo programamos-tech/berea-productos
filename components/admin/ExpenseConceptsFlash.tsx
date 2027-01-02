@@ -36,8 +36,8 @@ export function ExpenseConceptsFlash({
 
   const className =
     variant === "ok"
-      ? "rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900 transition-opacity dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-100"
-      : "rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950 transition-opacity dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-100";
+      ? "transition-opacity text-[15px] text-[var(--admin-profit)] dark:text-[var(--admin-profit-dark)]"
+      : "transition-opacity text-[15px] text-[#8a5a00] dark:text-amber-300";
 
   return (
     <p className={className} role="status">

@@ -16,14 +16,14 @@ type Props = {
 
 export function CategoriesPanel({ list, loadError, categoryError }: Props) {
   const fieldClass =
-    "min-w-0 flex-1 rounded-lg border border-zinc-200 bg-white px-3 py-2.5 text-sm font-medium text-zinc-900 shadow-sm placeholder:text-zinc-400 focus:border-zinc-300 focus:outline-none focus:ring-2 focus:ring-zinc-200";
+    "min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-3 font-medium text-zinc-900 placeholder:text-zinc-400 h-11 text-base transition-colors focus:border-[var(--admin-coral)] focus:outline-none focus:ring-1 focus:ring-[var(--admin-coral)] sm:text-[15px] [&:is(textarea)]:h-auto [&:is(textarea)]:py-2.5";
 
   return (
     <div className="space-y-5 pr-7 sm:pr-8">
       <header className="space-y-1 border-b border-zinc-100 pb-5">
         <h1
           id="categories-modal-title"
-          className="text-xl font-semibold tracking-tight text-zinc-900 sm:text-2xl"
+          className="text-[22px] font-medium leading-tight tracking-[-0.01em] text-zinc-900 sm:text-[28px] dark:text-zinc-100"
         >
           Categorías
         </h1>
@@ -41,7 +41,7 @@ export function CategoriesPanel({ list, loadError, categoryError }: Props) {
       </header>
 
       <section className="space-y-3">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400">
+        <p className="text-zinc-500 text-sm">
           Nueva categoría
         </p>
         <form action={createCategory} className="space-y-3">
@@ -59,7 +59,7 @@ export function CategoriesPanel({ list, loadError, categoryError }: Props) {
             </label>
             <button
               type="submit"
-              className="inline-flex shrink-0 justify-center rounded-lg border border-rose-950 bg-rose-950 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-900 hover:border-rose-900"
+              className="inline-flex shrink-0 justify-center rounded-lg border border-[var(--admin-coral)] bg-[var(--admin-coral)] px-4 text-[15px] font-medium text-white transition hover:bg-[var(--admin-coral-hover)] hover:border-[var(--admin-coral-hover)] h-11 items-center"
             >
               Agregar
             </button>
@@ -70,7 +70,7 @@ export function CategoriesPanel({ list, loadError, categoryError }: Props) {
 
       {categoryError === "name" ? (
         <p
-          className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-900 ring-1 ring-red-100"
+          className="text-[15px] text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]"
           role="alert"
         >
           Ingresa un nombre.
@@ -78,7 +78,7 @@ export function CategoriesPanel({ list, loadError, categoryError }: Props) {
       ) : null}
       {categoryError === "db" ? (
         <p
-          className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-900 ring-1 ring-red-100"
+          className="text-[15px] text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]"
           role="alert"
         >
           {adminCreateFailedMessage("category")}
@@ -86,39 +86,39 @@ export function CategoriesPanel({ list, loadError, categoryError }: Props) {
       ) : null}
 
       {loadError ? (
-        <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-950 ring-1 ring-amber-100">
+        <p className="text-[15px] text-[#8a5a00] dark:text-amber-300">
           No se pudieron cargar categorías. Verifica la migración en Supabase.
         </p>
       ) : null}
 
       {list.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-zinc-200 bg-zinc-50/50 px-6 py-10 text-center">
+        <div className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50/50 px-6 py-10 text-center">
           <p className="text-sm text-zinc-500">Todavía no hay categorías.</p>
-          <p className="mt-1 text-xs text-zinc-400">Usa el formulario de arriba para crear la primera.</p>
+          <p className="mt-1 text-sm text-zinc-500">Usa el formulario de arriba para crear la primera.</p>
         </div>
       ) : (
         <div className="space-y-2">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400">
+          <p className="text-zinc-500 text-sm">
             Listado ({list.length})
           </p>
-          <div className="overflow-hidden rounded-2xl border border-zinc-200/90 bg-white ring-1 ring-zinc-100">
+          <div className="overflow-hidden rounded-xl border border-zinc-200/90 bg-white ring-1 ring-zinc-100">
             <div className="max-h-[min(52vh,420px)] overflow-auto">
               <table className="w-full min-w-[640px] text-left text-sm">
                 <thead>
                   <tr className="border-b border-zinc-100 bg-zinc-50/90">
-                    <th className="w-12 px-3 py-2.5 text-xs font-semibold uppercase tracking-wide text-zinc-400">
+                    <th className="w-12 px-3 py-2.5 text-zinc-500 text-sm font-normal">
                       Icono
                     </th>
-                    <th className="min-w-[7rem] px-3 py-2.5 text-xs font-semibold uppercase tracking-wide text-zinc-400">
+                    <th className="min-w-[7rem] px-3 py-2.5 text-zinc-500 text-sm font-normal">
                       Nombre
                     </th>
                     <th
-                      className="min-w-[14rem] px-3 py-2.5 text-xs font-semibold uppercase tracking-wide text-zinc-400"
+                      className="min-w-[14rem] px-3 py-2.5 text-zinc-500 text-sm font-normal"
                       colSpan={2}
                     >
                       Imagen en /products (hero)
                     </th>
-                    <th className="w-28 px-3 py-2.5 text-right text-xs font-semibold uppercase tracking-wide text-zinc-400">
+                    <th className="w-28 px-3 py-2.5 text-right text-zinc-500 text-sm font-normal">
                       Acciones
                     </th>
                   </tr>
@@ -137,7 +137,7 @@ export function CategoriesPanel({ list, loadError, categoryError }: Props) {
                             <Icon className="size-4" />
                           </span>
                         </td>
-                        <td className="px-3 py-3 font-semibold text-zinc-900">
+                        <td className="px-3 py-3 font-medium text-zinc-900">
                           {c.name}
                         </td>
                         <td className="px-3 py-3 align-top" colSpan={2}>
@@ -162,7 +162,7 @@ export function CategoriesPanel({ list, loadError, categoryError }: Props) {
                             />
                             <button
                               type="submit"
-                              className="self-start rounded-md border border-rose-900 bg-rose-900 px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-rose-950 hover:border-rose-950"
+                              className="inline-flex self-start border border-zinc-300 bg-rose-900 font-medium text-white hover:bg-rose-950 h-11 items-center justify-center rounded-lg px-4 text-[15px] transition-colors"
                             >
                               Guardar imagen del listado
                             </button>

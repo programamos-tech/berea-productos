@@ -74,7 +74,7 @@ export function ReportsHeaderMeta({
       <span>{lead}</span>
       {now ? (
         <>
-          <span className="mx-1.5 text-zinc-400 dark:text-zinc-600" aria-hidden>
+          <span className="mx-1.5 text-zinc-500 dark:text-zinc-600" aria-hidden>
             ·
           </span>
           <time dateTime={now.toISOString()} className="tabular-nums">

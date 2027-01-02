@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminBackLink } from "@/components/admin/AdminBackLink";
 import Link from "next/link";
 import { useState } from "react";
 import {
@@ -25,22 +26,16 @@ import { storeCouponToDateInputValue } from "@/lib/store-coupons";
 /** Alineado con `data-admin-theme` (evita tarjeta blanca si `dark:` no aplica al contenedor). */
 function couponFormCardShell(resolved: "light" | "dark"): string {
   return resolved === "dark"
-    ? "rounded-2xl border border-zinc-700/90 bg-zinc-900 p-4 shadow-none ring-1 ring-white/[0.06] sm:p-6"
-    : "rounded-2xl border border-zinc-200/90 bg-white p-4 shadow-sm ring-1 ring-zinc-950/5 sm:p-6";
+    ? "rounded-xl border border-zinc-700/90 bg-zinc-900 p-4 shadow-none ring-1 sm:p-6"
+    : "border-t border-zinc-200 pt-5 dark:border-zinc-800";
 }
 
 export function NewCouponHeader() {
   return (
     <div className="mb-6 flex min-w-0 flex-col gap-4 sm:mb-8 sm:flex-row sm:items-start sm:justify-between">
       <div className="min-w-0">
-        <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-          <Link href="/admin/coupons" className="hover:text-zinc-800 dark:hover:text-zinc-200">
-            Cupones
-          </Link>
-          <span className="mx-1.5 text-zinc-300 dark:text-zinc-600">/</span>
-          <span className="text-zinc-700 dark:text-zinc-300">Nuevo cupón</span>
-        </p>
-        <h1 className="mt-2 text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 sm:text-2xl md:text-3xl">
+        <AdminBackLink href="/admin/coupons">Cupones</AdminBackLink>
+        <h1 className="text-[22px] font-medium leading-tight tracking-[-0.01em] text-zinc-900 sm:text-[28px] dark:text-zinc-100">
           Nuevo cupón
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-zinc-500 dark:text-zinc-400">
@@ -48,15 +43,6 @@ export function NewCouponHeader() {
           checkout.
         </p>
       </div>
-      <Link
-        href="/admin/coupons"
-        className="inline-flex size-10 shrink-0 items-center justify-center self-start rounded-lg border border-zinc-200/90 bg-white text-zinc-600 transition hover:bg-zinc-50 hover:text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-300 dark:shadow-none dark:hover:bg-zinc-800 dark:hover:text-zinc-100 sm:self-auto"
-        aria-label="Volver al listado"
-      >
-        <span className="text-lg leading-none" aria-hidden>
-          ←
-        </span>
-      </Link>
     </div>
   );
 }
@@ -101,7 +87,7 @@ export function NewCouponForm() {
           </div>
           <div className="sm:col-span-2">
             <label htmlFor="nc-banner" className={labelClass}>
-              Texto del banner <span className="text-red-600 dark:text-red-400">*</span>
+              Texto del banner <span className="text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">*</span>
             </label>
             <input
               id="nc-banner"
@@ -113,7 +99,7 @@ export function NewCouponForm() {
           </div>
           <div>
             <label htmlFor="nc-code" className={labelClass}>
-              Código <span className="text-red-600 dark:text-red-400">*</span>
+              Código <span className="text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">*</span>
             </label>
             <input
               id="nc-code"
@@ -195,7 +181,7 @@ export function NewCouponForm() {
           </AdminFormSubmitButton>
           <Link
             href="/admin/coupons"
-            className="inline-flex items-center justify-center rounded-lg border border-rose-200/70 bg-white px-4 py-2.5 text-sm font-medium text-rose-950 transition hover:border-rose-300/80 hover:bg-rose-50/50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
+            className="inline-flex items-center justify-center border border-zinc-300 bg-white font-medium text-zinc-900 hover:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700 h-11 rounded-lg px-4 text-[15px] transition-colors"
           >
             Cancelar
           </Link>
@@ -210,29 +196,14 @@ export function EditCouponHeader({ row }: { row: StoreCouponRow }) {
   return (
     <div className="mb-6 flex min-w-0 flex-col gap-4 sm:mb-8 sm:flex-row sm:items-start sm:justify-between">
       <div className="min-w-0">
-        <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-          <Link href="/admin/coupons" className="hover:text-zinc-800 dark:hover:text-zinc-200">
-            Cupones
-          </Link>
-          <span className="mx-1.5 text-zinc-300 dark:text-zinc-600">/</span>
-          <span className="text-zinc-700 dark:text-zinc-300">Editar</span>
-        </p>
-        <h1 className="mt-2 text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 sm:text-2xl md:text-3xl">
+        <AdminBackLink href="/admin/coupons">Cupones</AdminBackLink>
+        <h1 className="text-[22px] font-medium leading-tight tracking-[-0.01em] text-zinc-900 sm:text-[28px] dark:text-zinc-100">
           {title}
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-zinc-500 dark:text-zinc-400">
           Actualiza el mensaje, el código, las fechas o desactiva el cupón cuando termine la campaña.
         </p>
       </div>
-      <Link
-        href="/admin/coupons"
-        className="inline-flex size-10 shrink-0 items-center justify-center self-start rounded-lg border border-zinc-200/90 bg-white text-zinc-600 transition hover:bg-zinc-50 hover:text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-300 dark:shadow-none dark:hover:bg-zinc-800 dark:hover:text-zinc-100 sm:self-auto"
-        aria-label="Volver al listado"
-      >
-        <span className="text-lg leading-none" aria-hidden>
-          ←
-        </span>
-      </Link>
     </div>
   );
 }
@@ -288,7 +259,7 @@ export function EditCouponForm({
           </div>
           <div className="sm:col-span-2">
             <label htmlFor="ec-banner" className={labelClass}>
-              Texto del banner <span className="text-red-600 dark:text-red-400">*</span>
+              Texto del banner <span className="text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">*</span>
             </label>
             <input
               id="ec-banner"
@@ -300,7 +271,7 @@ export function EditCouponForm({
           </div>
           <div>
             <label htmlFor="ec-code" className={labelClass}>
-              Código <span className="text-red-600 dark:text-red-400">*</span>
+              Código <span className="text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">*</span>
             </label>
             <input
               id="ec-code"
@@ -377,20 +348,20 @@ export function EditCouponForm({
         <div className="mt-6 flex flex-wrap items-center gap-2">
           <button
             type="submit"
-            className="inline-flex items-center justify-center rounded-lg border border-rose-950 bg-rose-950 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-900 hover:border-rose-900 dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white"
+            className="inline-flex items-center justify-center rounded-lg border border-[var(--admin-coral)] bg-[var(--admin-coral)] px-4 text-[15px] font-medium text-white transition hover:bg-[var(--admin-coral-hover)] hover:border-[var(--admin-coral-hover)] h-11"
           >
             Guardar cambios
           </button>
           <Link
             href="/admin/coupons"
-            className="inline-flex items-center justify-center rounded-lg border border-rose-200/70 bg-white px-4 py-2.5 text-sm font-medium text-rose-950 transition hover:border-rose-300/80 hover:bg-rose-50/50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
+            className="inline-flex items-center justify-center border border-zinc-300 bg-white font-medium text-zinc-900 hover:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700 h-11 rounded-lg px-4 text-[15px] transition-colors"
           >
             Volver al listado
           </Link>
           <button
             type="submit"
             formAction={deleteStoreCoupon}
-            className="ml-auto inline-flex items-center justify-center rounded-lg border border-red-200 bg-white px-4 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-50 dark:border-red-800/55 dark:bg-zinc-900 dark:text-red-400 dark:hover:bg-red-950/25"
+            className="ml-auto inline-flex items-center justify-center border border-zinc-300 bg-white font-medium text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)] hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800 h-11 rounded-lg px-4 text-[15px] transition-colors"
           >
             Eliminar cupón
           </button>

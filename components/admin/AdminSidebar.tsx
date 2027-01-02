@@ -147,7 +147,7 @@ function SidebarNavLink({
         >
           {pitch}
           <span className="mt-1 block font-medium text-zinc-900 dark:text-zinc-100">
-            Entrá para ver cómo funciona y pedirlo por WhatsApp.
+            Entra para ver cómo funciona y pedirlo por WhatsApp.
           </span>
         </span>
       ) : null}

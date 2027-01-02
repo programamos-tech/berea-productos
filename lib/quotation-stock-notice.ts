@@ -70,15 +70,15 @@ export function quotationConvertErrorMessage(code: string | undefined): string |
     case "not_quotation":
       return "Esa cotización ya no se puede facturar (ya fue cobrada o anulada).";
     case "db":
-      return "No se pudo guardar la factura. Intentá de nuevo.";
+      return "No se pudo guardar la factura. Intenta de nuevo.";
     case "stock":
-      return "No había stock suficiente para facturar. Revisá local y bodega e intentá de nuevo.";
+      return "No había stock suficiente para facturar. Revisa local y bodega e intenta de nuevo.";
     case "below_cost":
-      return "Un producto quedó por debajo del costo de adquisición. Editá la cotización y ajustá el precio.";
+      return "Un producto quedó por debajo del costo de adquisición. Edita la cotización y ajusta el precio.";
     case "credit_customer":
       return "Las facturas a crédito requieren un cliente nominado. No uses Cliente Final.";
     case "credit_full":
-      return "Si el abono cubre el total, usá Efectivo, Transferencia o Mixto.";
+      return "Si el abono cubre el total, usa Efectivo, Transferencia o Mixto.";
     default:
       return null;
   }

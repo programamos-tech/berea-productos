@@ -1,3 +1,4 @@
+import { AdminBackLink } from "@/components/admin/AdminBackLink";
 import Link from "next/link";
 import { Building2, Clock, UserRound } from "lucide-react";
 import { notFound } from "next/navigation";
@@ -21,18 +22,18 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatStoreInvoiceDateTime } from "@/lib/store-datetime-format";
 
 const labelClass =
-  "text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500";
-const metaIconClass = "size-4 shrink-0 text-zinc-400 dark:text-zinc-500";
+  "text-zinc-500 text-sm";
+const metaIconClass = "size-4 shrink-0 text-zinc-500 dark:text-zinc-500";
 const metaSepClass = "text-zinc-300 dark:text-zinc-600";
 const metaTextClass = "text-zinc-700 dark:text-zinc-300";
 const th =
-  "pb-2 pr-4 text-left text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500";
+  "pb-3 pr-4 text-left text-zinc-500 text-sm font-normal";
 
 export const dynamic = "force-dynamic";
 
 function statusClass(status: StockTransferStatus) {
-  if (status === "in_transit") return "text-amber-700 dark:text-amber-300";
-  if (status === "received") return "text-emerald-700 dark:text-emerald-300";
+  if (status === "in_transit") return "text-[#8a5a00] dark:text-amber-300";
+  if (status === "received") return "text-[var(--admin-profit)] dark:text-[var(--admin-profit-dark)]";
   return "text-zinc-500";
 }
 
@@ -127,7 +128,7 @@ export default async function AdminTrasladoDetailPage({
     <div className="flex w-full min-w-0 max-w-none flex-col gap-4">
       {errorMessage ? (
         <div
-          className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-100"
+          className="text-[15px] text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]"
           role="alert"
         >
           {errorMessage}
@@ -136,17 +137,8 @@ export default async function AdminTrasladoDetailPage({
 
       <header className="flex flex-wrap items-center justify-between gap-2 gap-y-2">
         <div className="min-w-0">
-          <p className="text-[11px] text-zinc-500">
-            <Link
-              href="/admin/traslados"
-              className="hover:text-zinc-800 dark:hover:text-zinc-200"
-            >
-              Traslados
-            </Link>
-            <span className="mx-1.5 text-zinc-400">/</span>
-            {code}
-          </p>
-          <h1 className="mt-0.5 text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 sm:text-2xl">
+          <AdminBackLink href="/admin/traslados">Traslados</AdminBackLink>
+          <h1 className="text-[22px] font-medium leading-tight tracking-[-0.01em] text-zinc-900 sm:text-[28px] dark:text-zinc-100">
             Traslado {code}
           </h1>
           <p className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-sm text-zinc-500">
@@ -197,30 +189,13 @@ export default async function AdminTrasladoDetailPage({
             ) : null}
           </p>
           {transfer.status === "cancelled" && canceller ? (
-            <p className="mt-1.5 text-sm text-red-600 dark:text-red-400">
+            <p className="mt-1.5 text-sm text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">
               <span className="font-medium">Anulación: </span>
               {canceller}
               {closedLabel ? ` · ${closedLabel}` : ""}
             </p>
           ) : null}
         </div>
-        <Link
-          href="/admin/traslados"
-          className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-zinc-300 bg-white text-zinc-700 transition hover:border-zinc-400 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:border-zinc-600 dark:hover:bg-zinc-800"
-          title="Volver"
-          aria-label="Volver a traslados"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2}
-            className="size-4"
-            aria-hidden
-          >
-            <path d="m15 18-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </Link>
       </header>
 
       {transfer.status === "in_transit" ? (
@@ -294,7 +269,7 @@ export default async function AdminTrasladoDetailPage({
                             {name}
                           </Link>
                           {reference ? (
-                            <span className="mt-1 block font-mono text-xs text-zinc-500">
+                            <span className="mt-1 block text-sm text-zinc-500">
                               Ref. {reference}
                             </span>
                           ) : null}
@@ -363,7 +338,7 @@ function TransferAsideMeta({
     <>
       <div>
         <p className={labelClass}>{status === "received" ? "Recibidas" : "Unidades"}</p>
-        <p className="mt-2 text-3xl font-semibold tabular-nums tracking-tight text-zinc-900 dark:text-zinc-50">
+        <p className="mt-2 text-3xl font-medium tabular-nums tracking-tight text-zinc-900 dark:text-zinc-50">
           {units}
         </p>
       </div>

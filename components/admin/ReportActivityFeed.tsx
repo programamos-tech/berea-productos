@@ -9,10 +9,10 @@ export async function ReportActivityFeed() {
   if (error) {
     return (
       <section className="flex min-h-0 flex-col xl:h-full">
-        <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
+        <h2 className="text-zinc-500 text-sm">
           Actividad reciente
         </h2>
-        <p className="mt-4 text-xs text-amber-700 dark:text-amber-300">
+        <p className="mt-4 text-xs text-[#8a5a00] dark:text-amber-300">
           No se pudo cargar el historial.
         </p>
       </section>

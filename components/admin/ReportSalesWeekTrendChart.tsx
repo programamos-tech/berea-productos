@@ -113,15 +113,15 @@ export function ReportSalesWeekTrendChart({
         <div className="mb-1 flex shrink-0 flex-wrap items-end justify-between gap-2">
           <div className="flex flex-wrap gap-x-4 gap-y-1">
             <div>
-              <p className="text-[10px] font-medium uppercase tracking-wider text-zinc-500">
+              <p className="text-zinc-500 text-sm">
                 Este periodo
               </p>
-              <p className="text-sm font-semibold tabular-nums text-zinc-900 dark:text-zinc-50 sm:text-base">
+              <p className="text-sm font-medium tabular-nums text-zinc-900 dark:text-zinc-50 sm:text-base">
                 {formatCop(currentTotalCents)}
               </p>
             </div>
             <div>
-              <p className="text-[10px] font-medium uppercase tracking-wider text-zinc-500">
+              <p className="text-zinc-500 text-sm">
                 Anterior
               </p>
               <p className="text-sm tabular-nums text-zinc-500 sm:text-base">
@@ -131,7 +131,7 @@ export function ReportSalesWeekTrendChart({
           </div>
           {changePercent != null ? (
             <div
-              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
+              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums ${
                 improving
                   ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
                   : declining
@@ -150,8 +150,8 @@ export function ReportSalesWeekTrendChart({
         </div>
       ) : (
         <div className="mb-1 flex shrink-0 items-center justify-between gap-2">
-          <p className="text-xs tabular-nums text-zinc-500">
-            <span className="font-semibold text-zinc-900 dark:text-zinc-100">
+          <p className="text-sm tabular-nums text-zinc-500">
+            <span className="font-medium text-zinc-900 dark:text-zinc-100">
               {formatCopCompact(currentTotalCents)}
             </span>
             <span className="mx-1.5 text-zinc-600">/</span>
@@ -159,11 +159,11 @@ export function ReportSalesWeekTrendChart({
           </p>
           {changePercent != null ? (
             <span
-              className={`text-[11px] font-semibold tabular-nums ${
+              className={`text-sm font-medium tabular-nums ${
                 improving
-                  ? "text-emerald-600 dark:text-emerald-400"
+                  ? "text-[var(--admin-profit)] dark:text-[var(--admin-profit-dark)]"
                   : declining
-                    ? "text-red-600 dark:text-red-400"
+                    ? "text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]"
                     : "text-zinc-500"
               }`}
             >

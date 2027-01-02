@@ -34,10 +34,10 @@ export function ReportPaymentDonut({
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="shrink-0">
-        <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
+        <h2 className="text-zinc-500 text-sm">
           Formas de pago
         </h2>
-        <p className="mt-0.5 text-xs text-zinc-500">Mix del periodo</p>
+        <p className="mt-0.5 text-sm text-zinc-500">Mix del periodo</p>
       </div>
 
       <div
@@ -77,7 +77,7 @@ export function ReportPaymentDonut({
               : null}
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-            <p className={`font-semibold tabular-nums text-zinc-900 dark:text-zinc-50 ${mini ? "text-sm" : "text-lg"}`}>
+            <p className={`font-medium tabular-nums text-zinc-900 dark:text-zinc-50 ${mini ? "text-sm" : "text-lg"}`}>
               {dominantPct}%
             </p>
           </div>

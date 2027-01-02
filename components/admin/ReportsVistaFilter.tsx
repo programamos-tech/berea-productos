@@ -4,10 +4,8 @@ import type { ReportVista } from "@/lib/admin-report-range";
 import {
   adminToolbarBtnActiveClass,
   adminToolbarBtnBaseClass,
-  adminToolbarBtnIdleClass,
 } from "@/lib/admin-ui";
 import { useReportsNavPending } from "@/components/admin/ReportsNavPending";
-import { CalendarRange, Store } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useOptimistic, useTransition } from "react";
 
@@ -15,19 +13,16 @@ const options: Array<{
   id: ReportVista;
   label: string;
   hint: string;
-  Icon: typeof CalendarRange;
 }> = [
   {
     id: "tienda",
     label: "Cómo va la tienda",
     hint: "Mes completo o en curso: caja, cuentas y resultado",
-    Icon: Store,
   },
   {
     id: "dia",
     label: "Por periodo",
     hint: "Ventas y cobros del día, semana, mes u otro rango",
-    Icon: CalendarRange,
   },
 ];
 
@@ -96,14 +91,13 @@ export function ReportsVistaFilter({
 
   return (
     <div
-      className={`inline-flex shrink-0 flex-nowrap items-center gap-2 ${busy ? "opacity-90" : ""}`}
+      className={`inline-flex shrink-0 flex-nowrap items-center gap-1 ${busy ? "opacity-90" : ""}`}
       role="group"
       aria-label="Tipo de reporte"
       aria-busy={busy}
     >
       {options.map((opt) => {
         const active = optimisticVista === opt.id;
-        const Icon = opt.Icon;
         const shortLabel = opt.id === "tienda" ? "Tienda" : "Periodo";
         return (
           <button
@@ -123,10 +117,9 @@ export function ReportsVistaFilter({
             aria-pressed={active}
             aria-label={opt.label}
             title={opt.hint}
-            className={`${adminToolbarBtnBaseClass} size-9 shrink-0 px-0 sm:h-9 sm:w-auto sm:px-3 ${active ? adminToolbarBtnActiveClass : adminToolbarBtnIdleClass} disabled:cursor-wait`}
+            className={`${adminToolbarBtnBaseClass} shrink-0 ${active ? adminToolbarBtnActiveClass : "border-transparent text-zinc-500 hover:bg-zinc-50 dark:text-zinc-400 dark:hover:bg-zinc-800"} disabled:cursor-wait`}
           >
-            <Icon className="size-4 shrink-0" strokeWidth={2.25} aria-hidden />
-            <span className="max-sm:sr-only xl:hidden">{shortLabel}</span>
+            <span className="xl:hidden">{shortLabel}</span>
             <span className="hidden xl:inline">{opt.label}</span>
           </button>
         );

@@ -42,7 +42,7 @@ export type ExpenseTableRow = {
 };
 
 const thClass =
-  "pb-2 pr-4 text-left text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500";
+  "pb-3 pr-4 text-left text-zinc-500 text-sm font-normal";
 
 function expensePagoTone(raw: string | null | undefined): {
   label: string;
@@ -56,37 +56,37 @@ function expensePagoTone(raw: string | null | undefined): {
     case "cash":
       return {
         label,
-        className: "font-semibold text-amber-700 dark:text-amber-300",
+        className: "font-medium text-[#8a5a00] dark:text-amber-300",
         Icon: Banknote,
       };
     case "efectivo_acumulado":
       return {
         label,
-        className: "font-semibold text-amber-700 dark:text-amber-300",
+        className: "font-medium text-[#8a5a00] dark:text-amber-300",
         Icon: Wallet,
       };
     case "transferencia":
       return {
         label,
-        className: "font-semibold text-sky-700 dark:text-sky-300",
+        className: "font-medium text-[var(--admin-coral-hover)] dark:text-[#b79cf6]",
         Icon: ArrowLeftRight,
       };
     case "tarjeta":
       return {
         label,
-        className: "font-semibold text-violet-700 dark:text-violet-300",
+        className: "font-medium text-[var(--admin-coral-hover)] dark:text-[#b79cf6]",
         Icon: CreditCard,
       };
     case "otro":
       return {
         label,
-        className: "font-semibold text-zinc-700 dark:text-zinc-300",
+        className: "font-medium text-zinc-700 dark:text-zinc-300",
         Icon: Layers,
       };
     default:
       return {
         label,
-        className: "font-semibold text-zinc-700 dark:text-zinc-300",
+        className: "font-medium text-zinc-700 dark:text-zinc-300",
         Icon: Layers,
       };
   }
@@ -94,14 +94,14 @@ function expensePagoTone(raw: string | null | undefined): {
 
 function scopeToneClass(scope: ExpenseScope): string {
   return scope === "mensual"
-    ? "font-semibold text-violet-700 dark:text-violet-300"
-    : "font-semibold text-emerald-700 dark:text-emerald-400";
+    ? "font-medium text-[var(--admin-coral-hover)] dark:text-[#b79cf6]"
+    : "font-medium text-[var(--admin-profit)] dark:text-[var(--admin-profit-dark)]";
 }
 
 function kindToneClass(kind: ExpenseKind): string {
   return kind === "egreso"
-    ? "text-amber-700 dark:text-amber-300"
-    : "text-sky-700 dark:text-sky-300";
+    ? "text-[#8a5a00] dark:text-amber-300"
+    : "text-[var(--admin-coral-hover)] dark:text-[#b79cf6]";
 }
 
 function expenseFecha(row: ExpenseTableRow): string {
@@ -162,11 +162,11 @@ export function ExpensesTable({
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       <PagoIcon
-                        className="size-4 shrink-0 text-zinc-400 dark:text-zinc-500"
+                        className="size-4 shrink-0 text-zinc-500 dark:text-zinc-500"
                         strokeWidth={2.25}
                         aria-hidden
                       />
-                      <span className="font-mono text-sm font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">
+                      <span className="text-sm font-medium tabular-nums text-zinc-900 dark:text-zinc-100">
                         {ref}
                       </span>
                     </div>
@@ -179,25 +179,25 @@ export function ExpensesTable({
                     >
                       {row.concept || "Gasto"}
                     </p>
-                    <p className="mt-1 text-[11px] text-zinc-500">
+                    <p className="mt-1 text-sm text-zinc-500">
                       {expenseFecha(row)}
-                      <span className="mx-1.5 text-zinc-400">·</span>
+                      <span className="mx-1.5 text-zinc-500">·</span>
                       <span className={scopeToneClass(row.expense_scope)}>
                         {expenseScopeLabel(row.expense_scope)}
                       </span>
-                      <span className="mx-1.5 text-zinc-400">·</span>
+                      <span className="mx-1.5 text-zinc-500">·</span>
                       <span className={kindToneClass(row.expense_kind)}>
                         {expenseKindLabel(row.expense_kind)}
                       </span>
                     </p>
                     {row.notes?.trim() ? (
-                      <p className="mt-1 line-clamp-1 text-[11px] text-zinc-500">
+                      <p className="mt-1 line-clamp-1 text-sm text-zinc-500">
                         {row.notes.trim()}
                       </p>
                     ) : null}
                   </div>
                   <p
-                    className={`shrink-0 text-sm font-semibold tabular-nums text-zinc-900 dark:text-zinc-50 ${
+                    className={`shrink-0 text-sm font-medium tabular-nums text-zinc-900 dark:text-zinc-50 ${
                       row.is_cancelled ? "line-through decoration-zinc-400" : ""
                     }`}
                   >
@@ -269,11 +269,11 @@ export function ExpensesTable({
                   <td className="py-2.5 pr-4">
                     <div className="flex items-center gap-2">
                       <PagoIcon
-                        className="size-4 shrink-0 text-zinc-400 dark:text-zinc-500"
+                        className="size-4 shrink-0 text-zinc-500 dark:text-zinc-500"
                         strokeWidth={2.25}
                         aria-label={pago.label}
                       />
-                      <span className="font-mono text-xs font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">
+                      <span className="text-xs font-medium tabular-nums text-zinc-900 dark:text-zinc-100">
                         {ref}
                       </span>
                     </div>
@@ -299,7 +299,7 @@ export function ExpensesTable({
                       <Link
                         href={`/admin/proveedores/${row.supplierLink.supplierId}/facturas/${row.supplierLink.invoiceId}`}
                         onClick={(e) => e.stopPropagation()}
-                        className="mt-0.5 block truncate text-[11px] font-medium text-violet-700 underline-offset-2 hover:underline dark:text-violet-300"
+                        className="mt-0.5 block truncate text-sm font-medium text-[var(--admin-coral-hover)] dark:text-[#b79cf6] underline-offset-2 hover:underline"
                       >
                         Proveedor
                         {row.supplierLink.folio
@@ -308,7 +308,7 @@ export function ExpensesTable({
                       </Link>
                     ) : null}
                     {row.is_cancelled ? (
-                      <span className="mt-0.5 block text-[11px] font-medium text-red-600 dark:text-red-400">
+                      <span className="mt-0.5 block text-sm font-medium text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">
                         Anulado
                       </span>
                     ) : null}
@@ -318,7 +318,7 @@ export function ExpensesTable({
                       className={`inline-flex items-center gap-1.5 text-xs ${pago.className}`}
                     >
                       <PagoIcon
-                        className="size-3.5 shrink-0 text-zinc-400 dark:text-zinc-500"
+                        className="size-3.5 shrink-0 text-zinc-500 dark:text-zinc-500"
                         strokeWidth={2.25}
                         aria-hidden
                       />
@@ -336,7 +336,7 @@ export function ExpensesTable({
                       {expenseKindLabel(row.expense_kind)}
                     </span>
                   </td>
-                  <td className="max-w-[12rem] truncate py-2.5 pr-4 text-xs text-zinc-500 dark:text-zinc-400">
+                  <td className="max-w-[12rem] truncate py-2.5 pr-4 text-sm text-zinc-500 dark:text-zinc-400">
                     {row.notes?.trim() || "—"}
                   </td>
                   <td className="whitespace-nowrap py-2.5 pr-4 text-zinc-600 dark:text-zinc-400">

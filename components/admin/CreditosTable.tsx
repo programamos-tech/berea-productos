@@ -1,15 +1,20 @@
+import { StatusDot, type StatusDotTone } from "@/components/admin/StatusDot";
 import Link from "next/link";
 import { Eye } from "lucide-react";
 import { StaticCopCents } from "@/components/admin/ReportsAnimatedFigures";
 import type { CreditListRow } from "@/lib/admin-order-credits";
 import {
-  orderCreditPendingToneClass,
   orderCreditUiStatusBadge,
 } from "@/lib/order-credit";
 import { formatVentaFecha, ventaNumeroReferencia } from "@/lib/ventas-sales";
 
 const thClass =
-  "pb-2 pr-4 text-left text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500";
+  "pb-3 pr-4 text-left text-zinc-500 text-sm font-normal";
+
+function creditTone(status: CreditListRow["uiStatus"]): StatusDotTone {
+  if (status === "paid") return "green";
+  return status === "cancelled" ? "red" : "amber";
+}
 
 function CreditMobileBody({
   row,
@@ -21,25 +26,23 @@ function CreditMobileBody({
   return (
     <>
       <div className="min-w-0">
-        <p className="font-mono text-sm font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">
+        <p className="text-sm font-medium tabular-nums text-zinc-900 dark:text-zinc-100">
           {ref}
         </p>
         <p className="mt-0.5 truncate text-sm text-zinc-800 dark:text-zinc-200">
           {row.customerName}
         </p>
-        <p className="mt-1 text-[11px] text-zinc-500">{formatVentaFecha(row.createdAt)}</p>
+        <p className="mt-1 text-sm text-zinc-500">{formatVentaFecha(row.createdAt)}</p>
         <p className="mt-1.5 text-xs">
-          <span className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ${badge.className}`}>
-            {badge.label}
-          </span>
-          <span className="mx-1.5 text-zinc-400">·</span>
-          <span className={`tabular-nums ${orderCreditPendingToneClass(row.uiStatus)}`}>
+          <StatusDot tone={creditTone(row.uiStatus)}>{badge.label}</StatusDot>
+          <span className="mx-1.5 text-zinc-500">·</span>
+          <span className={`tabular-nums text-zinc-900 dark:text-zinc-100`}>
             Pendiente <StaticCopCents cents={row.pendingCents} />
           </span>
         </p>
       </div>
       <div className="flex shrink-0 flex-col items-end gap-2">
-        <p className="text-sm font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">
+        <p className="text-sm font-medium tabular-nums text-zinc-900 dark:text-zinc-50">
           <StaticCopCents cents={row.totalCents} />
         </p>
         <span
@@ -127,7 +130,7 @@ export function CreditosTable({
                   key={row.id}
                   className="border-t border-zinc-100 dark:border-zinc-800"
                 >
-                  <td className="py-2.5 pr-4 font-mono text-sm font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">
+                  <td className="py-2.5 pr-4 text-sm font-medium tabular-nums text-zinc-900 dark:text-zinc-100">
                     {ref}
                   </td>
                   <td className="py-2.5 pr-4 text-zinc-800 dark:text-zinc-200">
@@ -143,16 +146,12 @@ export function CreditosTable({
                     <StaticCopCents cents={row.paidCents} />
                   </td>
                   <td
-                    className={`py-2.5 pr-4 text-right ${orderCreditPendingToneClass(row.uiStatus)}`}
+                    className={`py-2.5 pr-4 text-right text-zinc-900 dark:text-zinc-100`}
                   >
                     <StaticCopCents cents={row.pendingCents} />
                   </td>
                   <td className="py-2.5 pr-4">
-                    <span
-                      className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ${badge.className}`}
-                    >
-                      {badge.label}
-                    </span>
+                    <StatusDot tone={creditTone(row.uiStatus)}>{badge.label}</StatusDot>
                   </td>
                   <td className="py-2.5 pr-0 text-right">
                     {preview ? (

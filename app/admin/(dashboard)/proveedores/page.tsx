@@ -124,7 +124,7 @@ export default async function AdminProveedoresPage({ searchParams }: Props) {
               startOpen={needsSupplier && (first(sp.crear) === "1" || first(sp.error) === "proveedor")}
               supplierError={
                 first(sp.error) === "proveedor"
-                  ? "No se pudo crear el proveedor. Revisá el nombre e intentá de nuevo."
+                  ? "No se pudo crear el proveedor. Revisa el nombre e intenta de nuevo."
                   : null
               }
             />
@@ -147,8 +147,8 @@ export default async function AdminProveedoresPage({ searchParams }: Props) {
 
       <section className="min-h-0 border-t border-zinc-200/70 pt-4 dark:border-zinc-800">
         {error ? (
-          <p className="text-sm text-amber-700 dark:text-amber-300">
-            No se pudieron cargar las órdenes. Revisá permisos y migraciones.
+          <p className="text-sm text-[#8a5a00] dark:text-amber-300">
+            No se pudieron cargar las órdenes. Revisa permisos y migraciones.
           </p>
         ) : (
           <ProveedoresTable rows={rows} />

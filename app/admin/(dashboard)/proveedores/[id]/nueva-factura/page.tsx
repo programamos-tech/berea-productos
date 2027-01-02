@@ -28,9 +28,9 @@ export default async function AdminProveedorNuevaFacturaPage({ params, searchPar
       <SupplierNewInvoiceHeader fixedSupplierId={id} supplierName={s.name} />
 
       {error ? (
-        <p className="mb-6 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-900">
+        <p className="mb-6 text-[15px] text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">
           {error === "validation"
-            ? "Revisá fecha y al menos un producto con cantidad y precio unitario válidos."
+            ? "Revisa fecha y al menos un producto con cantidad y precio unitario válidos."
             : error === "db"
               ? adminCreateFailedMessage("supplierInvoice")
               : "No se pudo completar la operación."}

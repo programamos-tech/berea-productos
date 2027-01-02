@@ -37,7 +37,7 @@ export function AdminProductsFlashToast({
     return (
       <div
         role="status"
-        className="fixed bottom-5 right-5 z-[100] max-w-[min(20rem,calc(100vw-2.5rem))] rounded-lg border border-amber-200/90 bg-amber-50 px-3.5 py-2.5 text-xs font-medium text-amber-950 shadow-lg shadow-zinc-900/10"
+        className="fixed bottom-5 right-5 z-[100] max-w-[min(20rem,calc(100vw-2.5rem))] text-[15px] text-[#8a5a00] dark:text-amber-300"
       >
         Guardado · la imagen no se subió. Edita el producto y vuelve a intentar.
       </div>
@@ -47,7 +47,7 @@ export function AdminProductsFlashToast({
   return (
     <div
       role="status"
-      className="fixed bottom-5 right-5 z-[100] rounded-lg border border-emerald-200/90 bg-emerald-50 px-3.5 py-2.5 text-xs font-semibold text-emerald-900 shadow-lg shadow-zinc-900/10"
+      className="fixed bottom-5 right-5 z-[100] text-[15px] text-[var(--admin-profit)] dark:text-[var(--admin-profit-dark)]"
     >
       ¡Guardado!
     </div>

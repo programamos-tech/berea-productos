@@ -45,15 +45,15 @@ export function collaboratorJobRoleLabel(role: CollaboratorJobRole): string {
 
 export function collaboratorJobRoleToneClass(role: CollaboratorJobRole): string {
   if (role === "owner") {
-    return "font-medium text-emerald-700 dark:text-emerald-300";
+    return "text-[var(--admin-coral-hover)] dark:text-[#b79cf6]";
   }
   if (role === "admin") {
-    return "font-medium text-amber-700 dark:text-amber-300";
+    return "text-[#8a5a00] dark:text-amber-300";
   }
   if (role === "inventory") {
-    return "font-medium text-violet-700 dark:text-violet-300";
+    return "text-zinc-900 dark:text-zinc-100";
   }
-  return "font-medium text-sky-700 dark:text-sky-300";
+  return "text-zinc-600 dark:text-zinc-400";
 }
 
 /** Propietario y administrador no quedan bloqueados por el candado de caja. */

@@ -1,3 +1,4 @@
+import { AdminBackLink } from "@/components/admin/AdminBackLink";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExpenseDateEditForm } from "@/components/admin/ExpenseDateEditForm";
@@ -21,7 +22,7 @@ const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 const labelClass =
-  "text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500 dark:text-zinc-500";
+  "text-zinc-500 dark:text-zinc-500 text-sm";
 
 const metaSepClass = "text-zinc-300 dark:text-zinc-600";
 
@@ -122,7 +123,6 @@ export default async function AdminEgresoDetailPage({ params }: Props) {
   const category = String(row.category ?? "operativo");
   const notes = row.notes ? String(row.notes).trim() : "";
   const amountCents = Number(row.amount_cents ?? 0);
-  const docNoun = expenseKind === "egreso" ? "Egreso" : "Gasto";
   const categoryIsLegacy = category.toLowerCase() === "legacy";
 
   const metaItems = [
@@ -137,18 +137,9 @@ export default async function AdminEgresoDetailPage({ params }: Props) {
     <div className="flex w-full min-w-0 max-w-none flex-col gap-4">
       <header className="flex flex-wrap items-start justify-between gap-2 gap-y-2">
         <div className="min-w-0">
-          <p className="text-[11px] text-zinc-500">
-            <Link
-              href="/admin/egresos"
-              className="hover:text-zinc-800 dark:hover:text-zinc-200"
-            >
-              Gastos
-            </Link>
-            <span className="mx-1.5 text-zinc-400">/</span>
-            {docNoun}
-          </p>
+          <AdminBackLink href="/admin/egresos">Gastos</AdminBackLink>
           <h1
-            className={`mt-0.5 text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 sm:text-2xl ${
+            className={`mt-0.5 text-xl font-medium tracking-tight text-zinc-900 dark:text-zinc-100 sm:text-2xl ${
               isCancelled ? "line-through decoration-zinc-400" : ""
             }`}
           >
@@ -263,7 +254,7 @@ export default async function AdminEgresoDetailPage({ params }: Props) {
               </div>
               <div>
                 <dt className={labelClass}>Método de pago (código)</dt>
-                <dd className="mt-1 font-mono text-xs text-zinc-600 dark:text-zinc-400">
+                <dd className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
                   {paymentRaw || "—"}
                 </dd>
               </div>
@@ -273,7 +264,7 @@ export default async function AdminEgresoDetailPage({ params }: Props) {
                 Vinculado a abono de proveedor ·{" "}
                 <Link
                   href={`/admin/proveedores/${supplierLink.supplierId}/facturas/${supplierLink.invoiceId}`}
-                  className="font-semibold text-zinc-900 underline-offset-2 hover:underline dark:text-zinc-100"
+                  className="font-medium text-zinc-900 underline-offset-2 hover:underline dark:text-zinc-100"
                 >
                   Ver factura
                   {supplierLink.folio ? ` ${supplierLink.folio}` : ""}
@@ -292,14 +283,14 @@ export default async function AdminEgresoDetailPage({ params }: Props) {
           <div>
             <p className={labelClass}>Total</p>
             <p
-              className={`mt-2 text-3xl font-semibold tabular-nums tracking-tight text-zinc-900 dark:text-zinc-50 ${
+              className={`mt-2 text-3xl font-medium tabular-nums tracking-tight text-zinc-900 dark:text-zinc-50 ${
                 isCancelled ? "line-through decoration-zinc-400" : ""
               }`}
             >
               <StaticCopCents cents={amountCents} />
             </p>
             {isCancelled ? (
-              <p className="mt-1 text-xs text-zinc-500">No cuenta en reportes</p>
+              <p className="mt-1 text-sm text-zinc-500">No cuenta en reportes</p>
             ) : null}
           </div>
 
@@ -346,7 +337,7 @@ export default async function AdminEgresoDetailPage({ params }: Props) {
             <p
               className={`mt-1.5 text-sm font-medium ${
                 categoryIsLegacy
-                  ? "text-violet-600 dark:text-violet-400"
+                  ? "text-[var(--admin-coral-hover)] dark:text-[#b79cf6]"
                   : "text-zinc-800 dark:text-zinc-200"
               }`}
             >

@@ -21,9 +21,7 @@ import { fetchAdminExpensesPage } from "@/lib/supabase/admin-expenses-list";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
   adminToolbarBtnBaseClass,
-  adminToolbarBtnActiveClass,
   adminToolbarBtnIdleClass,
-  adminToolbarIconBtnClass,
 } from "@/lib/admin-ui";
 
 export const dynamic = "force-dynamic";
@@ -233,32 +231,11 @@ export default async function AdminEgresosPage({
           {canCreate ? (
             <Link
               href={nuevoHref}
-              className={`${adminToolbarBtnBaseClass} ${adminToolbarBtnActiveClass}`}
+              className={`${adminToolbarBtnBaseClass} ${adminToolbarBtnIdleClass}`}
             >
               + Nuevo
             </Link>
           ) : null}
-          <Link
-            href="/admin"
-            className={adminToolbarIconBtnClass}
-            title="Volver a reportes"
-            aria-label="Volver a reportes"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-              className="size-4"
-              aria-hidden
-            >
-              <path
-                d="m15 18-6-6 6-6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </Link>
           </>
         }
       />
@@ -285,7 +262,7 @@ export default async function AdminEgresosPage({
 
         <section className="min-h-0 border-t border-zinc-200/70 pt-4 dark:border-zinc-800">
           {expensesError ? (
-            <p className="py-6 text-sm text-amber-700 dark:text-amber-300">
+            <p className="py-6 text-sm text-[#8a5a00] dark:text-amber-300">
               No se pudieron aplicar los filtros: {expensesError}
             </p>
           ) : (

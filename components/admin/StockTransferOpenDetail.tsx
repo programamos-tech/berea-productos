@@ -7,10 +7,10 @@ import { productInputClass } from "@/components/admin/product-form-primitives";
 import { adminButtonCancelClass } from "@/lib/admin-ui";
 
 const th =
-  "pb-2 pr-4 text-left text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500";
+  "pb-3 pr-4 text-left text-zinc-500 text-sm font-normal";
 
 const dialogClass =
-  "fixed left-1/2 top-1/2 z-[200] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-zinc-200 bg-white p-6 text-zinc-900 shadow-2xl max-h-[min(90dvh,100%)] overflow-y-auto dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 [&::backdrop]:bg-zinc-950/50";
+  "fixed left-1/2 top-1/2 z-[200] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-xl border border-zinc-200 bg-white p-6 text-zinc-900 shadow-lg shadow-zinc-900/10 max-h-[min(90dvh,100%)] overflow-y-auto dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 [&::backdrop]:bg-zinc-950/50";
 
 export type TransferOpenLine = {
   productId: string;
@@ -108,7 +108,7 @@ export function StockTransferOpenDetail({
                           {line.name}
                         </Link>
                         {line.reference ? (
-                          <span className="mt-1 block font-mono text-xs text-zinc-500">
+                          <span className="mt-1 block text-sm text-zinc-500">
                             Ref. {line.reference}
                           </span>
                         ) : null}
@@ -200,7 +200,7 @@ export function StockTransferOpenDetail({
           className={dialogClass}
           onClose={() => setCancelStep("note")}
         >
-          <h2 id="transfer-cancel-title" className="text-lg font-semibold">
+          <h2 id="transfer-cancel-title" className="text-lg font-medium">
             {cancelStep === "note" ? "Anular traslado" : "Confirma la anulación"}
           </h2>
           {cancelStep === "note" ? (
@@ -227,7 +227,7 @@ export function StockTransferOpenDetail({
                 <button
                   type="button"
                   disabled={note.length < 1}
-                  className="rounded-lg bg-zinc-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500"
+                  className="px-4 font-medium disabled:cursor-not-allowed inline-flex h-11 items-center justify-center rounded-lg bg-[var(--admin-coral)] text-[15px] text-white transition-colors hover:bg-[var(--admin-coral-hover)] disabled:opacity-50"
                   onClick={() => setCancelStep("confirm")}
                 >
                   Continuar
@@ -255,7 +255,7 @@ export function StockTransferOpenDetail({
                 </button>
                 <AdminFormSubmitButton
                   pendingLabel="Anulando…"
-                  className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 disabled:opacity-60"
+                  className="rounded-lg bg-[#b3434a] px-4 text-[15px] font-medium text-white transition hover:bg-[#9c383f] disabled:opacity-60 inline-flex h-11 items-center justify-center"
                 >
                   Sí, anular
                 </AdminFormSubmitButton>

@@ -6,7 +6,7 @@ import {
 } from "@/components/admin/UsuariosTeamTable";
 import {
   adminToolbarBtnBaseClass,
-  adminToolbarBtnActiveClass,
+  adminToolbarBtnIdleClass,
 } from "@/lib/admin-ui";
 import {
   collaboratorJobRoleLabel,
@@ -89,7 +89,7 @@ export default async function AdminUsuariosRolesPage() {
 
   if (error) {
     return (
-      <div className="w-full min-w-0 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-800/60 dark:bg-amber-950/35 dark:text-amber-100">
+      <div className="w-full min-w-0 text-[15px] text-[#8a5a00] dark:text-amber-300">
         No se pudieron cargar los perfiles. Aplica la migración{" "}
         <code className="rounded bg-amber-100/80 px-1 py-0.5 text-xs dark:bg-amber-900/50">
           20260516120000_profiles_team_roles.sql
@@ -142,7 +142,7 @@ export default async function AdminUsuariosRolesPage() {
           canManageCollaborators ? (
             <Link
               href="/admin/usuarios/nuevo"
-              className={`${adminToolbarBtnBaseClass} ${adminToolbarBtnActiveClass}`}
+              className={`${adminToolbarBtnBaseClass} ${adminToolbarBtnIdleClass}`}
             >
               + Nuevo colaborador
             </Link>

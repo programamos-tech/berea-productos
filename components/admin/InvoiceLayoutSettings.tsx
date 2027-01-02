@@ -8,7 +8,7 @@ import type { InvoiceLayout } from "@/lib/invoice-layout";
 function TicketPreview() {
   return (
     <div
-      className="mx-auto w-[4.5rem] rounded-sm bg-white px-1.5 py-2 shadow-sm ring-1 ring-zinc-200"
+      className="mx-auto w-[4.5rem] rounded-sm bg-white px-1.5 py-2 ring-1 ring-zinc-200"
       aria-hidden
     >
       <div className="mx-auto mb-1.5 size-4 rounded-full bg-zinc-200" />
@@ -26,7 +26,7 @@ function TicketPreview() {
 function LetterPreview() {
   return (
     <div
-      className="mx-auto aspect-[3/4] w-[5.5rem] rounded-sm bg-white px-2 py-2 shadow-sm ring-1 ring-zinc-200"
+      className="mx-auto aspect-[3/4] w-[5.5rem] rounded-sm bg-white px-2 py-2 ring-1 ring-zinc-200"
       aria-hidden
     >
       <div className="mb-2 flex items-start justify-between">
@@ -70,7 +70,7 @@ function LayoutCard({
       value={value}
       disabled={disabled || pending || selected}
       aria-pressed={selected}
-      className={`rounded-2xl border p-4 text-left transition sm:p-5 ${
+      className={`rounded-xl border p-4 text-left transition sm:p-5 ${
         selected
           ? "border-[var(--admin-coral)] bg-[color-mix(in_srgb,var(--admin-coral)_8%,white)] ring-2 ring-[var(--admin-coral)] dark:bg-[color-mix(in_srgb,var(--admin-coral)_16%,transparent)]"
           : "border-zinc-200 bg-white hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-950 dark:hover:border-zinc-600 dark:hover:bg-zinc-900"
@@ -79,20 +79,20 @@ function LayoutCard({
       <div className="mb-4 flex h-28 items-center justify-center rounded-xl bg-zinc-100 dark:bg-zinc-900">
         {preview}
       </div>
-      <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+      <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
         {title}
       </p>
-      <p className="mt-1 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+      <p className="mt-1 text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
         {description}
       </p>
       {selected ? (
-        <p className="mt-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--admin-coral)]">
+        <p className="mt-3 text-[var(--admin-coral)] text-sm">
           Activo
         </p>
       ) : pending ? (
-        <p className="mt-3 text-[11px] font-medium text-zinc-400">Guardando…</p>
+        <p className="mt-3 text-sm font-medium text-zinc-500">Guardando…</p>
       ) : (
-        <p className="mt-3 text-[11px] font-medium text-zinc-400">
+        <p className="mt-3 text-sm font-medium text-zinc-500">
           Usar este formato
         </p>
       )}

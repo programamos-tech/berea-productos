@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { AdminBackLink } from "@/components/admin/AdminBackLink";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Eye, EyeOff, Pencil, Trash2 } from "lucide-react";
@@ -19,21 +19,20 @@ import {
   adminFilterInputClass,
   adminFilterLabelClass,
   adminToolbarBtnBaseClass,
-  adminToolbarBtnActiveClass,
-  adminToolbarIconBtnClass,
+  adminToolbarBtnIdleClass,
 } from "@/lib/admin-ui";
 import type { ExpensePaymentMethod } from "@/lib/expense-concepts";
 import { expensePaymentMethodLabel } from "@/lib/expenses-constants";
 
 const inputClass =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-zinc-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100";
+  "w-full rounded-lg border border-zinc-300 bg-white px-3 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 h-11 text-base transition-colors focus:border-[var(--admin-coral)] focus:outline-none focus:ring-1 focus:ring-[var(--admin-coral)] sm:text-[15px] [&:is(textarea)]:h-auto [&:is(textarea)]:py-2.5";
 const labelClass =
-  "mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500";
+  "mb-1.5 block text-zinc-500 text-[15px]";
 
 const iconBtnClass =
   "inline-flex size-8 items-center justify-center rounded-lg text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-100";
 const iconDangerBtnClass =
-  "inline-flex size-8 items-center justify-center rounded-lg text-red-600 transition hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/40 dark:hover:text-red-300";
+  "inline-flex size-8 items-center justify-center rounded-lg text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)] transition hover:bg-zinc-50 dark:hover:bg-zinc-800";
 
 const payOptions: { value: ExpensePaymentMethod; label: string }[] = [
   { value: "transferencia", label: "Transferencia" },
@@ -105,12 +104,12 @@ function ConceptModal({
             role="dialog"
             aria-modal="true"
             aria-labelledby="concept-modal-title"
-            className="pointer-events-auto flex w-full max-w-md flex-col overflow-hidden rounded-2xl border border-zinc-200/90 bg-white shadow-2xl dark:border-zinc-700 dark:bg-zinc-900"
+            className="pointer-events-auto flex w-full max-w-md flex-col overflow-hidden rounded-xl border border-zinc-200/90 bg-white shadow-lg shadow-zinc-900/10 dark:border-zinc-700 dark:bg-zinc-900"
           >
             <div className="flex shrink-0 items-start justify-between gap-3 border-b border-zinc-100 px-5 py-4 dark:border-zinc-800">
               <h2
                 id="concept-modal-title"
-                className="text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-100"
+                className="text-lg font-medium tracking-tight text-zinc-900 dark:text-zinc-100"
               >
                 {title}
               </h2>
@@ -208,7 +207,7 @@ function ConceptModal({
                 </button>
                 <AdminFormSubmitButton
                   pendingLabel="Guardando…"
-                  className="flex-1 rounded-lg border border-zinc-900 bg-zinc-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:border-zinc-800 hover:bg-zinc-800 disabled:cursor-not-allowed disabled:border-zinc-200 disabled:bg-zinc-200 disabled:text-zinc-500 sm:flex-none dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:border-white dark:hover:bg-white dark:disabled:border-zinc-700 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500"
+                  className="flex-1 px-4 font-medium disabled:cursor-not-allowed sm:flex-none inline-flex h-11 items-center justify-center rounded-lg bg-[var(--admin-coral)] text-[15px] text-white transition-colors hover:bg-[var(--admin-coral-hover)] disabled:opacity-50"
                 >
                   {mode === "create" ? "Guardar" : "Guardar cambios"}
                 </AdminFormSubmitButton>
@@ -256,6 +255,8 @@ export function ExpenseConceptsManager({
 
   return (
     <div className="flex flex-col gap-4">
+      <div>
+      <AdminBackLink href="/admin/egresos">Gastos</AdminBackLink>
       <AdminModuleHeader
         icon="conceptos"
         title="Conceptos"
@@ -266,21 +267,14 @@ export function ExpenseConceptsManager({
           <button
             type="button"
             onClick={() => setModal({ mode: "create" })}
-            className={`${adminToolbarBtnBaseClass} ${adminToolbarBtnActiveClass}`}
+            className={`${adminToolbarBtnBaseClass} ${adminToolbarBtnIdleClass}`}
           >
             + Nuevo concepto
           </button>
-          <Link
-            href="/admin/egresos"
-            className={adminToolbarIconBtnClass}
-            title="Volver a gastos"
-            aria-label="Volver a gastos"
-          >
-            ←
-          </Link>
           </>
         }
       />
+      </div>
 
       {children}
 
@@ -343,15 +337,15 @@ export function ExpenseConceptsManager({
         />
       ) : null}
 
-      <div className="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-800">
+      <div className="overflow-x-auto border-t border-zinc-200 dark:border-zinc-800">
         <table className="min-w-full text-left text-sm">
-          <thead className="border-b border-zinc-200 bg-zinc-50 text-[10px] font-semibold uppercase tracking-wide text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900/60">
+          <thead className="border-b border-zinc-200 text-zinc-500 dark:border-zinc-800 text-sm">
             <tr>
-              <th className="px-3 py-2">Concepto</th>
-              <th className="px-3 py-2">Tipo</th>
-              <th className="px-3 py-2">Medio por defecto</th>
-              <th className="px-3 py-2">Estado</th>
-              <th className="px-3 py-2 text-right">Acciones</th>
+              <th className="py-3 pr-4 font-normal">Concepto</th>
+              <th className="py-3 pr-4 font-normal">Tipo</th>
+              <th className="py-3 pr-4 font-normal">Medio por defecto</th>
+              <th className="py-3 pr-4 font-normal">Estado</th>
+              <th className="py-3 text-right font-normal">Acciones</th>
             </tr>
           </thead>
           <tbody>
@@ -360,29 +354,29 @@ export function ExpenseConceptsManager({
                 key={row.id}
                 className="border-b border-zinc-100 last:border-0 dark:border-zinc-800/80"
               >
-                <td className="px-3 py-2.5">
+                <td className="py-3 pr-4">
                   <div className="font-medium text-zinc-900 dark:text-zinc-100">
                     {row.name}
                   </div>
                 </td>
-                <td className="px-3 py-2.5 text-zinc-700 dark:text-zinc-300">
+                <td className="py-3 pr-4 text-zinc-700 dark:text-zinc-300">
                   {roleLabel(row)}
                 </td>
-                <td className="px-3 py-2.5 text-zinc-700 dark:text-zinc-300">
+                <td className="py-3 pr-4 text-zinc-700 dark:text-zinc-300">
                   {expensePaymentMethodLabel(row.default_payment_method)}
                 </td>
-                <td className="px-3 py-2.5">
+                <td className="py-3 pr-4">
                   <span
                     className={
                       row.is_active
-                        ? "text-emerald-700 dark:text-emerald-400"
+                        ? "text-[var(--admin-profit)] dark:text-[var(--admin-profit-dark)]"
                         : "text-zinc-400"
                     }
                   >
                     {row.is_active ? "Activo" : "Inactivo"}
                   </span>
                 </td>
-                <td className="px-3 py-2.5">
+                <td className="py-3 pr-4">
                   <div className="flex flex-wrap items-center justify-end gap-0.5">
                     <button
                       type="button"

@@ -107,7 +107,7 @@ export function ventaFormaPagoBadge(
 
 /** Crédito en listados y detalle: un solo naranja bold, como Pagado en verde. */
 export const ventaCreditoToneClass =
-  "font-semibold text-orange-600 dark:text-orange-400";
+  "font-semibold text-[#8a5a00] dark:text-amber-300";
 
 /** Color de letra (sin pastilla), para listados limpios. */
 export function ventaFormaPagoTone(

@@ -12,7 +12,7 @@ export function CategoryIconPicker({ name = "icon_key" }: { name?: string }) {
   return (
     <div className="space-y-2">
       <input type="hidden" name={name} value={selected} />
-      <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400">
+      <p className="text-zinc-500 text-sm">
         Icono
       </p>
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
@@ -27,7 +27,7 @@ export function CategoryIconPicker({ name = "icon_key" }: { name?: string }) {
               aria-label={label}
               className={`flex h-10 items-center justify-center rounded-lg border transition ${
                 active
-                  ? "border-rose-950 bg-rose-950 text-white"
+                  ? "border-[var(--admin-coral)] bg-[var(--admin-coral)] text-white"
                   : "border-zinc-200 bg-white text-zinc-500 hover:border-zinc-300 hover:text-zinc-800"
               }`}
             >

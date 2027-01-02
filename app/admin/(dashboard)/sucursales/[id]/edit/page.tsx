@@ -1,3 +1,4 @@
+import { AdminBackLink } from "@/components/admin/AdminBackLink";
 import { BranchForm } from "@/components/admin/BranchForm";
 import { requireAdminPermission } from "@/lib/require-admin-permission";
 import { normalizeStorefrontColor } from "@/lib/storefront-brand";
@@ -43,9 +44,12 @@ export default async function EditBranchPage({
 
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-semibold">Editar sucursal</h1>
+      <div>
+        <AdminBackLink href="/admin/sucursales">Sucursales</AdminBackLink>
+        <h1 className="text-[22px] font-medium leading-tight tracking-[-0.01em] text-zinc-900 sm:text-[28px] dark:text-zinc-100">Editar sucursal</h1>
+      </div>
       {errorMessage ? (
-        <p className="mx-auto w-full max-w-2xl rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">
+        <p className="w-full max-w-2xl text-[15px] text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">
           {errorMessage}
         </p>
       ) : null}

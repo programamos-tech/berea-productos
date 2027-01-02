@@ -15,19 +15,19 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 
 const panelClass =
-  "absolute right-0 top-[calc(100%+0.35rem)] z-40 w-[min(22rem,calc(100dvw-1.5rem))] max-w-full rounded-xl border border-zinc-200 bg-white p-4 shadow-[0_16px_48px_-24px_rgba(24,24,27,0.22)] dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-[0_16px_48px_-24px_rgba(0,0,0,0.55)]";
+  "absolute right-0 top-[calc(100%+0.35rem)] z-40 w-[min(22rem,calc(100dvw-1.5rem))] max-w-full rounded-xl border border-zinc-200 bg-white p-4 shadow-lg shadow-zinc-900/10 dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-black/40";
 
 const tabBtn =
-  "flex-1 rounded-md px-3 py-2 text-xs font-semibold uppercase tracking-wide transition";
+  "flex-1 rounded-md px-3 py-2 transition text-sm";
 
 const outlineBtn =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm font-semibold text-zinc-800 transition hover:bg-zinc-50 disabled:cursor-wait disabled:opacity-70 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:hover:bg-zinc-800";
+  "inline-flex w-full border border-zinc-300 bg-white font-medium text-zinc-800 hover:bg-zinc-50 disabled:cursor-wait disabled:opacity-70 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:hover:bg-zinc-800 h-11 items-center justify-center rounded-lg px-4 text-[15px] transition-colors";
 
 const primaryBtn =
-  "w-full rounded-lg bg-zinc-900 px-3 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-zinc-800 disabled:cursor-wait disabled:opacity-70 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white";
+  "w-full px-3 font-medium disabled:cursor-wait disabled:opacity-70 inline-flex h-11 items-center justify-center rounded-lg bg-[var(--admin-coral)] text-[15px] text-white transition-colors hover:bg-[var(--admin-coral-hover)] disabled:cursor-not-allowed disabled:opacity-50";
 
 const labelClass =
-  "text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500 dark:text-zinc-500";
+  "text-zinc-500 dark:text-zinc-500 text-sm";
 
 const MONTHS_SHORT = [
   "ene",
@@ -128,7 +128,7 @@ export function ReportsPeriodFilter({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className={`${adminToolbarBtnBaseClass} max-w-[9rem] max-sm:max-w-none max-sm:px-2.5 ${adminToolbarBtnIdleClass}`}
+        className={`${adminToolbarBtnBaseClass} max-w-[13rem] ${adminToolbarBtnIdleClass}`}
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label={summary}
@@ -169,7 +169,7 @@ export function ReportsPeriodFilter({
               type="button"
               className={`${tabBtn} ${
                 tab === "day"
-                  ? "bg-white text-zinc-900 shadow-sm dark:bg-zinc-950 dark:text-zinc-100 dark:shadow-none"
+                  ? "bg-white text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100"
                   : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-100"
               }`}
               onClick={() => setTab("day")}
@@ -180,7 +180,7 @@ export function ReportsPeriodFilter({
               type="button"
               className={`${tabBtn} ${
                 tab === "range"
-                  ? "bg-white text-zinc-900 shadow-sm dark:bg-zinc-950 dark:text-zinc-100 dark:shadow-none"
+                  ? "bg-white text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100"
                   : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-100"
               }`}
               onClick={() => setTab("range")}

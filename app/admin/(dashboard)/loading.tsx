@@ -24,7 +24,7 @@ export default function AdminDashboardRouteLoading() {
           />
         ))}
       </div>
-      <div className="h-64 animate-pulse rounded-2xl border border-rose-200/35 bg-white/50 dark:border-zinc-700/60 dark:bg-zinc-900/50 motion-reduce:animate-none sm:h-80" />
+      <div className="h-64 animate-pulse rounded-xl border border-zinc-300 bg-white/50 dark:border-zinc-700/60 dark:bg-zinc-900/50 motion-reduce:animate-none sm:h-80" />
     </div>
   );
 }

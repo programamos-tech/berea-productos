@@ -138,7 +138,7 @@ export function SupplierOrderAddProducts({
                 >
                   <span className="min-w-0 truncate text-zinc-900 dark:text-zinc-100">{hit.name}</span>
                   {hit.reference ? (
-                    <span className="shrink-0 font-mono text-xs text-zinc-500">{hit.reference}</span>
+                    <span className="shrink-0 text-sm text-zinc-500">{hit.reference}</span>
                   ) : null}
                 </button>
               </li>
@@ -156,7 +156,7 @@ export function SupplierOrderAddProducts({
             return (
               <li key={line.key} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_5rem_9rem_auto] sm:items-end">
                 <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">{line.product.name}</p>
-                <label className="text-xs text-zinc-500">
+                <label className="text-sm text-zinc-500">
                   Cant.
                   <input
                     type="number"
@@ -175,7 +175,7 @@ export function SupplierOrderAddProducts({
                   />
                 </label>
                 <div>
-                  <p className="text-xs text-zinc-500">Costo unitario</p>
+                  <p className="text-sm text-zinc-500">Costo unitario</p>
                   <div className="mt-1">
                     <ProductMoneyInput
                       name={`unit-${line.key}`}
@@ -187,11 +187,11 @@ export function SupplierOrderAddProducts({
                   </div>
                 </div>
                 <div className="flex items-center justify-between gap-2 pb-2 sm:flex-col sm:items-end">
-                  <span className="text-sm font-semibold tabular-nums">{formatCop(gross)}</span>
+                  <span className="text-sm font-medium tabular-nums">{formatCop(gross)}</span>
                   <button
                     type="button"
                     onClick={() => setLines((prev) => prev.filter((l) => l.key !== line.key))}
-                    className="text-xs text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
+                    className="text-sm text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
                   >
                     Quitar
                   </button>
@@ -201,7 +201,7 @@ export function SupplierOrderAddProducts({
           })}
         </ul>
       ) : null}
-      <p className="text-xs text-zinc-500">
+      <p className="text-sm text-zinc-500">
         El total de la orden pasa a ser la suma de los productos. Cada uno queda surtido por este proveedor.
       </p>
       <div className="flex items-center gap-2">

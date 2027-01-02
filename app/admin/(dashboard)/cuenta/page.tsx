@@ -117,10 +117,10 @@ export default async function AdminCuentaPage({
 
       {forbiddenNotice ? (
         <div
-          className="rounded-lg border border-amber-200/90 bg-amber-50 px-3 py-2 text-sm text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-100"
+          className="text-[15px] text-[#8a5a00] dark:text-amber-300"
           role="status"
         >
-          No tenés permiso para abrir esa sección. Pedile al dueño que revise tu
+          No tienes permiso para abrir esa sección. Pedile al dueño que revise tu
           rol en Equipo.
         </div>
       ) : null}
@@ -129,7 +129,7 @@ export default async function AdminCuentaPage({
           className={`rounded-lg border px-3 py-2 text-sm ${
             storefrontNotice === "updated"
               ? "border-emerald-200 bg-emerald-50 text-emerald-950 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-100"
-              : "border-red-200 bg-red-50 text-red-950 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-100"
+              : "border-zinc-300 bg-red-50 text-red-950 dark:border-zinc-700 dark:bg-red-950/40 dark:text-[var(--admin-loss-dark)]"
           }`}
           role="status"
         >
@@ -141,38 +141,38 @@ export default async function AdminCuentaPage({
         </div>
       ) : null}
 
-      <section className={`${adminPanelClass} p-4 sm:p-5`}>
+      <section className={`${adminPanelClass} py-7`}>
         <h2 className={adminFilterLabelClass}>Perfil</h2>
         <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-3 lg:grid-cols-4">
           <div className="min-w-0">
-            <dt className="text-[11px] text-zinc-500">Usuario</dt>
-            <dd className="mt-0.5 truncate font-mono text-[13px] font-medium text-zinc-900 dark:text-zinc-100">
+            <dt className="text-sm text-zinc-500">Usuario</dt>
+            <dd className="mt-0.5 truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
               {username}
             </dd>
           </div>
           <div className="min-w-0">
-            <dt className="text-[11px] text-zinc-500">Correo de acceso</dt>
-            <dd className="mt-0.5 truncate text-[13px] font-medium text-zinc-900 dark:text-zinc-100">
+            <dt className="text-sm text-zinc-500">Correo de acceso</dt>
+            <dd className="mt-0.5 truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
               {email || "—"}
             </dd>
           </div>
           {profile?.public_email?.trim() ? (
             <div className="min-w-0">
-              <dt className="text-[11px] text-zinc-500">Correo público</dt>
-              <dd className="mt-0.5 truncate text-[13px] font-medium text-zinc-900 dark:text-zinc-100">
+              <dt className="text-sm text-zinc-500">Correo público</dt>
+              <dd className="mt-0.5 truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
                 {profile.public_email.trim()}
               </dd>
             </div>
           ) : null}
           <div className="min-w-0">
-            <dt className="text-[11px] text-zinc-500">Rol</dt>
-            <dd className="mt-0.5 text-[13px] font-medium text-zinc-900 dark:text-zinc-100">
+            <dt className="text-sm text-zinc-500">Rol</dt>
+            <dd className="mt-0.5 text-sm font-medium text-zinc-900 dark:text-zinc-100">
               {roleLabel}
             </dd>
           </div>
           <div className="min-w-0">
-            <dt className="text-[11px] text-zinc-500">Cuenta desde</dt>
-            <dd className="mt-0.5 text-[13px] font-medium text-zinc-900 dark:text-zinc-100">
+            <dt className="text-sm text-zinc-500">Cuenta desde</dt>
+            <dd className="mt-0.5 text-sm font-medium text-zinc-900 dark:text-zinc-100">
               {formatDate(user.created_at)}
             </dd>
           </div>
@@ -180,10 +180,10 @@ export default async function AdminCuentaPage({
       </section>
 
       {perm.jobRole === "owner" || perm.isPlatformOperator ? (
-        <section className={`${adminPanelClass} p-4 sm:p-5`}>
+        <section className={`${adminPanelClass} py-7`}>
           <div className="mb-5">
             <h2 className={adminFilterLabelClass}>Apariencia del catálogo</h2>
-            <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
               Logo, color y datos públicos de tu tienda en línea.
             </p>
           </div>
@@ -233,29 +233,29 @@ export default async function AdminCuentaPage({
         </section>
       ) : null}
 
-      <section className={`${adminPanelClass} p-4 sm:p-5`}>
+      <section className={`${adminPanelClass} py-7`}>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className={adminFilterLabelClass}>Permisos</h2>
-          <p className="text-[11px] tabular-nums text-zinc-500">
+          <p className="text-sm tabular-nums text-zinc-500">
             {grantedCount} de {totalCount} activos · {roleLabel}
           </p>
         </div>
         {permissionGroups.length === 0 ? (
           <p className="mt-3 text-sm text-zinc-500 dark:text-zinc-400">
-            No tenés permisos activos. Pedile al dueño que revise tu rol en
+            No tienes permisos activos. Pedile al dueño que revise tu rol en
             Equipo.
           </p>
         ) : (
           <div className="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {permissionGroups.map((group) => (
               <div key={group.id} className="min-w-0">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-500">
+                <p className="text-zinc-500 text-sm">
                   {group.label}
                 </p>
                 <ul className="mt-2 flex flex-wrap gap-1.5">
                   {group.items.map((item) => (
                     <li key={item.key}>
-                      <span className="inline-flex items-center rounded-md border border-zinc-200 bg-zinc-50 px-2 py-1 text-[11px] font-medium text-zinc-800 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200">
+                      <span className="inline-flex items-center rounded-md border border-zinc-200 bg-zinc-50 px-2 py-1 text-sm font-medium text-zinc-800 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200">
                         {item.label}
                       </span>
                     </li>

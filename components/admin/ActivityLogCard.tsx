@@ -137,27 +137,27 @@ export function ActivityLogCard({ row, actorDisplay, formatWhen }: Props) {
   const shortId = row.entity_id ? row.entity_id.slice(0, 8) : null;
 
   return (
-    <li className="rounded-xl border border-zinc-200/90 bg-white px-2.5 py-2 shadow-sm ring-1 ring-zinc-950/5 dark:border-zinc-700/90 dark:bg-zinc-900 dark:shadow-none dark:ring-white/[0.06] sm:px-3 sm:py-2.5">
+    <li className="rounded-xl border border-zinc-200/90 bg-white px-2.5 py-2 dark:border-zinc-700/90 dark:bg-zinc-900 sm:px-3 sm:py-2.5">
       <div className="flex gap-2.5 sm:gap-3">
         <Icon className="mt-0.5 size-4 shrink-0 text-zinc-500 dark:text-zinc-400" aria-hidden />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
+            <p className="text-zinc-500 dark:text-zinc-500 text-sm">
               {actionTypeLabel(row.action_type)}
             </p>
             <time
               dateTime={row.created_at}
-              className="shrink-0 text-[10px] tabular-nums text-zinc-400 dark:text-zinc-500"
+              className="shrink-0 text-sm tabular-nums text-zinc-500 dark:text-zinc-500"
             >
               {formatWhen(row.created_at)}
             </time>
           </div>
-          <p className="mt-0.5 text-sm font-semibold leading-snug text-zinc-900 dark:text-zinc-100">
+          <p className="mt-0.5 text-sm font-medium leading-snug text-zinc-900 dark:text-zinc-100">
             {row.summary}
           </p>
 
           {details.length > 0 ? (
-            <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-zinc-600 dark:text-zinc-300">
+            <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
               {details.map((d, i) => (
                 <span key={`${row.id}-d-${i}`}>
                   {i > 0 ? <span className="text-zinc-300 dark:text-zinc-600"> · </span> : null}
@@ -169,13 +169,13 @@ export function ActivityLogCard({ row, actorDisplay, formatWhen }: Props) {
 
           {stockTrace ? <ActivityLogStockTrace trace={stockTrace} /> : null}
 
-          <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-[10px] text-zinc-500 dark:text-zinc-400">
+          <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-sm text-zinc-500 dark:text-zinc-400">
             <span className="font-medium text-zinc-600 dark:text-zinc-300">{actorDisplay}</span>
             {shortId ? (
               <>
                 <span className="text-zinc-300 dark:text-zinc-600">·</span>
                 <span
-                  className="font-mono text-zinc-500 dark:text-zinc-400"
+                  className="text-zinc-500 dark:text-zinc-400"
                   title={row.entity_id ?? undefined}
                 >
                   {shortId}
@@ -188,7 +188,7 @@ export function ActivityLogCard({ row, actorDisplay, formatWhen }: Props) {
                 <Link
                   href={link.href}
                   prefetch={false}
-                  className="font-medium text-blue-700 hover:underline dark:text-blue-400"
+                  className="font-medium text-[var(--admin-coral-hover)] dark:text-[#b79cf6] hover:underline"
                 >
                   {link.label}
                 </Link>

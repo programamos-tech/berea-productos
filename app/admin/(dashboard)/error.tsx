@@ -27,9 +27,9 @@ export default function AdminDashboardError({
   }
 
   return (
-    <div className="rounded-xl border border-red-200 bg-red-50/90 px-4 py-6 text-sm text-red-950 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-100">
-      <p className="font-semibold">No se pudo cargar esta sección del panel</p>
-      <p className="mt-2 text-red-900/90 dark:text-red-100/90">
+    <div className="text-[15px] text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">
+      <p className="font-medium">No se pudo cargar esta sección del panel</p>
+      <p className="mt-2 text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">
         {isNetworkError
           ? "No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo."
           : error.message || "Ocurrió un error al consultar los datos."}
@@ -38,13 +38,13 @@ export default function AdminDashboardError({
         <button
           type="button"
           onClick={handleRetry}
-          className="rounded-lg border border-red-300 bg-white px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-red-900 hover:bg-red-50 dark:border-red-800 dark:bg-red-950 dark:text-red-100 dark:hover:bg-red-900/40"
+          className="inline-flex border border-zinc-300 bg-white text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)] hover:bg-zinc-50 dark:border-zinc-700 dark:bg-transparent dark:hover:bg-zinc-800 h-11 items-center justify-center rounded-lg px-4 text-[15px] transition-colors"
         >
           Reintentar
         </button>
         <Link
           href="/admin/ventas"
-          className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-red-800 hover:bg-red-100/60 dark:border-red-800 dark:text-red-200 dark:hover:bg-red-900/30"
+          className="inline-flex border border-zinc-300 text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)] hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800 h-11 items-center justify-center rounded-lg px-4 text-[15px] transition-colors"
         >
           Ir a ventas
         </Link>

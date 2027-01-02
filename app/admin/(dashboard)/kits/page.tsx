@@ -18,7 +18,7 @@ import { loadAdminPermissions } from "@/lib/load-admin-permissions";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
   adminToolbarBtnBaseClass,
-  adminToolbarBtnActiveClass,
+  adminToolbarBtnIdleClass,
   adminToolbarIconBtnClass,
 } from "@/lib/admin-ui";
 
@@ -58,7 +58,7 @@ export default async function AdminKitsPage({
   return (
     <div className="flex w-full min-w-0 max-w-none flex-col gap-4">
       {created ? (
-        <p className="rounded-lg border border-emerald-200/80 bg-emerald-50 px-3 py-2 text-sm text-emerald-900 dark:border-emerald-900/50 dark:bg-emerald-950/35 dark:text-emerald-100">
+        <p className="text-[15px] text-[var(--admin-profit)] dark:text-[var(--admin-profit-dark)]">
           Kit creado correctamente.
         </p>
       ) : null}
@@ -85,7 +85,7 @@ export default async function AdminKitsPage({
             {canEdit ? (
               <Link
                 href="/admin/kits/nuevo"
-                className={`${adminToolbarBtnBaseClass} ${adminToolbarBtnActiveClass}`}
+                className={`${adminToolbarBtnBaseClass} ${adminToolbarBtnIdleClass}`}
               >
                 + Nuevo kit
               </Link>

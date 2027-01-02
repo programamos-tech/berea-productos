@@ -1,3 +1,4 @@
+import { AdminBackLink } from "@/components/admin/AdminBackLink";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AdminUserAvatar } from "@/components/admin/AdminUserAvatar";
@@ -96,6 +97,7 @@ export default async function AdminProveedorDetailPage({ params, searchParams }:
 
   return (
     <div className="w-full min-w-0 space-y-4">
+      <AdminBackLink href="/admin/proveedores">Proveedores</AdminBackLink>
       <div className="flex flex-col gap-3 border-b border-zinc-100 pb-4 dark:border-zinc-800 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 items-center gap-3 sm:gap-4">
           <AdminUserAvatar
@@ -104,13 +106,13 @@ export default async function AdminProveedorDetailPage({ params, searchParams }:
             size={88}
           />
           <div className="min-w-0">
-            <h1 className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 sm:text-2xl">
+            <h1 className="text-[22px] font-medium leading-tight tracking-[-0.01em] text-zinc-900 sm:text-[28px] dark:text-zinc-100">
               {s.name}
             </h1>
             <p className="mt-0.5 text-sm text-zinc-500 dark:text-zinc-400">{subtitle}</p>
             <p className="mt-1.5 text-sm leading-snug text-zinc-600 dark:text-zinc-300">{metaLine}</p>
             {notesTrim ? (
-              <p className="mt-1.5 max-w-2xl text-xs leading-snug text-zinc-500 dark:text-zinc-400">
+              <p className="mt-1.5 max-w-2xl text-sm leading-snug text-zinc-500 dark:text-zinc-400">
                 {notesTrim}
               </p>
             ) : null}
@@ -119,25 +121,19 @@ export default async function AdminProveedorDetailPage({ params, searchParams }:
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href={`/admin/proveedores/nueva-orden?proveedor=${id}`}
-            className="inline-flex items-center justify-center rounded-lg border border-[var(--admin-coral)] bg-[var(--admin-coral)] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:border-[var(--admin-coral-hover)] hover:bg-[var(--admin-coral-hover)]"
+            className="inline-flex items-center justify-center rounded-lg border border-[var(--admin-coral)] bg-[var(--admin-coral)] px-4 text-[15px] font-medium text-white transition hover:border-[var(--admin-coral-hover)] hover:bg-[var(--admin-coral-hover)] h-11"
           >
             Nueva orden
-          </Link>
-          <Link
-            href="/admin/proveedores"
-            className="inline-flex items-center justify-center rounded-lg border border-zinc-200 bg-white px-4 py-2.5 text-sm font-medium text-zinc-700 shadow-sm hover:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100 dark:shadow-none dark:hover:bg-zinc-700"
-          >
-            ← Volver
           </Link>
         </div>
       </div>
 
       <form
         method="get"
-        className="flex flex-col gap-2 rounded-lg border border-zinc-200/90 bg-white p-3 shadow-sm dark:border-zinc-700/90 dark:bg-zinc-900 dark:shadow-none sm:flex-row sm:items-center"
+        className="flex flex-col gap-2 sm:flex-row sm:items-center border-t border-zinc-200 pt-5 dark:border-zinc-800"
       >
         <div className="relative min-w-0 flex-1">
-          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 dark:text-zinc-500">
+          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 dark:text-zinc-500">
             <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth={2}>
               <circle cx="11" cy="11" r="8" />
               <path d="m21 21-4.3-4.3" strokeLinecap="round" />
@@ -148,13 +144,13 @@ export default async function AdminProveedorDetailPage({ params, searchParams }:
             type="search"
             defaultValue={q}
             placeholder="Buscar por folio…"
-            className="w-full rounded-lg border border-zinc-200 bg-white py-2 pl-10 pr-3 text-sm text-zinc-900 placeholder:text-zinc-400 shadow-[0_1px_0_0_rgb(24_24_27/0.04)] focus:border-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-300/50 dark:border-zinc-700 dark:bg-zinc-950/80 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:shadow-none dark:focus:border-zinc-500 dark:focus:ring-zinc-600/40"
+            className="w-full rounded-lg border border-zinc-200 bg-white py-2 pl-10 pr-3 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-300/50 dark:border-zinc-700 dark:bg-zinc-950/80 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-zinc-500 dark:focus:ring-zinc-600/40"
           />
         </div>
         <select
           name="status"
           defaultValue={statusF}
-          className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-800 shadow-[0_1px_0_0_rgb(24_24_27/0.04)] focus:border-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-300/50 dark:border-zinc-700 dark:bg-zinc-950/80 dark:text-zinc-100 dark:shadow-none dark:focus:border-zinc-500 dark:focus:ring-zinc-600/40 sm:w-48"
+          className="rounded-lg border border-zinc-300 bg-white px-3 text-zinc-800 dark:border-zinc-700 dark:bg-zinc-950/80 dark:text-zinc-100 sm:w-48 h-11 text-base transition-colors focus:border-[var(--admin-coral)] focus:outline-none focus:ring-1 focus:ring-[var(--admin-coral)] sm:text-[15px] [&:is(textarea)]:h-auto [&:is(textarea)]:py-2.5"
         >
           <option value="all">Todos los estados</option>
           <option value="pending">Pendiente</option>
@@ -163,33 +159,33 @@ export default async function AdminProveedorDetailPage({ params, searchParams }:
         </select>
         <button
           type="submit"
-          className="rounded-lg border border-[var(--admin-coral)] bg-[var(--admin-coral)] px-3 py-2 text-sm font-semibold text-white transition hover:border-[var(--admin-coral-hover)] hover:bg-[var(--admin-coral-hover)]"
+          className="inline-flex border border-[var(--admin-coral)] bg-[var(--admin-coral)] font-medium text-white hover:bg-[var(--admin-coral-hover)] h-11 items-center justify-center rounded-lg px-4 text-[15px] transition-colors"
         >
           Filtrar
         </button>
       </form>
 
-      <div className="overflow-hidden rounded-lg border border-zinc-200/90 bg-white shadow-sm dark:border-zinc-700/90 dark:bg-zinc-900 dark:shadow-none">
+      <div className="overflow-hidden rounded-lg border border-zinc-200/90 bg-white dark:border-zinc-700/90 dark:bg-zinc-900">
         <div className="overflow-x-auto">
           <table className="min-w-[720px] w-full text-left text-sm">
             <thead>
               <tr className="border-b border-zinc-100 bg-zinc-50/80 dark:border-zinc-800 dark:bg-zinc-950/60">
-                <th className="px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500 dark:text-zinc-400">
+                <th className="px-3 py-2 text-zinc-500 dark:text-zinc-400 text-sm font-normal">
                   Folio
                 </th>
-                <th className="px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500 dark:text-zinc-400">
+                <th className="px-3 py-2 text-zinc-500 dark:text-zinc-400 text-sm font-normal">
                   Emisión · hora
                 </th>
-                <th className="px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500 dark:text-zinc-400">
+                <th className="px-3 py-2 text-zinc-500 dark:text-zinc-400 text-sm font-normal">
                   Total
                 </th>
-                <th className="px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500 dark:text-zinc-400">
+                <th className="px-3 py-2 text-zinc-500 dark:text-zinc-400 text-sm font-normal">
                   Pagado
                 </th>
-                <th className="px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500 dark:text-zinc-400">
+                <th className="px-3 py-2 text-zinc-500 dark:text-zinc-400 text-sm font-normal">
                   Pendiente
                 </th>
-                <th className="px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500 dark:text-zinc-400">
+                <th className="px-3 py-2 text-zinc-500 dark:text-zinc-400 text-sm font-normal">
                   Estado
                 </th>
                 <th className="w-11 px-2 py-2" />
@@ -222,19 +218,19 @@ export default async function AdminProveedorDetailPage({ params, searchParams }:
                       href={`/admin/proveedores/${id}/facturas/${r.id}`}
                       ariaLabel={`Ver orden ${r.folio}`}
                     >
-                      <td className="px-3 py-2 font-mono text-xs text-zinc-800 dark:text-zinc-200">{r.folio}</td>
+                      <td className="px-3 py-2 text-xs text-zinc-800 dark:text-zinc-200">{r.folio}</td>
                       <td className="px-3 py-2 text-xs text-zinc-600 dark:text-zinc-300">
                         {issue}
-                        <span className="text-zinc-400 dark:text-zinc-500"> · </span>
+                        <span className="text-zinc-500 dark:text-zinc-500"> · </span>
                         {timeStr}
                       </td>
                       <td className="px-3 py-2 tabular-nums font-medium text-zinc-900 dark:text-zinc-100">
                         {formatCop(Number(r.total_cents ?? 0))}
                       </td>
-                      <td className="px-3 py-2 tabular-nums text-emerald-700 dark:text-emerald-400">
+                      <td className="px-3 py-2 tabular-nums text-[var(--admin-profit)] dark:text-[var(--admin-profit-dark)]">
                         {formatCop(r.paid)}
                       </td>
-                      <td className="px-3 py-2 tabular-nums text-amber-800 dark:text-amber-400">
+                      <td className="px-3 py-2 tabular-nums text-[#8a5a00] dark:text-amber-300">
                         {formatCop(r.pending)}
                       </td>
                       <td className="px-3 py-2">

@@ -20,7 +20,7 @@ export function SettingsSwitchRow({
           {title}
         </p>
         {description ? (
-          <p className="mt-1 text-[13px] leading-relaxed text-zinc-500 dark:text-zinc-400">
+          <p className="mt-1 text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
             {description}
           </p>
         ) : null}
@@ -42,7 +42,7 @@ export function SettingsSwitchRow({
       >
         <span
           className={[
-            "inline-block size-5 rounded-full bg-white shadow-sm transition-transform duration-200",
+            "inline-block size-5 rounded-full bg-white transition-transform duration-200",
             checked ? "translate-x-6" : "translate-x-1",
           ].join(" ")}
         />

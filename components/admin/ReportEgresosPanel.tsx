@@ -54,14 +54,14 @@ export function ReportEgresosPanel({
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
-            className="relative flex max-h-[min(88dvh,28rem)] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl dark:border-zinc-700 dark:bg-zinc-900"
+            className="relative flex max-h-[min(88dvh,28rem)] w-full max-w-md flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-lg shadow-zinc-900/10 dark:border-zinc-700 dark:bg-zinc-900"
           >
             <header className="flex items-start justify-between gap-3 border-b border-zinc-100 px-4 py-3 dark:border-zinc-800">
               <div>
-                <h2 id={titleId} className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                <h2 id={titleId} className="text-[17px] font-medium text-zinc-900 dark:text-zinc-100">
                   Egresos del periodo
                 </h2>
-                <p className="text-[11px] text-zinc-400">{periodLabel}</p>
+                <p className="text-sm text-zinc-500">{periodLabel}</p>
               </div>
               <button
                 type="button"
@@ -74,7 +74,7 @@ export function ReportEgresosPanel({
             </header>
             <ul className="min-h-0 flex-1 overflow-y-auto px-4 py-2">
               {lines.length === 0 ? (
-                <li className="py-8 text-center text-xs text-zinc-400">Sin egresos</li>
+                <li className="py-8 text-center text-sm text-zinc-500">Sin egresos</li>
               ) : (
                 lines.map((row) => (
                   <li
@@ -85,11 +85,11 @@ export function ReportEgresosPanel({
                       <p className="truncate text-sm text-zinc-800 dark:text-zinc-200">
                         {row.concept || "Sin concepto"}
                       </p>
-                      <p className="text-[11px] text-zinc-400">
+                      <p className="text-sm text-zinc-500">
                         {prettyReportDayShortLabel(row.expense_date)}
                       </p>
                     </div>
-                    <p className="shrink-0 text-sm tabular-nums text-red-600 dark:text-red-400">
+                    <p className="shrink-0 text-sm tabular-nums text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">
                       −{formatCop(row.amount_cents)}
                     </p>
                   </li>
@@ -100,36 +100,36 @@ export function ReportEgresosPanel({
         </div>
       ) : null}
 
-      <section className="flex h-full min-h-0 flex-col justify-between rounded-2xl border border-rose-200/45 bg-white p-4 shadow-sm dark:border-zinc-700/80 dark:bg-zinc-900">
+      <section className="flex h-full min-h-0 flex-col justify-between rounded-xl border border-zinc-300 bg-white p-4 dark:border-zinc-700/80 dark:bg-zinc-900">
         <div>
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-400">
+            <p className="text-zinc-500 dark:text-zinc-400 text-sm">
               Gastos del periodo
             </p>
             {lines.length > 0 ? (
               <button
                 type="button"
                 onClick={() => setOpen(true)}
-                className="rounded-sm text-zinc-400 transition hover:text-zinc-700 dark:hover:text-zinc-200"
+                className="rounded-sm text-zinc-500 transition hover:text-zinc-700 dark:hover:text-zinc-200"
                 aria-label="Ver egresos"
               >
                 <Info className="size-3.5" />
               </button>
             ) : null}
           </div>
-          <p className="mt-2 text-2xl font-semibold tabular-nums tracking-tight text-zinc-900 dark:text-zinc-50">
+          <p className="mt-2 text-2xl font-medium tabular-nums tracking-tight text-zinc-900 dark:text-zinc-50">
             <StaticCopCents cents={egresosPeriod} />
           </p>
-          <p className="mt-1 text-[11px] text-zinc-400 dark:text-zinc-500">
+          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-500">
             {cantidad} movimiento{cantidad === 1 ? "" : "s"}
           </p>
           {showSaldo && saldoNetoCaja != null ? (
-            <p className="mt-3 border-t border-zinc-100 pt-3 text-[11px] text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
+            <p className="mt-3 border-t border-zinc-100 pt-3 text-sm text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
               Saldo neto en caja{" "}
               <span
-                className={`font-semibold tabular-nums ${
+                className={`font-medium tabular-nums ${
                   saldoNetoCaja < 0
-                    ? "text-red-600 dark:text-red-400"
+                    ? "text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]"
                     : "text-zinc-800 dark:text-zinc-200"
                 }`}
               >
@@ -140,7 +140,7 @@ export function ReportEgresosPanel({
         </div>
         <Link
           href="/admin/egresos/nuevo"
-          className="mt-4 inline-flex w-full items-center justify-center rounded-xl bg-rose-950 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-rose-900 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white"
+          className="mt-4 inline-flex w-full items-center justify-center rounded-xl bg-[var(--admin-coral)] px-3 py-2.5 text-sm font-medium text-white transition hover:bg-[var(--admin-coral-hover)]"
         >
           + Egreso
         </Link>

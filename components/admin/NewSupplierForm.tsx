@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { AdminBackLink } from "@/components/admin/AdminBackLink";
 import { useMemo, useState } from "react";
 import { createSupplierAction } from "@/app/actions/admin/suppliers";
 import { AdminFormSubmitButton } from "@/components/admin/AdminFormSubmitButton";
@@ -11,35 +11,20 @@ import {
 } from "@/components/admin/product-form-primitives";
 
 const cardClass =
-  "rounded-xl border border-zinc-200 bg-white p-6 shadow-sm ring-1 ring-zinc-950/5 dark:border-zinc-700/90 dark:bg-zinc-900 dark:shadow-none dark:ring-white/[0.06]";
+  "border-t border-zinc-200 pt-5 dark:border-zinc-800";
 
 export function NewSupplierHeader() {
   return (
     <div className="mb-6 flex min-w-0 flex-col gap-4 sm:mb-8 sm:flex-row sm:items-start sm:justify-between">
       <div className="min-w-0">
-        <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-          <Link href="/admin/proveedores" className="hover:text-zinc-800 dark:hover:text-zinc-200">
-            Proveedores
-          </Link>
-          <span className="mx-1.5 text-zinc-300 dark:text-zinc-600">/</span>
-          <span className="text-zinc-700 dark:text-zinc-300">Nuevo proveedor</span>
-        </p>
-        <h1 className="mt-2 text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 sm:text-2xl md:text-3xl">
+        <AdminBackLink href="/admin/proveedores">Proveedores</AdminBackLink>
+        <h1 className="text-[22px] font-medium leading-tight tracking-[-0.01em] text-zinc-900 sm:text-[28px] dark:text-zinc-100">
           Nuevo proveedor
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-zinc-500 dark:text-zinc-400">
-          Registrá el proveedor. Después cargás la orden de compra y vas abonando hasta saldarla.
+          Registra el proveedor. Después cargas la orden de compra y vas abonando hasta saldarla.
         </p>
       </div>
-      <Link
-        href="/admin/proveedores"
-        className="inline-flex size-10 shrink-0 items-center justify-center self-start rounded-lg border border-zinc-200/90 bg-white text-zinc-600 transition hover:bg-zinc-50 hover:text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-100 sm:self-auto"
-        aria-label="Volver al listado"
-      >
-        <span className="text-lg leading-none" aria-hidden>
-          ←
-        </span>
-      </Link>
     </div>
   );
 }
@@ -67,7 +52,7 @@ export function NewSupplierForm() {
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <label htmlFor="ns-name" className={labelClass}>
-                  Nombre o razón social <span className="text-red-600 dark:text-red-400">*</span>
+                  Nombre o razón social <span className="text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">*</span>
                 </label>
                 <input
                   id="ns-name"
@@ -155,8 +140,8 @@ export function NewSupplierForm() {
         <div className="space-y-6 lg:sticky lg:top-24 lg:col-span-1 lg:self-start">
           <section className={cardClass}>
             <h2 className={sectionTitle}>Resumen</h2>
-            <div className="mt-4 rounded-lg border border-zinc-200 bg-zinc-50/80 p-4 text-sm dark:border-zinc-700 dark:bg-zinc-950/60">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-400 dark:text-zinc-500">
+            <div className="mt-4 text-sm border-t border-zinc-200 pt-5 dark:border-zinc-800">
+              <p className="text-zinc-500 dark:text-zinc-500 text-sm">
                 Proveedor
               </p>
               <dl className="mt-3 space-y-2 text-zinc-700 dark:text-zinc-300">
@@ -179,13 +164,13 @@ export function NewSupplierForm() {
                   </dd>
                 </div>
               </dl>
-              <p className="mt-3 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
-                El nombre es obligatorio. El resto es opcional y podés completarlo después.
+              <p className="mt-3 text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
+                El nombre es obligatorio. El resto es opcional y puedes completarlo después.
               </p>
             </div>
 
-            <p className="mt-5 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
-              Después podés registrar facturas de compra y abonos desde la ficha del proveedor.
+            <p className="mt-5 text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
+              Después puedes registrar facturas de compra y abonos desde la ficha del proveedor.
             </p>
 
             <AdminFormSubmitButton pendingLabel="Creando…" disabled={!canSubmit}>

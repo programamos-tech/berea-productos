@@ -20,7 +20,7 @@ export type TeamMemberRow = {
 };
 
 const thClass =
-  "pb-2 pr-4 text-left text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500";
+  "pb-3 pr-4 text-left text-zinc-500 text-sm font-normal";
 
 export function UsuariosTeamTable({
   rows,
@@ -58,7 +58,7 @@ export function UsuariosTeamTable({
                   size={36}
                 />
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                  <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
                     {row.title}
                   </p>
                   <p className="mt-0.5 truncate text-sm text-zinc-600 dark:text-zinc-400">
@@ -66,12 +66,12 @@ export function UsuariosTeamTable({
                   </p>
                   <p className="mt-1.5 text-xs">
                     <span className={row.jobToneClass}>{row.jobLabel}</span>
-                    <span className="mx-1.5 text-zinc-400">·</span>
+                    <span className="mx-1.5 text-zinc-500">·</span>
                     <span
                       className={
                         row.active
                           ? "font-medium text-zinc-700 dark:text-zinc-300"
-                          : "font-medium text-zinc-400 dark:text-zinc-500"
+                          : "font-medium text-zinc-500 dark:text-zinc-500"
                       }
                     >
                       {row.active ? "Activo" : "Inactivo"}
@@ -172,7 +172,7 @@ export function UsuariosTeamTable({
                       </span>
                     </div>
                   </td>
-                  <td className="max-w-[10rem] truncate py-2.5 pr-4 font-mono text-xs text-zinc-600 dark:text-zinc-400">
+                  <td className="max-w-[10rem] truncate py-2.5 pr-4 text-xs text-zinc-600 dark:text-zinc-400">
                     {row.username}
                   </td>
                   <td className="max-w-[14rem] truncate py-2.5 pr-4 text-zinc-700 dark:text-zinc-300">
@@ -186,7 +186,7 @@ export function UsuariosTeamTable({
                       className={
                         row.active
                           ? "font-medium text-zinc-700 dark:text-zinc-300"
-                          : "font-medium text-zinc-400 dark:text-zinc-500"
+                          : "font-medium text-zinc-500 dark:text-zinc-500"
                       }
                     >
                       {row.active ? "Activo" : "Inactivo"}

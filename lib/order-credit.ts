@@ -86,7 +86,7 @@ export function orderCreditPendingToneClass(status: OrderCreditUiStatus): string
   if (status === "cancelled") {
     return "font-semibold tabular-nums text-red-600 dark:text-red-400";
   }
-  return "font-semibold tabular-nums text-orange-600 dark:text-orange-400";
+  return "font-semibold tabular-nums text-[#8a5a00] dark:text-amber-300";
 }
 
 export function orderCreditUiStatusBadge(status: OrderCreditUiStatus): {

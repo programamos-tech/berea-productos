@@ -33,7 +33,7 @@ function newSubmissionId() {
 }
 
 const stepLabel =
-  "text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-400 dark:text-zinc-500";
+  "text-zinc-500 dark:text-zinc-500 text-sm";
 
 export function AdminUpdateStockForm({
   productName,
@@ -81,16 +81,16 @@ export function AdminUpdateStockForm({
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-zinc-200/80 pb-4 dark:border-zinc-800">
         <div className="min-w-0">
           <p className={stepLabel}>Producto</p>
-          <p className="mt-1 truncate text-base font-semibold text-zinc-900 dark:text-zinc-50">
+          <p className="mt-1 truncate text-base font-medium text-zinc-900 dark:text-zinc-50">
             {productName}
           </p>
-          <p className="mt-0.5 font-mono text-xs text-zinc-500">
+          <p className="mt-0.5 text-sm text-zinc-500">
             Ref. {referenceLabel}
           </p>
         </div>
         <Link
           href="/admin/products"
-          className="text-xs font-medium text-zinc-500 underline-offset-2 hover:text-zinc-800 hover:underline dark:hover:text-zinc-200"
+          className="text-sm font-medium text-zinc-500 underline-offset-2 hover:text-zinc-800 hover:underline dark:hover:text-zinc-200"
         >
           Cambiar producto
         </Link>
@@ -98,7 +98,7 @@ export function AdminUpdateStockForm({
 
       {/* 1. Dónde */}
       <section className="pt-6">
-        <p className={stepLabel}>1 · ¿Dónde ajustás?</p>
+        <p className={stepLabel}>1 · ¿Dónde ajustas?</p>
         <div className="mt-3 grid gap-3">
           {(
             [
@@ -117,18 +117,18 @@ export function AdminUpdateStockForm({
                 aria-pressed={selected}
                 className={`rounded-xl border px-4 py-4 text-left transition ${
                   selected
-                    ? "border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950"
+                    ? "bg-[var(--admin-coral-mist)] text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100"
                     : "border-zinc-200 bg-transparent text-zinc-800 hover:border-zinc-400 dark:border-zinc-700 dark:text-zinc-200 dark:hover:border-zinc-500"
                 }`}
               >
                 <span className="block text-xs font-medium opacity-70">
                   {opt.title}
                 </span>
-                <span className="mt-1 block text-2xl font-semibold tabular-nums tracking-tight">
+                <span className="mt-1 block text-2xl font-medium tabular-nums tracking-tight">
                   {fmtQty(opt.stock)}
                 </span>
                 <span
-                  className={`mt-0.5 block text-[11px] ${
+                  className={`mt-0.5 block text-sm ${
                     selected ? "opacity-70" : "text-zinc-500"
                   }`}
                 >
@@ -142,7 +142,7 @@ export function AdminUpdateStockForm({
 
       {/* 2. Qué hacer */}
       <section className="pt-7">
-        <p className={stepLabel}>2 · ¿Qué querés hacer?</p>
+        <p className={stepLabel}>2 · ¿Qué quieres hacer?</p>
         <div className="mt-3 space-y-2">
           <button
             type="button"
@@ -150,14 +150,14 @@ export function AdminUpdateStockForm({
             aria-pressed={movementMode === "add"}
             className={`flex w-full items-start gap-3 rounded-xl border px-4 py-3.5 text-left transition ${
               movementMode === "add"
-                ? "border-zinc-900 bg-zinc-50 dark:border-zinc-100 dark:bg-zinc-900/60"
+                ? "border-[var(--admin-coral)] bg-[var(--admin-coral-mist)] dark:bg-zinc-800/60"
                 : "border-zinc-200 hover:border-zinc-400 dark:border-zinc-700 dark:hover:border-zinc-500"
             }`}
           >
             <span
               className={`mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border ${
                 movementMode === "add"
-                  ? "border-zinc-900 bg-zinc-900 dark:border-zinc-100 dark:bg-zinc-100"
+                  ? "border-[var(--admin-coral)] bg-[var(--admin-coral)]"
                   : "border-zinc-300 dark:border-zinc-600"
               }`}
               aria-hidden
@@ -167,10 +167,10 @@ export function AdminUpdateStockForm({
               ) : null}
             </span>
             <span className="min-w-0">
-              <span className="block text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+              <span className="block text-sm font-medium text-zinc-900 dark:text-zinc-100">
                 Sumar unidades
               </span>
-              <span className="mt-0.5 block text-xs leading-relaxed text-zinc-500">
+              <span className="mt-0.5 block text-sm leading-relaxed text-zinc-500">
                 Ideal cuando te llegó mercancía o una compra. Se agrega al stock
                 actual de la sucursal activa.
               </span>
@@ -183,14 +183,14 @@ export function AdminUpdateStockForm({
             aria-pressed={movementMode === "replace"}
             className={`flex w-full items-start gap-3 rounded-xl border px-4 py-3.5 text-left transition ${
               movementMode === "replace"
-                ? "border-zinc-900 bg-zinc-50 dark:border-zinc-100 dark:bg-zinc-900/60"
+                ? "border-[var(--admin-coral)] bg-[var(--admin-coral-mist)] dark:bg-zinc-800/60"
                 : "border-zinc-200 hover:border-zinc-400 dark:border-zinc-700 dark:hover:border-zinc-500"
             }`}
           >
             <span
               className={`mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border ${
                 movementMode === "replace"
-                  ? "border-zinc-900 bg-zinc-900 dark:border-zinc-100 dark:bg-zinc-100"
+                  ? "border-[var(--admin-coral)] bg-[var(--admin-coral)]"
                   : "border-zinc-300 dark:border-zinc-600"
               }`}
               aria-hidden
@@ -200,10 +200,10 @@ export function AdminUpdateStockForm({
               ) : null}
             </span>
             <span className="min-w-0">
-              <span className="block text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+              <span className="block text-sm font-medium text-zinc-900 dark:text-zinc-100">
                 Dejar el stock en…
               </span>
-              <span className="mt-0.5 block text-xs leading-relaxed text-zinc-500">
+              <span className="mt-0.5 block text-sm leading-relaxed text-zinc-500">
                 Ideal después de un conteo. El número que pongas será el stock
                 final en la sucursal activa.
               </span>
@@ -217,7 +217,7 @@ export function AdminUpdateStockForm({
         <p className={stepLabel}>
           3 ·{" "}
           {movementMode === "add"
-            ? "¿Cuántas unidades sumás?"
+            ? "¿Cuántas unidades sumas?"
             : "¿En cuánto queda el stock?"}
         </p>
         <div className="mt-3 max-w-[12rem]">
@@ -245,23 +245,23 @@ export function AdminUpdateStockForm({
       </section>
 
       {/* Resultado + guardar */}
-      <section className="mt-8 rounded-2xl border border-zinc-200 bg-zinc-50/80 px-5 py-5 dark:border-zinc-800 dark:bg-zinc-900/40">
+      <section className="mt-8 border-t border-zinc-200 pt-5 dark:border-zinc-800">
         <p className={stepLabel}>Resultado</p>
         <div className="mt-3 flex flex-wrap items-end gap-x-4 gap-y-2">
           <div>
-            <p className="text-xs text-zinc-500">
+            <p className="text-sm text-zinc-500">
               Sucursal activa ahora
             </p>
-            <p className="mt-0.5 text-xl font-semibold tabular-nums text-zinc-500 line-through decoration-zinc-300 dark:decoration-zinc-600">
+            <p className="mt-0.5 text-xl font-medium tabular-nums text-zinc-500 line-through decoration-zinc-300 dark:decoration-zinc-600">
               {fmtQty(currentForLoc)}
             </p>
           </div>
-          <span className="pb-1 text-zinc-400" aria-hidden>
+          <span className="pb-1 text-zinc-500" aria-hidden>
             →
           </span>
           <div>
-            <p className="text-xs text-zinc-500">Quedará</p>
-            <p className="mt-0.5 text-2xl font-semibold tabular-nums tracking-tight text-zinc-900 dark:text-zinc-50">
+            <p className="text-sm text-zinc-500">Quedará</p>
+            <p className="mt-0.5 text-2xl font-medium tabular-nums tracking-tight text-zinc-900 dark:text-zinc-50">
               {canConfirm ? fmtQty(stockAfter) : "—"}
             </p>
           </div>
@@ -269,8 +269,8 @@ export function AdminUpdateStockForm({
             <p
               className={`pb-1 text-sm font-medium tabular-nums ${
                 delta > 0
-                  ? "text-emerald-700 dark:text-emerald-400"
-                  : "text-amber-700 dark:text-amber-300"
+                  ? "text-[var(--admin-profit)] dark:text-[var(--admin-profit-dark)]"
+                  : "text-[#8a5a00] dark:text-amber-300"
               }`}
             >
               {deltaLabel}
@@ -281,12 +281,12 @@ export function AdminUpdateStockForm({
         <AdminFormSubmitButton
           pendingLabel="Guardando…"
           disabled={!canConfirm}
-          className="mt-5 inline-flex w-full items-center justify-center rounded-xl bg-zinc-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:bg-zinc-300 disabled:text-zinc-500 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white dark:disabled:bg-zinc-700 dark:disabled:text-zinc-400"
+          className="mt-5 inline-flex w-full items-center justify-center px-4 font-medium disabled:cursor-not-allowed h-11 rounded-lg bg-[var(--admin-coral)] text-[15px] text-white transition-colors hover:bg-[var(--admin-coral-hover)] disabled:opacity-50"
         >
           {movementMode === "add"
             ? quantity > 0
               ? `Sumar ${fmtQty(quantity)} a la sucursal`
-              : "Ingresá una cantidad"
+              : "Ingresa una cantidad"
             : `Guardar stock en ${fmtQty(quantity)}`}
         </AdminFormSubmitButton>
       </section>

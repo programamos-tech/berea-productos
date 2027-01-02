@@ -15,7 +15,7 @@ const NEW_INVOICE_HREF = "/admin/ventas/nueva";
 
 /** Pantallas con su propio botón principal: ahí no se repite "Nueva factura". */
 const HAS_OWN_PRIMARY =
-  /^\/admin\/(ventas\/nueva|customers\/(new|[^/]+\/edit))\/?$/;
+  /^\/admin\/(ventas\/nueva|.*\/(new|nuevo|edit|stock|transfer|nueva-(factura|orden|deuda)))\/?$/;
 
 type AdminTopBarProps = {
   displayName: string;

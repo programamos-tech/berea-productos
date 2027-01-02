@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { AdminBackLink } from "@/components/admin/AdminBackLink";
 import { useState } from "react";
 import { createProduct } from "@/app/actions/admin/products";
 import { AdminFormSubmitButton } from "@/components/admin/AdminFormSubmitButton";
@@ -34,10 +34,10 @@ import {
 export type ProductCategoryOption = { id: string; name: string };
 
 const cardClass =
-  "rounded-xl border border-zinc-200 bg-white p-4 shadow-sm ring-1 ring-zinc-950/5 sm:p-6 dark:border-zinc-700/90 dark:bg-zinc-900 dark:shadow-none dark:ring-white/[0.06]";
+  "border-t border-zinc-200 pt-5 dark:border-zinc-800";
 
 const summaryInset =
-  "mt-4 rounded-lg border border-zinc-200/90 bg-white/60 p-4 text-sm dark:border-zinc-700 dark:bg-zinc-950/60";
+  "mt-4 text-sm border-t border-zinc-200 pt-5 dark:border-zinc-800";
 
 export function NewProductForm({
   categories,
@@ -87,7 +87,7 @@ export function NewProductForm({
             <div className="mt-5 space-y-4">
               <div>
                 <label htmlFor="np-name" className={labelClass}>
-                  Nombre del producto <span className="text-red-600 dark:text-red-400">*</span>
+                  Nombre del producto <span className="text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">*</span>
                 </label>
                 <input
                   id="np-name"
@@ -101,7 +101,7 @@ export function NewProductForm({
               </div>
               <div>
                 <label htmlFor="np-ref" className={labelClass}>
-                  Referencia <span className="text-red-600 dark:text-red-400">*</span>
+                  Referencia <span className="text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">*</span>
                 </label>
                 <input
                   id="np-ref"
@@ -131,7 +131,7 @@ export function NewProductForm({
                 <span className={labelClass}>Imagen (catálogo en línea, opcional)</span>
                 <div className="flex flex-wrap items-center gap-3">
                   <label className="inline-flex cursor-pointer">
-                    <span className="rounded-lg border border-zinc-200/90 bg-white px-4 py-2.5 text-sm font-medium text-zinc-800 transition hover:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700">
+                    <span className="inline-flex border border-zinc-300 bg-white font-medium text-zinc-800 hover:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700 h-11 items-center justify-center rounded-lg px-4 text-[15px] transition-colors">
                       Seleccionar archivo
                     </span>
                     <input
@@ -154,7 +154,7 @@ export function NewProductForm({
                   </label>
                   <span className="text-sm text-zinc-500 dark:text-zinc-400">{fileLabel}</span>
                 </div>
-                <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
+                <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
                   JPG, PNG o WebP. Máx. {MAX_PRODUCT_IMAGE_BYTES / (1024 * 1024)} MB.
                   Visible en el catálogo público.
                 </p>
@@ -217,9 +217,9 @@ export function NewProductForm({
                       return (
                         <label
                           key={color}
-                          className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-sm transition ${
+                          className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-[15px] transition ${
                             checked
-                              ? "border-[#3d5240] bg-[#eef3ee] text-[#3d5240] dark:border-emerald-700/80 dark:bg-emerald-950/45 dark:text-emerald-100"
+                              ? "border-[var(--admin-coral)] bg-[var(--admin-coral-mist)] text-zinc-900 dark:text-zinc-100"
                               : "border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 dark:border-zinc-600 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:border-zinc-500"
                           }`}
                         >
@@ -305,7 +305,7 @@ export function NewProductForm({
                     IVA sobre precio de venta
                   </p>
                   <p className="mt-1 text-sm leading-snug text-zinc-600 dark:text-zinc-400">
-                    <span className="font-semibold text-zinc-900 dark:text-zinc-100">
+                    <span className="font-medium text-zinc-900 dark:text-zinc-100">
                       {SALE_VAT_PERCENT} %
                     </span>{" "}
                     (tipo general Colombia). La base se guarda sin IVA; el precio
@@ -336,14 +336,14 @@ export function NewProductForm({
               </div>
             </div>
             <input type="hidden" name="stock_warehouse" value="0" />
-            <div className="mt-4 rounded-lg border border-zinc-200/90 bg-white/60 px-4 py-3 text-sm text-zinc-800 dark:border-zinc-700 dark:bg-zinc-950/60 dark:text-zinc-200">
+            <div className="mt-4 text-sm text-zinc-800 dark:text-zinc-200 border-t border-zinc-200 pt-5 dark:border-zinc-800">
               Total inicial:{" "}
               <span className="font-medium tabular-nums">
                 {fmtStock(totalStock)} unidades
               </span>{" "}
               en esta sucursal
             </div>
-            <div className="mt-4 space-y-2 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+            <div className="mt-4 space-y-2 text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
               <p>
                 El stock pertenece a la sucursal elegida en la barra superior.
               </p>
@@ -362,7 +362,7 @@ export function NewProductForm({
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label className={labelClass}>
-                    Costo (sin IVA) <span className="text-red-600 dark:text-red-400">*</span>
+                    Costo (sin IVA) <span className="text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">*</span>
                   </label>
                   <ProductMoneyInput
                     name="cost_cents"
@@ -379,14 +379,14 @@ export function NewProductForm({
                     onChange={setCostGrossCents}
                     required={false}
                   />
-                  <p className="mt-1.5 text-[11px] leading-snug text-zinc-500 dark:text-zinc-400">
+                  <p className="mt-1.5 text-sm leading-snug text-zinc-500 dark:text-zinc-400">
                     Bruto en factura del proveedor (reportes de stock).
                   </p>
                 </div>
               </div>
               <div>
                 <label className={labelClass}>
-                  Base sin IVA <span className="text-red-600 dark:text-red-400">*</span>
+                  Base sin IVA <span className="text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">*</span>
                 </label>
                 <ProductMoneyInput
                   name="price_cents"
@@ -394,12 +394,12 @@ export function NewProductForm({
                   onChange={setPriceCents}
                   required
                 />
-                <p className="mt-1.5 text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
+                <p className="mt-1.5 text-sm tabular-nums text-zinc-500 dark:text-zinc-400">
                   Precio de venta {formatCop(salePriceCents)}
                   {hasVat ? ` · IVA ${SALE_VAT_PERCENT}% incluido` : ""}
                 </p>
               </div>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              <p className="text-sm text-zinc-500 dark:text-zinc-400">
                 Si se puede vender por encima o por debajo de este precio lo
                 define Configuración → Precios en la venta.
               </p>
@@ -409,7 +409,7 @@ export function NewProductForm({
           <section className={cardClass}>
             <h2 className={sectionTitle}>Resumen del producto</h2>
             <div className={summaryInset}>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-400 dark:text-zinc-500">
+              <p className="text-zinc-500 dark:text-zinc-500 text-sm">
                 Producto
               </p>
               <dl className="mt-3 space-y-2 text-zinc-700 dark:text-zinc-300">
@@ -421,7 +421,7 @@ export function NewProductForm({
                 </div>
                 <div className="flex justify-between gap-2">
                   <dt className="text-zinc-500 dark:text-zinc-400">Referencia</dt>
-                  <dd className="font-mono text-xs text-zinc-900 dark:text-zinc-100">
+                  <dd className="text-xs text-zinc-900 dark:text-zinc-100">
                     {reference.trim() || "—"}
                   </dd>
                 </div>
@@ -449,12 +449,12 @@ export function NewProductForm({
             </div>
 
             <div className="mt-5 border-t border-zinc-200/70 pt-5 dark:border-zinc-800">
-              <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Precio de venta</p>
+              <p className="text-sm font-medium text-zinc-500 dark:text-zinc-400">Precio de venta</p>
               <p className="mt-1 text-2xl font-medium tabular-nums text-zinc-900 dark:text-zinc-100">
                 {formatCop(salePriceCents)}
               </p>
               {hasVat ? (
-                <p className="mt-1 text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
+                <p className="mt-1 text-sm tabular-nums text-zinc-500 dark:text-zinc-400">
                   IVA {SALE_VAT_PERCENT}% incluido · {formatCop(priceCents)} sin IVA
                 </p>
               ) : null}
@@ -473,7 +473,7 @@ export function NewProductForm({
               </li>
             </ul>
 
-            <p className="mt-5 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+            <p className="mt-5 text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
               Cuando confirmes, el producto quedará en el catálogo y podrás ajustar el
               stock después.
             </p>
@@ -492,29 +492,14 @@ export function NewProductHeader() {
   return (
     <div className="mb-6 flex min-w-0 flex-col gap-4 sm:mb-8 sm:flex-row sm:items-start sm:justify-between">
       <div className="min-w-0">
-        <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-          <Link href="/admin/products" className="hover:text-zinc-800 dark:hover:text-zinc-200">
-            Inventario
-          </Link>
-          <span className="mx-1.5 text-zinc-300 dark:text-zinc-600">/</span>
-          <span className="text-zinc-700 dark:text-zinc-300">Nuevo producto</span>
-        </p>
-        <h1 className="mt-2 text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 sm:text-2xl md:text-3xl">
+        <AdminBackLink href="/admin/products">Inventario</AdminBackLink>
+        <h1 className="text-[22px] font-medium leading-tight tracking-[-0.01em] text-zinc-900 sm:text-[28px] dark:text-zinc-100">
           Nuevo producto
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-zinc-500 dark:text-zinc-400">
           Registra un nuevo producto en el catálogo: datos, precio y stock en un solo lugar.
         </p>
       </div>
-      <Link
-        href="/admin/products"
-        className="inline-flex size-10 shrink-0 items-center justify-center self-start rounded-lg border border-zinc-200/90 bg-white text-zinc-600 transition hover:bg-zinc-50 hover:text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-100 sm:self-auto"
-        aria-label="Volver al listado"
-      >
-        <span className="text-lg leading-none" aria-hidden>
-          ←
-        </span>
-      </Link>
     </div>
   );
 }

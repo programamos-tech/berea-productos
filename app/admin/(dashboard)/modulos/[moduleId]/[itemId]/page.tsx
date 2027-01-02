@@ -1,3 +1,4 @@
+import { AdminBackLink } from "@/components/admin/AdminBackLink";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ModuleCreditPreview } from "@/components/admin/ModuleCreditPreview";
@@ -182,14 +183,8 @@ export default async function AccountModulePreviewDetailPage({ params }: Props) 
 
   return (
     <div className="flex w-full flex-col gap-4">
-      <p className="text-[11px] text-zinc-500">
-        <Link href={modulePreviewHref(moduleId)} className="hover:text-zinc-800 dark:hover:text-zinc-200">
-          {mod.label}
-        </Link>
-        <span className="mx-1.5 text-zinc-400">/</span>
-        Detalle
-      </p>
-      <h1 className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+      <AdminBackLink href={modulePreviewHref(moduleId)}>{mod.label}</AdminBackLink>
+      <h1 className="text-[22px] font-medium leading-tight tracking-[-0.01em] text-zinc-900 sm:text-[28px] dark:text-zinc-100">
         {mod.label}
       </h1>
       <p className="text-sm text-zinc-500">{mod.pitch}</p>

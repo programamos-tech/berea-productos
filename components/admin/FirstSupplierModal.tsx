@@ -15,7 +15,7 @@ function ModalSubmitButton() {
     <button
       type="submit"
       disabled={pending}
-      className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[var(--admin-coral)] bg-[var(--admin-coral)] py-2.5 text-sm font-semibold text-white transition hover:border-[var(--admin-coral-hover)] hover:bg-[var(--admin-coral-hover)] disabled:pointer-events-none disabled:opacity-70"
+      className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[var(--admin-coral)] bg-[var(--admin-coral)] py-2.5 text-sm font-medium text-white transition hover:border-[var(--admin-coral-hover)] hover:bg-[var(--admin-coral-hover)] disabled:pointer-events-none disabled:opacity-70"
     >
       {pending ? (
         <>
@@ -65,16 +65,16 @@ export function FirstSupplierModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="first-supplier-title"
-        className="relative z-10 w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-5 shadow-xl dark:border-zinc-700 dark:bg-zinc-900 sm:p-6"
+        className="relative z-10 w-full max-w-md rounded-xl border border-zinc-200 bg-white p-5 shadow-lg shadow-zinc-900/10 dark:border-zinc-700 dark:bg-zinc-900 sm:p-6"
       >
-        <h2 id="first-supplier-title" className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">
+        <h2 id="first-supplier-title" className="text-lg font-medium text-zinc-900 dark:text-zinc-100">
           Todavía no tienes proveedores
         </h2>
         <p className="mt-1.5 text-sm text-zinc-500 dark:text-zinc-400">
           Crea el primero para registrar la orden de compra.
         </p>
         {errorMessage ? (
-          <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950 dark:border-amber-800/60 dark:bg-amber-950/35 dark:text-amber-100">
+          <p className="mt-3 text-[15px] text-[#8a5a00] dark:text-amber-300">
             {errorMessage}
           </p>
         ) : null}

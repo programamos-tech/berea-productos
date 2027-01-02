@@ -1,5 +1,6 @@
 "use client";
 
+import { StatusDot } from "@/components/admin/StatusDot";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
@@ -91,15 +92,15 @@ function CancelAbonoModal({
             role="dialog"
             aria-modal="true"
             aria-labelledby="cancel-supplier-abono-title"
-            className="pointer-events-auto w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-5 shadow-xl dark:border-zinc-700 dark:bg-zinc-900"
+            className="pointer-events-auto w-full max-w-md rounded-xl border border-zinc-200 bg-white p-5 shadow-lg shadow-zinc-900/10 dark:border-zinc-700 dark:bg-zinc-900"
           >
-            <h2 id="cancel-supplier-abono-title" className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">
+            <h2 id="cancel-supplier-abono-title" className="text-lg font-medium text-zinc-900 dark:text-zinc-100">
               Anular abono
             </h2>
             <p className="mt-1.5 text-sm text-zinc-500">
               Se anula el abono de {amountLabel}. El saldo pendiente vuelve a subir.
             </p>
-            <label className="mt-4 block text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
+            <label className="mt-4 block text-zinc-500 text-sm">
               Motivo
             </label>
             <textarea
@@ -110,7 +111,7 @@ function CancelAbonoModal({
               placeholder="Por qué se anula este abono"
             />
             {localError ? (
-              <p className="mt-2 text-sm text-red-700 dark:text-red-300" role="alert">
+              <p className="mt-2 text-sm text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]" role="alert">
                 {localError}
               </p>
             ) : null}
@@ -124,7 +125,7 @@ function CancelAbonoModal({
                 onClick={async () => {
                   const t = reason.trim();
                   if (t.length < REASON_MIN) {
-                    setLocalError(`Escribí al menos ${REASON_MIN} caracteres.`);
+                    setLocalError(`Escribe al menos ${REASON_MIN} caracteres.`);
                     return;
                   }
                   setPending(true);
@@ -146,7 +147,7 @@ function CancelAbonoModal({
                   }
                   onSucceeded();
                 }}
-                className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 disabled:opacity-50"
+                className="rounded-lg bg-[#b3434a] px-4 text-[15px] font-medium text-white transition hover:bg-[#9c383f] disabled:opacity-50 inline-flex h-11 items-center justify-center"
               >
                 {pending ? "Guardando…" : "Confirmar anulación"}
               </button>
@@ -186,18 +187,26 @@ export function SupplierOrderAbonosPanel({
     pendingCents,
   });
   const badge = orderCreditUiStatusBadge(uiStatus);
-  const labelClass = "text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500";
+  const labelClass = "text-zinc-500 text-sm";
   const cancelling = payments.find((pay) => pay.id === cancelId) ?? null;
 
   return (
-    <section className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-700/80 dark:bg-zinc-900">
+    <section className="border-t border-zinc-200 pt-5 dark:border-zinc-800">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className={labelClass}>Saldo</p>
           <p className="mt-1">
-            <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${badge.className}`}>
+            <StatusDot
+              tone={
+                uiStatus === "paid"
+                  ? "green"
+                  : uiStatus === "cancelled"
+                    ? "red"
+                    : "amber"
+              }
+            >
               {badge.label}
-            </span>
+            </StatusDot>
           </p>
         </div>
         {!cancelled && !readOnly ? (
@@ -207,7 +216,7 @@ export function SupplierOrderAbonosPanel({
             pendingCents={pendingCents}
           />
         ) : readOnly && !cancelled && pendingCents > 0 ? (
-          <span className="inline-flex cursor-default items-center justify-center rounded-lg border border-[var(--admin-coral)] bg-[var(--admin-coral)] px-4 py-2.5 text-sm font-semibold text-white opacity-80 shadow-sm">
+          <span className="inline-flex cursor-default items-center justify-center rounded-lg border border-[var(--admin-coral)] bg-[var(--admin-coral)] px-4 text-[15px] font-medium text-white opacity-80 h-11">
             Registrar abono
           </span>
         ) : null}
@@ -216,13 +225,13 @@ export function SupplierOrderAbonosPanel({
       <div className="mt-4 grid grid-cols-3 gap-3 border-t border-zinc-100 pt-4 dark:border-zinc-800">
         <div>
           <p className={labelClass}>Total</p>
-          <p className="mt-1 text-lg font-semibold tabular-nums tracking-tight text-zinc-900 dark:text-zinc-50 sm:text-xl">
+          <p className="mt-1 text-lg font-medium tabular-nums tracking-tight text-zinc-900 dark:text-zinc-50 sm:text-xl">
             {formatCop(totalCents)}
           </p>
         </div>
         <div>
           <p className={labelClass}>Pagado</p>
-          <p className="mt-1 text-lg font-semibold tabular-nums tracking-tight text-zinc-800 dark:text-zinc-200 sm:text-xl">
+          <p className="mt-1 text-lg font-medium tabular-nums tracking-tight text-zinc-800 dark:text-zinc-200 sm:text-xl">
             {formatCop(activePaid)}
           </p>
         </div>
@@ -246,18 +255,18 @@ export function SupplierOrderAbonosPanel({
                   <p
                     className={`font-medium tabular-nums ${
                       pay.isCancelled
-                        ? "text-zinc-400 line-through dark:text-zinc-500"
+                        ? "text-zinc-500 line-through dark:text-zinc-500"
                         : "text-zinc-900 dark:text-zinc-100"
                     }`}
                   >
                     {formatCop(pay.amountCents)}
                     {pay.isCancelled ? (
-                      <span className="ml-2 text-[11px] font-semibold uppercase tracking-wide text-red-700 no-underline dark:text-red-400">
+                      <span className="ml-2 text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)] no-underline text-sm">
                         Anulado
                       </span>
                     ) : null}
                   </p>
-                  <p className="text-xs text-zinc-500">
+                  <p className="text-sm text-zinc-500">
                     {pay.methodLabel}
                     {pay.paidAt
                       ? ` · ${formatStoreDateTime(pay.paidAt, {
@@ -268,9 +277,9 @@ export function SupplierOrderAbonosPanel({
                         })}`
                       : ""}
                   </p>
-                  {pay.notes ? <p className="mt-0.5 text-xs text-zinc-500">{pay.notes}</p> : null}
+                  {pay.notes ? <p className="mt-0.5 text-sm text-zinc-500">{pay.notes}</p> : null}
                   {pay.isCancelled && pay.cancellationReason ? (
-                    <p className="mt-0.5 text-xs text-red-700 dark:text-red-400">
+                    <p className="mt-0.5 text-xs text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">
                       Motivo: {pay.cancellationReason}
                     </p>
                   ) : null}

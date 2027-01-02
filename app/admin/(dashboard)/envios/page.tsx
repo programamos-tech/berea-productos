@@ -1,3 +1,4 @@
+import { AdminBackLink } from "@/components/admin/AdminBackLink";
 import Link from "next/link";
 import { StoreShippingMunicipalitiesTable } from "@/components/admin/StoreShippingForms";
 import type { StoreShippingMunicipalityRow } from "@/lib/store-shipping";
@@ -30,14 +31,8 @@ export default async function AdminEnviosPage({
     <div className="w-full min-w-0 space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-            <Link href="/admin" className="hover:text-zinc-800 dark:hover:text-zinc-200">
-              Reportes
-            </Link>
-            <span className="mx-1.5 text-zinc-300 dark:text-zinc-600">/</span>
-            <span className="text-zinc-700 dark:text-zinc-300">Envíos</span>
-          </p>
-          <h1 className="mt-1 text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 sm:text-2xl md:text-3xl">
+          <AdminBackLink href="/admin">Reportes</AdminBackLink>
+          <h1 className="text-[22px] font-medium leading-tight tracking-[-0.01em] text-zinc-900 sm:text-[28px] dark:text-zinc-100">
             Envíos por municipio
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
@@ -48,7 +43,7 @@ export default async function AdminEnviosPage({
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/admin/envios/nuevo"
-            className="inline-flex items-center justify-center rounded-lg border border-rose-950 bg-rose-950 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-900 hover:border-rose-900 dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white"
+            className="inline-flex items-center justify-center rounded-lg border border-[var(--admin-coral)] bg-[var(--admin-coral)] px-4 text-[15px] font-medium text-white transition hover:bg-[var(--admin-coral-hover)] hover:border-[var(--admin-coral-hover)] h-11"
           >
             + Nuevo municipio
           </Link>
@@ -57,7 +52,7 @@ export default async function AdminEnviosPage({
 
       {errMsg ? (
         <p
-          className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-900 dark:border-red-900/50 dark:bg-red-950/35 dark:text-red-100"
+          className="text-[15px] text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]"
           role="alert"
         >
           {errMsg}

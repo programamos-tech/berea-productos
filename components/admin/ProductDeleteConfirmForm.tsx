@@ -6,7 +6,7 @@ import { adminButtonCancelClass } from "@/lib/admin-ui";
 import { type ReactNode, useRef, useTransition } from "react";
 
 const dialogClass =
-  "fixed left-1/2 top-1/2 z-[200] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-zinc-200 bg-white p-6 text-zinc-900 shadow-2xl max-h-[min(90dvh,100%)] overflow-y-auto dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 [&::backdrop]:bg-zinc-950/50";
+  "fixed left-1/2 top-1/2 z-[200] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-xl border border-zinc-200 bg-white p-6 text-zinc-900 shadow-lg shadow-zinc-900/10 max-h-[min(90dvh,100%)] overflow-y-auto dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 [&::backdrop]:bg-zinc-950/50";
 
 type Props = {
   productId: string;
@@ -50,12 +50,12 @@ export function ProductDeleteConfirmForm({
         if (pending) e.preventDefault();
       }}
     >
-      <h2 id="product-delete-dialog-title" className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">
+      <h2 id="product-delete-dialog-title" className="text-lg font-medium text-zinc-900 dark:text-zinc-100">
         ¿Eliminar este producto?
       </h2>
       <p className="mt-3 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
         Se va a borrar{" "}
-        <span className="font-semibold text-zinc-800 dark:text-zinc-200">«{productName}»</span> del
+        <span className="font-medium text-zinc-800 dark:text-zinc-200">«{productName}»</span> del
         catálogo. Esta acción no se puede deshacer.
       </p>
       <div className="mt-6 flex flex-wrap justify-end gap-2">
@@ -70,7 +70,7 @@ export function ProductDeleteConfirmForm({
         <button
           type="button"
           disabled={pending}
-          className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 disabled:opacity-60"
+          className="rounded-lg bg-[#b3434a] px-4 text-[15px] font-medium text-white transition hover:bg-[#9c383f] disabled:opacity-60 inline-flex h-11 items-center justify-center"
           onClick={confirmDelete}
         >
           {pending ? "Eliminando…" : "Sí, eliminar"}
@@ -86,7 +86,7 @@ export function ProductDeleteConfirmForm({
           type="button"
           title="Eliminar producto"
           aria-label="Eliminar producto"
-          className="inline-flex size-8 items-center justify-center rounded-md border border-red-200/90 bg-white text-red-600 transition hover:bg-red-50 dark:border-red-900/50 dark:bg-red-950/25 dark:text-red-400 dark:hover:bg-red-950/45"
+          className="inline-flex size-8 items-center justify-center rounded-md border border-zinc-300 bg-white text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)] transition hover:bg-zinc-50 dark:border-zinc-700 dark:bg-transparent dark:hover:bg-zinc-800"
           onClick={openDialog}
         >
           <Trash2 className="size-4 shrink-0" strokeWidth={1.75} aria-hidden />
@@ -103,7 +103,7 @@ export function ProductDeleteConfirmForm({
           type="button"
           title="Eliminar producto"
           aria-label="Eliminar producto"
-          className="inline-flex items-center justify-center rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-medium text-red-700 transition hover:border-red-300 hover:bg-red-50 dark:border-zinc-700 dark:bg-zinc-950 dark:text-red-400 dark:hover:border-red-800 dark:hover:bg-red-950/40"
+          className="inline-flex items-center justify-center border border-zinc-300 bg-white font-medium text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)] hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-950 dark:hover:bg-zinc-800 h-11 rounded-lg px-4 text-[15px] transition-colors"
           onClick={openDialog}
         >
           Eliminar
@@ -118,7 +118,7 @@ export function ProductDeleteConfirmForm({
       {children}
       <button
         type="button"
-        className="mt-3 text-sm font-medium text-red-700 hover:underline dark:text-red-400"
+        className="mt-3 text-sm font-medium text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)] hover:underline"
         onClick={openDialog}
       >
         Eliminar producto

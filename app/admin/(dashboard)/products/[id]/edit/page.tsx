@@ -162,7 +162,7 @@ export default async function EditProductPage({ params, searchParams }: Props) {
       />
 
       {error ? (
-        <p className="text-sm text-red-600 dark:text-red-400" role="alert">
+        <p className="text-sm text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]" role="alert">
           {error === "rls"
             ? "No tienes permiso para actualizar. Verifica tu perfil admin."
             : error === "reference"

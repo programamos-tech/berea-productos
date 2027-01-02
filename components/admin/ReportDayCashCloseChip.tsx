@@ -1,7 +1,11 @@
+import { StatusDot } from "@/components/admin/StatusDot";
 import Link from "next/link";
 import { fetchCashSessionForBusinessDay } from "@/lib/cash-register";
 import { formatCop } from "@/lib/money";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+const chipClass =
+  "text-[15px] text-zinc-900 underline-offset-4 hover:underline dark:text-zinc-100";
 
 /**
  * Señal de cierre del día (Por periodo, un solo día).
@@ -15,9 +19,9 @@ export async function ReportDayCashCloseChip({ dayYmd }: { dayYmd: string }) {
     return (
       <Link
         href="/admin/caja"
-        className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200/80 bg-zinc-50 px-2.5 py-1 text-[11px] font-medium text-zinc-600 transition hover:border-zinc-300 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:border-zinc-600 dark:hover:bg-zinc-800"
+        className={chipClass}
       >
-        Sin cierre ese día
+        <StatusDot tone="gray">Sin cierre ese día</StatusDot>
       </Link>
     );
   }
@@ -26,9 +30,9 @@ export async function ReportDayCashCloseChip({ dayYmd }: { dayYmd: string }) {
     return (
       <Link
         href="/admin/caja"
-        className="inline-flex items-center gap-1.5 rounded-full border border-amber-200/80 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-900 transition hover:border-amber-300 hover:bg-amber-100/80 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-100 dark:hover:bg-amber-950/60"
+        className={chipClass}
       >
-        Caja abierta
+        <StatusDot tone="amber">Caja abierta</StatusDot>
       </Link>
     );
   }
@@ -40,9 +44,9 @@ export async function ReportDayCashCloseChip({ dayYmd }: { dayYmd: string }) {
     return (
       <Link
         href={href}
-        className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 transition hover:border-emerald-300 hover:bg-emerald-100/80 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-200 dark:hover:bg-emerald-950/60"
+        className={chipClass}
       >
-        Cierre OK
+        <StatusDot tone="green">Cuadró</StatusDot>
       </Link>
     );
   }
@@ -51,9 +55,9 @@ export async function ReportDayCashCloseChip({ dayYmd }: { dayYmd: string }) {
     return (
       <Link
         href={href}
-        className="inline-flex items-center gap-1.5 rounded-full border border-red-200/80 bg-red-50 px-2.5 py-1 text-[11px] font-semibold text-red-800 transition hover:border-red-300 hover:bg-red-100/80 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-200 dark:hover:bg-red-950/60"
+        className={chipClass}
       >
-        Faltante {formatCop(Math.abs(diff))}
+        <StatusDot tone="red">Faltante {formatCop(Math.abs(diff))}</StatusDot>
       </Link>
     );
   }
@@ -61,9 +65,9 @@ export async function ReportDayCashCloseChip({ dayYmd }: { dayYmd: string }) {
   return (
     <Link
       href={href}
-      className="inline-flex items-center gap-1.5 rounded-full border border-amber-200/80 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-900 transition hover:border-amber-300 hover:bg-amber-100/80 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-100 dark:hover:bg-amber-950/60"
-    >
-      Sobrante {formatCop(diff)}
+      className={chipClass}
+      >
+        <StatusDot tone="amber">Sobrante {formatCop(diff)}</StatusDot>
     </Link>
   );
 }

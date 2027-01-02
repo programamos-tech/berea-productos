@@ -85,7 +85,7 @@ export function ReportMetricInfoTip({
               width: pos.maxWidth,
               zIndex: 10000,
             }}
-            className="rounded-lg border border-zinc-200 bg-white px-3 py-2.5 text-left text-[11px] font-normal normal-case leading-snug tracking-normal text-zinc-600 shadow-[0_16px_40px_-12px_rgba(0,0,0,0.45)] dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-300"
+            className="rounded-lg border border-zinc-200 bg-white px-3 py-2.5 text-left text-sm font-normal normal-case leading-snug tracking-normal text-zinc-600 shadow-lg shadow-zinc-900/10 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-300"
           >
             {children}
           </div>,
@@ -98,7 +98,7 @@ export function ReportMetricInfoTip({
       <button
         ref={btnRef}
         type="button"
-        className="inline-flex size-4 shrink-0 items-center justify-center rounded-full normal-case tracking-normal text-zinc-400 transition hover:text-zinc-700 dark:text-zinc-500 dark:hover:text-zinc-200"
+        className="inline-flex size-4 shrink-0 items-center justify-center rounded-full normal-case tracking-normal text-zinc-500 transition hover:text-zinc-700 dark:text-zinc-500 dark:hover:text-zinc-200"
         aria-expanded={open}
         aria-controls={tipId}
         aria-label={ariaLabel}

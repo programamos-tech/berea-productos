@@ -74,7 +74,7 @@ export const ACCOUNT_MODULES: AccountModuleDef[] = [
     label: "Créditos",
     href: "/admin/creditos",
     hint: "Menú, abonos y vender a crédito",
-    pitch: "Vendé a crédito, registrá abonos y mirá lo que falta por cobrar.",
+    pitch: "Vende a crédito, registra abonos y mira lo que falta por cobrar.",
     permissionKeys: ["creditos_ver", "creditos_abonar"],
   },
   {
@@ -110,14 +110,14 @@ export const ACCOUNT_MODULES: AccountModuleDef[] = [
     label: "Traslados",
     href: "/admin/traslados",
     hint: "Movimientos de inventario entre sucursales",
-    pitch: "Pasá unidades de una sucursal a otra sin perder el conteo.",
+    pitch: "Pasa unidades de una sucursal a otra sin perder el conteo.",
     permissionKeys: ["stock_transferir"],
   },
   {
     id: "kits",
     label: "Kits",
     href: "/admin/kits",
-    pitch: "Armá combos con varios productos y vendelos como uno solo.",
+    pitch: "Arma combos con varios productos y véndelos como uno solo.",
     permissionKeys: ["kits_ver", "kits_gestionar"],
   },
   {

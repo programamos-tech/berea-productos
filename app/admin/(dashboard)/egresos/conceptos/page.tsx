@@ -28,7 +28,7 @@ function errorMessage(code: string | undefined): string | null {
     case "name":
       return "El nombre debe tener al menos 2 caracteres.";
     case "kinds":
-      return "Elegí si es gasto o egreso.";
+      return "Elige si es gasto o egreso.";
     case "duplicate":
       return "Ya existe un concepto con ese nombre.";
     case "system":
@@ -37,7 +37,7 @@ function errorMessage(code: string | undefined): string | null {
     case "invalid":
       return "Concepto no encontrado.";
     case "db":
-      return "No se pudo guardar. Probá de nuevo.";
+      return "No se pudo guardar. Prueba de nuevo.";
     default:
       return null;
   }

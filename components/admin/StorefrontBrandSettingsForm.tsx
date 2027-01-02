@@ -153,9 +153,9 @@ export function StorefrontBrandSettingsForm({
                   const extracted = await deriveLogoPrimaryColor(file);
                   if (extracted) setSwatch(extracted);
                 }}
-                className="block w-full text-xs text-zinc-600 file:mr-3 file:rounded-lg file:border-0 file:bg-zinc-900 file:px-3 file:py-2 file:text-xs file:font-medium file:text-white dark:text-zinc-300 dark:file:bg-zinc-100 dark:file:text-zinc-900"
+                className="block w-full text-xs text-zinc-600 file:mr-3 file:rounded-lg file:border-0 file:bg-[var(--admin-coral-mist)] file:px-3 file:py-2 file:text-xs file:font-medium file:text-[var(--admin-coral-hover)] dark:text-zinc-300 dark:file:bg-zinc-100 dark:file:text-zinc-900"
               />
-              <p className="mt-1.5 text-[11px] text-zinc-500">
+              <p className="mt-1.5 text-sm text-zinc-500">
                 En el catálogo el logo va sin recuadro. Aquí se muestra sobre el color de la cuenta.
               </p>
             </div>
@@ -233,7 +233,7 @@ export function StorefrontBrandSettingsForm({
         <div>
           <p className={productLabelClass}>Forma de pago del catálogo</p>
           <input type="hidden" name="checkout_mode" value="transfer" />
-          <p className="mt-2 text-sm text-stone-600">
+          <p className="mt-2 text-sm text-zinc-600">
             Transferencia bancaria. El cliente sube el comprobante al finalizar.
           </p>
         </div>

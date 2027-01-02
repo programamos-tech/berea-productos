@@ -5,10 +5,10 @@ import {
 } from "@/components/admin/ReportSparkline";
 
 const cardClass =
-  "reports-metric-card flex min-w-0 flex-col justify-between rounded-2xl border border-rose-200/45 bg-white p-3.5 shadow-sm dark:border-zinc-700/80 dark:bg-zinc-900 sm:p-4";
+  "reports-metric-card flex min-w-0 flex-col justify-between rounded-xl border border-zinc-300 bg-white p-3.5 dark:border-zinc-700/80 dark:bg-zinc-900 sm:p-4";
 
 const labelClass =
-  "text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-400";
+  "text-zinc-500 dark:text-zinc-400 text-sm";
 
 export function ReportKpiCard({
   label,
@@ -38,12 +38,12 @@ export function ReportKpiCard({
       <div className="mt-2 flex items-end justify-between gap-2">
         <div className="min-w-0">
           <p
-            className={`text-xl font-semibold tabular-nums tracking-tight text-zinc-900 dark:text-zinc-50 sm:text-2xl ${valueClassName ?? ""}`}
+            className={`text-xl font-medium tabular-nums tracking-tight text-zinc-900 dark:text-zinc-50 sm:text-2xl ${valueClassName ?? ""}`}
           >
             <StaticCopCents cents={cents} />
           </p>
           {hint ? (
-            <p className="mt-1 truncate text-[11px] leading-snug text-zinc-400 dark:text-zinc-500">
+            <p className="mt-1 truncate text-sm leading-snug text-zinc-500 dark:text-zinc-500">
               {hint}
             </p>
           ) : null}

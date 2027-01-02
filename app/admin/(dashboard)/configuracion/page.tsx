@@ -22,7 +22,7 @@ const SECTIONS: { id: string; label: string; icon: LucideIcon }[] = [
 const noticeToneClass = {
   ok: "border-emerald-200 bg-emerald-50 text-emerald-950 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-100",
   warn: "border-amber-200/90 bg-amber-50 text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-100",
-  error: "border-red-200 bg-red-50 text-red-950 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-100",
+  error: "border-zinc-300 bg-red-50 text-red-950 dark:border-zinc-700 dark:bg-red-950/40 dark:text-[var(--admin-loss-dark)]",
 } as const;
 
 const NOTICES: Record<string, { tone: keyof typeof noticeToneClass; text: string }> = {
@@ -76,7 +76,7 @@ export default async function AdminConfiguracionPage({
           className={`rounded-lg border px-3 py-2 text-sm ${noticeToneClass.warn}`}
           role="status"
         >
-          Podés ver estos ajustes, pero solo el propietario puede cambiarlos.
+          Puedes ver estos ajustes, pero solo el propietario puede cambiarlos.
         </div>
       ) : null}
 
@@ -89,9 +89,9 @@ export default async function AdminConfiguracionPage({
             <a
               key={id}
               href={`#${id}`}
-              className="inline-flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+              className="inline-flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
             >
-              <Icon className="size-4 text-zinc-400" aria-hidden />
+              <Icon className="size-4 text-zinc-500" aria-hidden />
               {label}
             </a>
           ))}
@@ -133,7 +133,7 @@ export default async function AdminConfiguracionPage({
             id="modulos"
             icon={Blocks}
             title="Módulos"
-            description="Funciones adicionales que podés encender o apagar según tu negocio."
+            description="Funciones adicionales que puedes encender o apagar según tu negocio."
           >
             <KitsModuleSettings
               enabled={!perm.disabledModules.includes("kits")}

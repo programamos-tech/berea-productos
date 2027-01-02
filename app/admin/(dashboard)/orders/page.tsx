@@ -109,12 +109,12 @@ export default async function AdminOrdersPage({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-stone-900 sm:text-3xl">
+        <h1 className="text-[22px] font-medium leading-tight tracking-[-0.01em] text-zinc-900 sm:text-[28px] dark:text-zinc-100">
           Pedidos
         </h1>
         <p className="mt-2 text-sm text-stone-600">
           {defaultMonthApplied && periodLabel
-            ? `Mostrando ${periodLabel}. Añadí ?from= y ?to= en la URL para otro periodo.`
+            ? `Mostrando ${periodLabel}. Añade ?from= y ?to= en la URL para otro periodo.`
             : "Listado paginado de pedidos de la tienda."}
         </p>
       </div>

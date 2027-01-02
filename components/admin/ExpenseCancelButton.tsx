@@ -79,11 +79,11 @@ function CancelExpenseModal({
             role="dialog"
             aria-modal="true"
             aria-labelledby="cancel-expense-title"
-            className="pointer-events-auto relative w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl dark:border-zinc-700 dark:bg-zinc-900"
+            className="pointer-events-auto relative w-full max-w-md rounded-xl border border-zinc-200 bg-white p-6 shadow-lg shadow-zinc-900/10 dark:border-zinc-700 dark:bg-zinc-900"
           >
             <h2
               id="cancel-expense-title"
-              className="text-lg font-semibold text-zinc-900 dark:text-zinc-100"
+              className="text-lg font-medium text-zinc-900 dark:text-zinc-100"
             >
               Anular gasto
             </h2>
@@ -95,7 +95,7 @@ function CancelExpenseModal({
               el monto dejará de contarse en reportes. El registro se conserva con
               motivo de auditoría.
             </p>
-            <label className="mt-4 block text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+            <label className="mt-4 block text-zinc-500 dark:text-zinc-400 text-sm">
               Motivo
             </label>
             <textarea
@@ -110,7 +110,7 @@ function CancelExpenseModal({
               className={`${inputClass} mt-2 min-h-[100px] resize-y`}
             />
             {localError ? (
-              <p className="mt-2 text-sm text-red-600 dark:text-red-400">
+              <p className="mt-2 text-sm text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">
                 {localError}
               </p>
             ) : null}
@@ -148,7 +148,7 @@ function CancelExpenseModal({
                     } else if (res.error === "auth") {
                       setLocalError("Sesión expirada. Vuelve a iniciar sesión.");
                     } else if (res.error === "forbidden") {
-                      setLocalError("No tenés permiso para anular gastos.");
+                      setLocalError("No tienes permiso para anular gastos.");
                     } else {
                       setLocalError("No se pudo guardar. Intenta de nuevo.");
                     }
@@ -156,7 +156,7 @@ function CancelExpenseModal({
                   }
                   onSucceeded();
                 }}
-                className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 disabled:opacity-50"
+                className="rounded-lg bg-[#b3434a] px-4 text-[15px] font-medium text-white transition hover:bg-[#9c383f] disabled:opacity-50 inline-flex h-11 items-center justify-center"
               >
                 {pending ? "Guardando…" : "Confirmar anulación"}
               </button>
@@ -194,7 +194,7 @@ export function ExpenseCancelButton({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex items-center justify-center rounded-lg border border-red-200/80 bg-red-50 px-3 py-2 text-sm font-semibold text-red-800 transition hover:bg-red-100 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-100 dark:hover:bg-red-950/70"
+        className="inline-flex items-center justify-center border border-zinc-300 bg-white font-medium text-[var(--admin-loss)] hover:bg-zinc-50 dark:border-zinc-700 dark:bg-transparent dark:text-[var(--admin-loss-dark)] dark:hover:bg-zinc-800 h-11 rounded-lg px-4 text-[15px] transition-colors"
       >
         Anular gasto
       </button>

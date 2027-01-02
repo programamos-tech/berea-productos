@@ -84,7 +84,7 @@ export function CouponProductPicker({
       </label>
       {restrict ? (
         <>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">
             Busca por nombre o referencia y agrega las referencias que entran en la promo. Si no
             eliges ninguna, no vas a poder guardar con esta opción activa.
           </p>
@@ -102,7 +102,7 @@ export function CouponProductPicker({
               className={inputClass}
             />
             {showHits.length > 0 ? (
-              <ul className="mt-2 max-h-44 overflow-y-auto rounded-lg border border-zinc-200 bg-white text-sm shadow-sm dark:border-zinc-700 dark:bg-zinc-950 dark:shadow-none">
+              <ul className="mt-2 max-h-44 overflow-y-auto rounded-lg border border-zinc-200 bg-white text-sm dark:border-zinc-700 dark:bg-zinc-950">
                 {showHits.map((h) => (
                   <li
                     key={h.id}
@@ -113,7 +113,7 @@ export function CouponProductPicker({
                         {h.name}
                       </p>
                       {h.reference ? (
-                        <p className="truncate font-mono text-xs text-zinc-500 dark:text-zinc-400">
+                        <p className="truncate text-sm text-zinc-500 dark:text-zinc-400">
                           {h.reference}
                         </p>
                       ) : null}
@@ -127,7 +127,7 @@ export function CouponProductPicker({
                         setQ("");
                         setHits([]);
                       }}
-                      className="shrink-0 rounded-md border border-rose-950 bg-rose-950 px-2.5 py-1 text-xs font-semibold text-white transition hover:bg-rose-900 disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white"
+                      className="inline-flex shrink-0 border border-[var(--admin-coral)] bg-[var(--admin-coral)] font-medium text-white hover:bg-[var(--admin-coral-hover)] disabled:cursor-not-allowed disabled:opacity-40 h-11 items-center justify-center rounded-lg px-4 text-[15px] transition-colors"
                     >
                       Agregar
                     </button>
@@ -162,7 +162,7 @@ export function CouponProductPicker({
               </ul>
             </div>
           ) : (
-            <p className="rounded-lg border border-amber-100 bg-amber-50/80 px-3 py-2 text-xs text-amber-950 dark:border-amber-800/60 dark:bg-amber-950/35 dark:text-amber-100">
+            <p className="text-[15px] text-[#8a5a00] dark:text-amber-300">
               Todavía no agregaste productos. El cupón no se puede guardar hasta que haya al menos
               uno.
             </p>

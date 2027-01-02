@@ -41,12 +41,12 @@ export default async function AdminNuevaOrdenProveedorPage({ searchParams }: Pro
         supplierName={fixed?.name}
       />
       {error === "validation" ? (
-        <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-800/60 dark:bg-amber-950/35 dark:text-amber-100">
-          Elegí un proveedor y al menos un producto con cantidad y precio.
+        <p className="mb-4 text-[15px] text-[#8a5a00] dark:text-amber-300">
+          Elige un proveedor y al menos un producto con cantidad y precio.
         </p>
       ) : error === "db" ? (
-        <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-800/60 dark:bg-amber-950/35 dark:text-amber-100">
-          No se pudo guardar la orden. Intentá de nuevo.
+        <p className="mb-4 text-[15px] text-[#8a5a00] dark:text-amber-300">
+          No se pudo guardar la orden. Intenta de nuevo.
         </p>
       ) : null}
       <SupplierNewInvoiceForm

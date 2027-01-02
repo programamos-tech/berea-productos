@@ -1,3 +1,4 @@
+import { StatusDot } from "@/components/admin/StatusDot";
 import Link from "next/link";
 import { RefreshCw } from "lucide-react";
 import { StockTransferRowActions } from "@/components/admin/StockTransferRowActions";
@@ -17,40 +18,28 @@ import { AdminModuleHeader } from "@/components/admin/AdminModuleHeader";
 import {
   adminTableWrapClass,
   adminToolbarBtnBaseClass,
-  adminToolbarBtnActiveClass,
   adminToolbarBtnIdleClass,
 } from "@/lib/admin-ui";
 
 const thClass =
-  "px-4 pb-3 pt-4 text-left text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500";
-const tdClass = "px-4 py-2.5 align-middle";
+  "pr-4 pb-3 pt-4 text-left text-zinc-500 text-sm font-normal";
+const tdClass = "py-3 pr-4 align-middle";
 
 export const dynamic = "force-dynamic";
 
 function StatusPill({ status }: { status: StockTransferStatus }) {
-  const base =
-    "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide";
   if (status === "in_transit") {
     return (
-      <span className={`${base} bg-amber-50 text-amber-900 ring-1 ring-amber-200/90 dark:bg-amber-950/40 dark:text-amber-200 dark:ring-amber-800/55`}>
-        <span className="size-1.5 rounded-full bg-current opacity-75" aria-hidden />
-        En camino
-      </span>
+      <StatusDot tone="amber">En camino</StatusDot>
     );
   }
   if (status === "received") {
     return (
-      <span className={`${base} bg-emerald-50 text-emerald-900 ring-1 ring-emerald-200/90 dark:bg-emerald-950/50 dark:text-emerald-200 dark:ring-emerald-800/60`}>
-        <span className="size-1.5 rounded-full bg-current opacity-75" aria-hidden />
-        Recibido
-      </span>
+      <StatusDot tone="green">Recibido</StatusDot>
     );
   }
   return (
-    <span className={`${base} bg-zinc-100 text-zinc-600 ring-1 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:ring-zinc-700`}>
-      <span className="size-1.5 rounded-full bg-current opacity-75" aria-hidden />
-      Anulado
-    </span>
+    <StatusDot tone="gray">Anulado</StatusDot>
   );
 }
 
@@ -133,7 +122,7 @@ export default async function AdminTrasladosPage({
             {canCreate ? (
               <Link
                 href="/admin/traslados/nuevo"
-                className={`${adminToolbarBtnBaseClass} ${adminToolbarBtnActiveClass}`}
+                className={`${adminToolbarBtnBaseClass} ${adminToolbarBtnIdleClass}`}
               >
                 + Nuevo traslado
               </Link>
@@ -146,7 +135,7 @@ export default async function AdminTrasladosPage({
 
       <div className={adminTableWrapClass}>
         {rows.length === 0 ? (
-          <p className="px-4 py-10 text-sm text-zinc-500">
+          <p className="py-10 text-sm text-zinc-500">
             No hay traslados en esta vista.
           </p>
         ) : (
@@ -170,7 +159,7 @@ export default async function AdminTrasladosPage({
                       key={row.id}
                       className="border-b border-zinc-100/80 last:border-0 dark:border-zinc-800/80"
                     >
-                      <td className={`${tdClass} whitespace-nowrap font-mono tabular-nums text-zinc-600 dark:text-zinc-400`}>
+                      <td className={`${tdClass} whitespace-nowrap tabular-nums text-zinc-600 dark:text-zinc-400`}>
                         {row.code}
                       </td>
                       <td className={`${tdClass} font-medium text-zinc-900 dark:text-zinc-100`}>

@@ -1086,6 +1086,6 @@ export async function fetchAdminReportDashboardData(
 
   return buildEmptyReport(
     opts,
-    "No se pudieron cargar los reportes. Reintentá en unos segundos.",
+    "No se pudieron cargar los reportes. Reintenta en unos segundos.",
   );
 }

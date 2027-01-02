@@ -1,3 +1,4 @@
+import { StatusDot } from "@/components/admin/StatusDot";
 import Link from "next/link";
 import { RefreshCw } from "lucide-react";
 import { redirect } from "next/navigation";
@@ -32,7 +33,6 @@ import {
 } from "@/components/admin/ReportsAnimatedFigures";
 import {
   adminToolbarBtnBaseClass,
-  adminToolbarBtnActiveClass,
   adminToolbarBtnIdleClass,
   adminToolbarIconBtnClass,
 } from "@/lib/admin-ui";
@@ -41,7 +41,7 @@ import { LOW_STOCK_MAX } from "@/lib/admin-low-stock-notifications";
 export const dynamic = "force-dynamic";
 
 const thClass =
-  "pb-3 pr-5 text-left text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500";
+  "pb-3 pr-5 text-left text-zinc-500 text-sm font-normal";
 const tdClass = "py-3.5 pr-5 align-middle";
 
 type Search = {
@@ -109,30 +109,11 @@ function normalizeAdminProductRow(row: unknown): AdminProductRowModel {
 }
 
 function ProductStockStatus({ stock }: { stock: number }) {
-  const baseClass =
-    "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide";
-  if (stock <= 0) {
-    return (
-      <span className={`${baseClass} bg-red-50 text-red-900 ring-1 ring-red-200/90 dark:bg-red-950/45 dark:text-red-200 dark:ring-red-800/50`}>
-        <span className="size-1.5 rounded-full bg-current opacity-75" aria-hidden />
-        Sin stock
-      </span>
-    );
-  }
+  if (stock <= 0) return <StatusDot tone="red">Sin stock</StatusDot>;
   if (stock <= LOW_STOCK_MAX) {
-    return (
-      <span className={`${baseClass} bg-amber-50 text-amber-900 ring-1 ring-amber-200/90 dark:bg-amber-950/40 dark:text-amber-200 dark:ring-amber-800/55`}>
-        <span className="size-1.5 rounded-full bg-current opacity-75" aria-hidden />
-        Stock bajo
-      </span>
-    );
+    return <StatusDot tone="amber">Stock bajo</StatusDot>;
   }
-  return (
-    <span className={`${baseClass} bg-emerald-50 text-emerald-900 ring-1 ring-emerald-200/90 dark:bg-emerald-950/50 dark:text-emerald-200 dark:ring-emerald-800/60`}>
-      <span className="size-1.5 rounded-full bg-current opacity-75" aria-hidden />
-      Con stock
-    </span>
-  );
+  return <StatusDot tone="green">Con stock</StatusDot>;
 }
 
 export default async function AdminProductsPage({
@@ -313,7 +294,7 @@ export default async function AdminProductsPage({
               {canCreateProduct ? (
                 <Link
                   href="/admin/products/new"
-                  className={`${adminToolbarBtnBaseClass} ${adminToolbarBtnActiveClass}`}
+                  className={`${adminToolbarBtnBaseClass} ${adminToolbarBtnIdleClass}`}
                 >
                   + Nuevo producto
                 </Link>
@@ -331,21 +312,21 @@ export default async function AdminProductsPage({
 
         <div className="flex min-h-0 flex-col gap-4">
           {queryError ? (
-            <p className="text-sm text-amber-700 dark:text-amber-300">
+            <p className="text-sm text-[#8a5a00] dark:text-amber-300">
               No se pudo cargar productos desde Supabase. Revisa la conexión y
               el esquema.
             </p>
           ) : null}
 
           {!queryError && usedFallbackSelect ? (
-            <p className="text-sm text-amber-700 dark:text-amber-300">
+            <p className="text-sm text-[#8a5a00] dark:text-amber-300">
               La base está parcialmente migrada: se listan productos con un
               esquema compatible.
             </p>
           ) : null}
 
           {err === "stock" ? (
-            <p className="text-sm text-red-600 dark:text-red-400" role="alert">
+            <p className="text-sm text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]" role="alert">
               No se pudo actualizar el stock. Intenta de nuevo.
             </p>
           ) : null}
@@ -392,28 +373,28 @@ export default async function AdminProductsPage({
                           prefetch={false}
                           className="min-w-0 flex-1 no-underline"
                         >
-                          <p className="font-mono text-[11px] tabular-nums text-zinc-500">
+                          <p className="text-sm tabular-nums text-zinc-500">
                             {p.code}
                           </p>
-                          <p className="mt-1 truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                          <p className="mt-1 truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
                             {p.name}
                           </p>
-                          <p className="mt-1.5 text-xs text-zinc-500">
+                          <p className="mt-1.5 text-sm text-zinc-500">
                             Catálogo{" "}
                             <span className="font-medium text-zinc-700 dark:text-zinc-300">
                               {p.categoryName}
                             </span>
                           </p>
-                          <p className="mt-1.5 text-xs text-zinc-500">
+                          <p className="mt-1.5 text-sm text-zinc-500">
                             Stock{" "}
-                            <span className="font-semibold tabular-nums text-zinc-800 dark:text-zinc-200">
+                            <span className="font-medium tabular-nums text-zinc-800 dark:text-zinc-200">
                               <StaticInteger value={p.stock_local} />
                             </span>
                           </p>
                           <div className="mt-2">
                             <ProductStockStatus stock={p.stock_local} />
                           </div>
-                          <p className="mt-1.5 text-sm font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">
+                          <p className="mt-1.5 text-sm font-medium tabular-nums text-zinc-900 dark:text-zinc-50">
                             <StaticCopCents cents={p.publicPriceCents} />
                           </p>
                         </Link>
@@ -461,7 +442,7 @@ export default async function AdminProductsPage({
                           className="border-b border-zinc-100/80 last:border-0 transition hover:bg-zinc-50/50 dark:border-zinc-800/80 dark:hover:bg-zinc-900/40"
                         >
                           <td
-                            className={`${tdClass} w-[5.5rem] whitespace-nowrap font-mono text-xs tabular-nums text-zinc-600 dark:text-zinc-400`}
+                            className={`${tdClass} w-[5.5rem] whitespace-nowrap text-xs tabular-nums text-zinc-600 dark:text-zinc-400`}
                           >
                             {p.code}
                           </td>
@@ -474,11 +455,11 @@ export default async function AdminProductsPage({
                               {p.name}
                             </Link>
                           </td>
-                          <td className={`${tdClass} truncate text-xs text-zinc-500 dark:text-zinc-400`}>
+                          <td className={`${tdClass} truncate text-sm text-zinc-500 dark:text-zinc-400`}>
                             {p.categoryName}
                           </td>
                           <td
-                            className={`${tdClass} text-right text-base font-semibold tabular-nums text-zinc-900 dark:text-zinc-50`}
+                            className={`${tdClass} text-right text-base font-medium tabular-nums text-zinc-900 dark:text-zinc-50`}
                           >
                             <StaticInteger value={p.stock_local} />
                           </td>

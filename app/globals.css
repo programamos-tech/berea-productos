@@ -579,6 +579,11 @@ html:has([data-admin-theme])::-webkit-scrollbar {
   }
 }
 
+/* Casillas y opciones del panel en el morado de Berea. */
+[data-admin-theme] input:is([type="checkbox"], [type="radio"]) {
+  accent-color: #7a4fe0;
+}
+
 /*
  * Panel (tema claro): grises con un toque lavanda en lugar del zinc de Tailwind.
  * Solo `[data-admin-theme="light"]`; no afecta la tienda ni el modo oscuro.

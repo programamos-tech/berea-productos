@@ -38,7 +38,7 @@ export function BranchForm({
     <form
       action={editing ? updateBranchAction : createBranchAction}
       encType="multipart/form-data"
-      className="mx-auto max-w-2xl rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 sm:p-7"
+      className="max-w-2xl border-t border-zinc-200 pt-5 dark:border-zinc-800"
     >
       {initial ? (
         <input type="hidden" name="branch_id" value={initial.id} />
@@ -73,7 +73,7 @@ export function BranchForm({
           <label htmlFor="logo" className={productLabelClass}>
             Logo de la sucursal
           </label>
-          <div className="mt-2 flex flex-col gap-3 rounded-xl border border-zinc-200 bg-zinc-50/60 p-4 sm:flex-row sm:items-center dark:border-zinc-700 dark:bg-zinc-950/50">
+          <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center">
             {logoUrl ? (
               <Image
                 src={logoUrl}
@@ -84,7 +84,7 @@ export function BranchForm({
                 className="size-16 shrink-0 rounded-xl border border-zinc-200 bg-white object-cover dark:border-zinc-700"
               />
             ) : (
-              <div className="flex size-16 shrink-0 items-center justify-center rounded-xl border border-dashed border-zinc-300 bg-white text-lg font-semibold text-zinc-400 dark:border-zinc-700 dark:bg-zinc-900">
+              <div className="flex size-16 shrink-0 items-center justify-center rounded-xl border border-dashed border-zinc-300 bg-white text-lg font-medium text-zinc-500 dark:border-zinc-700 dark:bg-zinc-900">
                 {(initial?.name ?? "S").trim().charAt(0).toUpperCase()}
               </div>
             )}
@@ -94,9 +94,9 @@ export function BranchForm({
                 name="logo"
                 type="file"
                 accept="image/jpeg,image/png,image/webp,image/avif"
-                className="block w-full text-xs text-zinc-600 file:mr-3 file:rounded-lg file:border-0 file:bg-zinc-900 file:px-3 file:py-2 file:text-xs file:font-medium file:text-white hover:file:bg-zinc-700 dark:text-zinc-300 dark:file:bg-zinc-100 dark:file:text-zinc-900"
+                className="block w-full text-xs text-zinc-600 file:mr-3 file:rounded-lg file:border-0 file:bg-[var(--admin-coral-mist)] file:px-3 file:py-2 file:text-xs file:font-medium file:text-[var(--admin-coral-hover)] hover:file:bg-[#e5defc] dark:text-zinc-300 dark:file:bg-zinc-100 dark:file:text-zinc-900"
               />
-              <p className="mt-1.5 text-[11px] text-zinc-500">
+              <p className="mt-1.5 text-sm text-zinc-500">
                 JPG, PNG, WebP o AVIF. Máximo 3 MB.
               </p>
               {initial?.logoPath ? (
@@ -150,10 +150,10 @@ export function BranchForm({
           </>
         ) : null}
       </div>
-      <div className="mt-7 flex items-center justify-end gap-3">
+      <div className="mt-7 flex items-end gap-3">
         <Link
           href="/admin/sucursales"
-          className="rounded-lg border border-zinc-200 px-4 py-2 text-sm font-medium dark:border-zinc-700"
+          className="order-2 inline-flex h-11 shrink-0 items-center rounded-lg border border-zinc-300 px-4 text-[15px] font-medium dark:border-zinc-700"
         >
           Cancelar
         </Link>

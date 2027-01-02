@@ -17,21 +17,21 @@ export function SettingsSection({
 }) {
   return (
     <section id={id} className={`${adminPanelClass} scroll-mt-6 overflow-hidden`}>
-      <header className="flex items-start gap-3 border-b border-zinc-100 px-4 py-4 sm:px-6 dark:border-zinc-800">
+      <header className="flex items-start gap-3 pt-7">
         <Icon
           className="mt-0.5 size-[18px] shrink-0 text-zinc-500 dark:text-zinc-400"
           aria-hidden
         />
         <div className="min-w-0">
-          <h2 className="text-[15px] font-semibold text-zinc-900 dark:text-zinc-100">
+          <h2 className="text-[17px] font-medium text-zinc-900 dark:text-zinc-100">
             {title}
           </h2>
-          <p className="mt-0.5 text-[13px] leading-relaxed text-zinc-500 dark:text-zinc-400">
+          <p className="mt-0.5 text-[15px] leading-relaxed text-zinc-500 dark:text-zinc-400">
             {description}
           </p>
         </div>
       </header>
-      <div className="px-4 py-5 sm:px-6">{children}</div>
+      <div className="py-6">{children}</div>
     </section>
   );
 }

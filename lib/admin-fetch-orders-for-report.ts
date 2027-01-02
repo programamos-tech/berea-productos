@@ -34,7 +34,7 @@ export async function fetchOrdersCreatedInReportYmdWindow(
     if (out.length > 100_000) {
       return {
         rows: out,
-        error: "Demasiados pedidos en el rango (>100k); acotá las fechas.",
+        error: "Demasiados pedidos en el rango (>100k); acota las fechas.",
       };
     }
   }
@@ -84,7 +84,7 @@ export async function fetchOrderPaymentsInReportYmdWindow(
     if (out.length > 100_000) {
       return {
         rows: out,
-        error: "Demasiados abonos en el rango (>100k); acotá las fechas.",
+        error: "Demasiados abonos en el rango (>100k); acota las fechas.",
       };
     }
   }

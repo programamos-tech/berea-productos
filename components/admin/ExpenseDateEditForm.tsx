@@ -53,7 +53,7 @@ export function ExpenseDateEditForm({
           if (res.error === "cancelled") {
             setError("No se puede cambiar la fecha de un gasto anulado.");
           } else if (res.error === "forbidden") {
-            setError("No tenés permiso para editar gastos.");
+            setError("No tienes permiso para editar gastos.");
           } else {
             setError("No se pudo guardar la fecha. Intenta de nuevo.");
           }
@@ -66,8 +66,8 @@ export function ExpenseDateEditForm({
       {compact ? null : (
         <>
           <label className={labelClass}>Fecha del gasto</label>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            Elegí el día del gasto con el calendario.
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">
+            Elige el día del gasto con el calendario.
           </p>
         </>
       )}
@@ -81,15 +81,15 @@ export function ExpenseDateEditForm({
           setError(null);
         }}
       />
-      {error ? <p className="text-sm text-red-600 dark:text-red-400">{error}</p> : null}
+      {error ? <p className="text-sm text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">{error}</p> : null}
       {saved && !dirty ? (
-        <p className="text-sm text-emerald-700 dark:text-emerald-300">Fecha actualizada.</p>
+        <p className="text-sm text-[var(--admin-profit)] dark:text-[var(--admin-profit-dark)]">Fecha actualizada.</p>
       ) : null}
       {dirty ? (
         <button
           type="submit"
           disabled={pending}
-          className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm font-semibold text-zinc-800 shadow-sm transition hover:bg-zinc-50 disabled:opacity-50 dark:border-zinc-600 dark:bg-zinc-950 dark:text-zinc-100 dark:hover:bg-zinc-800"
+          className="inline-flex border border-zinc-300 bg-white font-medium text-zinc-800 hover:bg-zinc-50 disabled:opacity-50 dark:border-zinc-600 dark:bg-zinc-950 dark:text-zinc-100 dark:hover:bg-zinc-800 h-11 items-center justify-center rounded-lg px-4 text-[15px] transition-colors"
         >
           {pending ? "Guardando…" : "Guardar fecha"}
         </button>

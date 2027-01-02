@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { AdminBackLink } from "@/components/admin/AdminBackLink";
 import { useMemo, useState } from "react";
 import {
   inviteCollaboratorAction,
@@ -30,7 +30,7 @@ import { adminPanelLgClass } from "@/lib/admin-ui";
 import { slugUsername } from "@/lib/collaborator-utils";
 import type { BranchRef } from "@/lib/branch-context";
 
-const cardClass = `${adminPanelLgClass} p-5 sm:p-6`;
+const cardClass = `${adminPanelLgClass} py-7`;
 
 const checkboxClass =
   "mt-0.5 size-4 shrink-0 rounded border-zinc-300 text-zinc-900 focus:ring-zinc-400/40 disabled:cursor-not-allowed dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-100";
@@ -51,29 +51,14 @@ export function NewCollaboratorHeader() {
   return (
     <div className="mb-6 flex min-w-0 flex-col gap-4 sm:mb-8 sm:flex-row sm:items-start sm:justify-between">
       <div className="min-w-0">
-        <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-          <Link href="/admin/usuarios" className="hover:text-zinc-800 dark:hover:text-zinc-200">
-            Equipo
-          </Link>
-          <span className="mx-1.5 text-zinc-300 dark:text-zinc-600">/</span>
-          <span className="text-zinc-700 dark:text-zinc-300">Nuevo colaborador</span>
-        </p>
-        <h1 className="mt-2 text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 sm:text-2xl">
+        <AdminBackLink href="/admin/usuarios">Equipo</AdminBackLink>
+        <h1 className="text-[22px] font-medium leading-tight tracking-[-0.01em] text-zinc-900 sm:text-[28px] dark:text-zinc-100">
           Nuevo colaborador
         </h1>
         <p className="mt-2 max-w-xl text-sm text-zinc-500 dark:text-zinc-400">
           Nombre, acceso y permisos del panel.
         </p>
       </div>
-      <Link
-        href="/admin/usuarios"
-        className="inline-flex size-10 shrink-0 items-center justify-center self-start rounded-lg border border-zinc-200 bg-white text-zinc-600 shadow-sm transition hover:bg-zinc-50 hover:text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-300 dark:shadow-none dark:hover:bg-zinc-800 dark:hover:text-zinc-100 sm:self-auto"
-        aria-label="Volver al listado"
-      >
-        <span className="text-lg leading-none" aria-hidden>
-          ←
-        </span>
-      </Link>
     </div>
   );
 }
@@ -82,29 +67,14 @@ export function EditCollaboratorHeader({ name }: { name: string }) {
   return (
     <div className="mb-6 flex min-w-0 flex-col gap-4 sm:mb-8 sm:flex-row sm:items-start sm:justify-between">
       <div className="min-w-0">
-        <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-          <Link href="/admin/usuarios" className="hover:text-zinc-800 dark:hover:text-zinc-200">
-            Equipo
-          </Link>
-          <span className="mx-1.5 text-zinc-300 dark:text-zinc-600">/</span>
-          <span className="text-zinc-700 dark:text-zinc-300">Editar</span>
-        </p>
-        <h1 className="mt-2 text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 sm:text-2xl">
+        <AdminBackLink href="/admin/usuarios">Equipo</AdminBackLink>
+        <h1 className="text-[22px] font-medium leading-tight tracking-[-0.01em] text-zinc-900 sm:text-[28px] dark:text-zinc-100">
           Editar colaborador
         </h1>
         <p className="mt-2 max-w-xl break-words text-sm text-zinc-500 dark:text-zinc-400">
           {name}
         </p>
       </div>
-      <Link
-        href="/admin/usuarios"
-        className="inline-flex size-10 shrink-0 items-center justify-center self-start rounded-lg border border-zinc-200 bg-white text-zinc-600 shadow-sm transition hover:bg-zinc-50 hover:text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-300 dark:shadow-none dark:hover:bg-zinc-800 dark:hover:text-zinc-100 sm:self-auto"
-        aria-label="Volver al listado"
-      >
-        <span className="text-lg leading-none" aria-hidden>
-          ←
-        </span>
-      </Link>
     </div>
   );
 }
@@ -209,7 +179,7 @@ export function NewCollaboraboratorForm({
                 <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
                   {displayName.trim() || "Sin nombre"}
                 </p>
-                <p className="mt-0.5 truncate text-xs text-zinc-500">
+                <p className="mt-0.5 truncate text-sm text-zinc-500">
                   {email.trim() || "Sin correo"}
                 </p>
               </div>
@@ -218,7 +188,7 @@ export function NewCollaboraboratorForm({
             <div className="mt-6 grid gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <label htmlFor="display_name" className={labelClass}>
-                  Nombre completo <span className="text-red-600 dark:text-red-400">*</span>
+                  Nombre completo <span className="text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">*</span>
                 </label>
                 <input
                   id="display_name"
@@ -238,7 +208,7 @@ export function NewCollaboraboratorForm({
               </div>
               <div>
                 <label htmlFor="login_username" className={labelClass}>
-                  Usuario (acceso) <span className="text-red-600 dark:text-red-400">*</span>
+                  Usuario (acceso) <span className="text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">*</span>
                 </label>
                 <input
                   id="login_username"
@@ -278,7 +248,7 @@ export function NewCollaboraboratorForm({
               </div>
               <div className="sm:col-span-2">
                 <label htmlFor="email" className={labelClass}>
-                  Correo <span className="text-red-600 dark:text-red-400">*</span>
+                  Correo <span className="text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">*</span>
                 </label>
                 {mode === "create" ? (
                   <input
@@ -306,7 +276,7 @@ export function NewCollaboraboratorForm({
                 <label htmlFor="password" className={labelClass}>
                   {mode === "create" ? (
                     <>
-                      Contraseña inicial <span className="text-red-600 dark:text-red-400">*</span>
+                      Contraseña inicial <span className="text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">*</span>
                     </>
                   ) : (
                     "Nueva contraseña (opcional)"
@@ -373,12 +343,12 @@ export function NewCollaboraboratorForm({
                       </label>
                     ))}
                   </div>
-                  <p className="mt-1.5 text-xs text-zinc-500">
+                  <p className="mt-1.5 text-sm text-zinc-500">
                     El colaborador solo podrá cambiar entre estas sucursales.
                   </p>
                 </fieldset>
               ) : (
-                <p className="sm:col-span-2 text-xs text-zinc-500">
+                <p className="sm:col-span-2 text-sm text-zinc-500">
                   Propietarios y administradores tienen acceso a todas las sucursales.
                 </p>
               )}
@@ -391,14 +361,14 @@ export function NewCollaboraboratorForm({
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 className={sectionTitle}>Permisos</h2>
-                <p className="mt-1 text-xs tabular-nums text-zinc-500">
+                <p className="mt-1 text-sm tabular-nums text-zinc-500">
                   {grantedCount} activos · {summaryRole}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={restoreByRole}
-                className="shrink-0 text-xs font-semibold text-zinc-600 underline-offset-2 hover:underline dark:text-zinc-400"
+                className="shrink-0 text-xs font-medium text-zinc-600 underline-offset-2 hover:underline dark:text-zinc-400"
               >
                 Restaurar por rol
               </button>
@@ -407,7 +377,7 @@ export function NewCollaboraboratorForm({
             <div className="mt-4 space-y-5">
               {visibleModules.map((mod) => (
                 <div key={mod.id}>
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-500">
+                  <p className="text-zinc-500 text-sm">
                     {mod.label}
                   </p>
                   <div className="mt-2 grid gap-x-4 gap-y-1.5 sm:grid-cols-2">

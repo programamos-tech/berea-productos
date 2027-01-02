@@ -72,7 +72,7 @@ export function ReportDeltaBadge({
   const down = percent < 0;
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold tabular-nums ${
+      className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium tabular-nums ${
         up
           ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
           : down

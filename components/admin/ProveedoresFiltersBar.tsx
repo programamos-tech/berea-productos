@@ -19,7 +19,7 @@ function IconSearch() {
   return (
     <svg
       viewBox="0 0 24 24"
-      className="pointer-events-none size-4 text-zinc-400 dark:text-zinc-500"
+      className="pointer-events-none size-4 text-zinc-500 dark:text-zinc-500"
       fill="none"
       stroke="currentColor"
       strokeWidth={1.8}
@@ -122,7 +122,7 @@ export function ProveedoresFiltersBar({ initialQ }: { initialQ: string }) {
 }
 
 const orderButtonClass =
-  "inline-flex items-center justify-center rounded-lg border border-[var(--admin-coral)] bg-[var(--admin-coral)] px-3 py-2 text-sm font-semibold text-white transition hover:border-[var(--admin-coral-hover)] hover:bg-[var(--admin-coral-hover)]";
+  "inline-flex items-center justify-center border border-[var(--admin-coral)] bg-[var(--admin-coral)] font-medium text-white hover:bg-[var(--admin-coral-hover)] h-11 rounded-lg px-4 text-[15px] transition-colors";
 
 export function ProveedoresHeaderActions({
   needsSupplier,

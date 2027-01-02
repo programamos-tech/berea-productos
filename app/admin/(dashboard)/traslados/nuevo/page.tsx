@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { AdminBackLink } from "@/components/admin/AdminBackLink";
 import { sendStockTransfer } from "@/app/actions/admin/stock-transfers";
 import { AdminNewPageShell } from "@/components/admin/AdminNewPageShell";
 import { StockTransferForm } from "@/components/admin/StockTransferForm";
@@ -64,17 +64,8 @@ export default async function AdminNuevoTrasladoPage({
     <AdminNewPageShell>
       <header className="mb-4 flex flex-wrap items-center justify-between gap-2 gap-y-2">
         <div className="min-w-0">
-          <p className="text-[11px] text-zinc-500">
-            <Link
-              href="/admin/traslados"
-              className="hover:text-zinc-800 dark:hover:text-zinc-200"
-            >
-              Traslados
-            </Link>
-            <span className="mx-1.5 text-zinc-400">/</span>
-            Nuevo traslado
-          </p>
-          <h1 className="mt-0.5 text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 sm:text-2xl">
+          <AdminBackLink href="/admin/traslados">Traslados</AdminBackLink>
+          <h1 className="text-[22px] font-medium leading-tight tracking-[-0.01em] text-zinc-900 sm:text-[28px] dark:text-zinc-100">
             Nuevo traslado
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-zinc-500">
@@ -82,26 +73,9 @@ export default async function AdminNuevoTrasladoPage({
             de destino cuando confirmen que llegaron.
           </p>
         </div>
-        <Link
-          href="/admin/traslados"
-          className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-zinc-300 bg-white text-zinc-700 transition hover:border-zinc-400 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:border-zinc-600 dark:hover:bg-zinc-800"
-          title="Volver a traslados"
-          aria-label="Volver a traslados"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2}
-            className="size-4"
-            aria-hidden
-          >
-            <path d="m15 18-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </Link>
       </header>
       {branches.length < 2 ? (
-        <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <p className="text-[15px] text-[#8a5a00] dark:text-amber-300">
           Necesitas al menos dos sucursales activas para trasladar inventario.
         </p>
       ) : (

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { AdminBackLink } from "@/components/admin/AdminBackLink";
 import { OrderCreditPanel } from "@/components/admin/OrderCreditPanel";
 import { StaticCopCents } from "@/components/admin/ReportsAnimatedFigures";
 import { formatCop } from "@/lib/money";
@@ -7,8 +7,8 @@ import { formatStoreInvoiceDateTime } from "@/lib/store-datetime-format";
 import { ventaCreditoToneClass, ventaNumeroReferencia } from "@/lib/ventas-sales";
 import type { CreditListRow } from "@/lib/admin-order-credits";
 
-const labelClass = "text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500";
-const th = "pb-2 pr-4 text-left text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500";
+const labelClass = "text-zinc-500 text-sm";
+const th = "pb-3 pr-4 text-left text-zinc-500 text-sm font-normal";
 
 type Line = { name: string; reference: string; quantity: number; unitPriceCents: number };
 
@@ -64,14 +64,8 @@ export function ModuleCreditPreview({ row }: { row: CreditListRow }) {
     <div className="flex w-full min-w-0 max-w-none flex-col gap-4">
       <header className="flex flex-wrap items-center justify-between gap-2 gap-y-2">
         <div className="min-w-0">
-          <p className="text-[11px] text-zinc-500">
-            <Link href="/admin/modulos/creditos" className="hover:text-zinc-800 dark:hover:text-zinc-200">
-              Créditos
-            </Link>
-            <span className="mx-1.5 text-zinc-400">/</span>
-            Factura #{ref}
-          </p>
-          <h1 className="mt-0.5 text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 sm:text-2xl">
+          <AdminBackLink href="/admin/modulos/creditos">Créditos</AdminBackLink>
+          <h1 className="text-[22px] font-medium leading-tight tracking-[-0.01em] text-zinc-900 sm:text-[28px] dark:text-zinc-100">
             Factura #{ref}
           </h1>
           <p className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-sm text-zinc-500">
@@ -80,16 +74,6 @@ export function ModuleCreditPreview({ row }: { row: CreditListRow }) {
             <span className="font-medium text-zinc-800 dark:text-zinc-200">{row.customerName}</span>
           </p>
         </div>
-        <Link
-          href="/admin/modulos/creditos"
-          className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-zinc-300 bg-white text-zinc-700 transition hover:border-zinc-400 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:border-zinc-600 dark:hover:bg-zinc-800"
-          title="Volver"
-          aria-label="Volver a créditos"
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="size-4" aria-hidden>
-            <path d="m15 18-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </Link>
       </header>
 
       <div className="flex flex-col gap-6 border-t border-zinc-200/70 pt-4 dark:border-zinc-800 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(18rem,20rem)] lg:items-start lg:gap-10 xl:gap-12">
@@ -109,7 +93,7 @@ export function ModuleCreditPreview({ row }: { row: CreditListRow }) {
                   <tr key={line.reference} className="border-b border-zinc-100 last:border-0 dark:border-zinc-800">
                     <td className="py-3 pr-5 text-zinc-800 dark:text-zinc-200">
                       <span className="block font-medium">{line.name}</span>
-                      <span className="mt-1 block font-mono text-xs text-zinc-500">Ref. {line.reference}</span>
+                      <span className="mt-1 block text-sm text-zinc-500">Ref. {line.reference}</span>
                     </td>
                     <td className="py-3 pr-4 text-right tabular-nums text-zinc-700 dark:text-zinc-300">
                       {line.quantity}
@@ -117,7 +101,7 @@ export function ModuleCreditPreview({ row }: { row: CreditListRow }) {
                     <td className="py-3 pr-4 text-right tabular-nums text-zinc-700 dark:text-zinc-300">
                       {formatCop(line.unitPriceCents)}
                     </td>
-                    <td className="py-3 text-right text-base font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">
+                    <td className="py-3 text-right text-base font-medium tabular-nums text-zinc-900 dark:text-zinc-100">
                       {formatCop(line.unitPriceCents * line.quantity)}
                     </td>
                   </tr>
@@ -130,7 +114,7 @@ export function ModuleCreditPreview({ row }: { row: CreditListRow }) {
         <aside className="space-y-5 border-t border-zinc-200/70 pt-4 dark:border-zinc-800 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0 dark:lg:border-zinc-800">
           <div>
             <p className={labelClass}>Total</p>
-            <p className="mt-2 text-3xl font-semibold tabular-nums tracking-tight text-zinc-900 dark:text-zinc-50">
+            <p className="mt-2 text-3xl font-medium tabular-nums tracking-tight text-zinc-900 dark:text-zinc-50">
               <StaticCopCents cents={row.totalCents} />
             </p>
           </div>

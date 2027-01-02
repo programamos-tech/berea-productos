@@ -11,9 +11,9 @@ import {
 
 const sectionClass = "border-t border-zinc-200/70 pt-4 dark:border-zinc-800";
 const qtyBtnClass =
-  "inline-flex items-center justify-center rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-800 transition hover:border-zinc-400 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:border-zinc-600 dark:hover:bg-zinc-800";
+  "inline-flex items-center justify-center border border-zinc-300 bg-white font-medium text-zinc-800 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800 h-11 rounded-lg px-4 text-[15px] transition-colors";
 const removeBtnClass =
-  "inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-red-600 transition hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40";
+  "inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)] transition hover:bg-zinc-50 dark:hover:bg-zinc-800";
 
 type BranchOption = { id: string; name: string };
 
@@ -144,7 +144,7 @@ export function StockTransferForm({
 
       <div className="min-w-0 space-y-6">
         {errorMessage ? (
-          <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          <p className="text-[15px] text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">
             {errorMessage}
           </p>
         ) : null}
@@ -223,7 +223,7 @@ export function StockTransferForm({
                         <span className="font-medium text-zinc-900 dark:text-zinc-100">
                           {hit.name}
                         </span>
-                        <span className="text-xs text-zinc-500">
+                        <span className="text-sm text-zinc-500">
                           {hit.reference ? `${hit.reference} · ` : ""}
                           {empty ? "Sin stock" : added ? "Agregado" : `${hit.stock_local} u.`}
                         </span>
@@ -249,7 +249,7 @@ export function StockTransferForm({
                   <div className="flex flex-wrap items-center gap-3">
                     <div className="min-w-0 flex-1">
                       <p className="text-sm text-zinc-800 dark:text-zinc-200">{line.name}</p>
-                      <p className="text-xs text-zinc-500">
+                      <p className="text-sm text-zinc-500">
                         {line.reference ? `${line.reference} · ` : ""}
                         Disponible {line.available}
                       </p>
@@ -306,7 +306,7 @@ export function StockTransferForm({
           className={`${productInputClass} mt-3`}
         />
         <p className={`${productSectionTitle} mt-6`}>Unidades</p>
-        <p className="mt-2 text-3xl font-semibold tabular-nums tracking-tight text-zinc-900 dark:text-zinc-50">
+        <p className="mt-2 text-3xl font-medium tabular-nums tracking-tight text-zinc-900 dark:text-zinc-50">
           {units}
         </p>
         <AdminFormSubmitButton disabled={!canSubmit} pendingLabel="Enviando…">

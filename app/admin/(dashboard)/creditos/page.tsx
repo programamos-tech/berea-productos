@@ -64,8 +64,8 @@ export default async function AdminCreditosPage({ searchParams }: Props) {
 
       <section className="min-h-0 border-t border-zinc-200/70 pt-4 dark:border-zinc-800">
         {error ? (
-          <p className="text-sm text-amber-700 dark:text-amber-300">
-            No se pudieron cargar los créditos. Revisá permisos y migraciones.
+          <p className="text-sm text-[#8a5a00] dark:text-amber-300">
+            No se pudieron cargar los créditos. Revisa permisos y migraciones.
           </p>
         ) : (
           <CreditosTable rows={rows} />

@@ -50,7 +50,7 @@ export function StoreColorField({
           className={productInputClass}
         />
       </div>
-      {hint ? <p className="mt-1.5 text-[11px] text-zinc-500">{hint}</p> : null}
+      {hint ? <p className="mt-1.5 text-sm text-zinc-500">{hint}</p> : null}
     </div>
   );
 }

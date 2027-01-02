@@ -19,8 +19,8 @@ import {
 
 function welcomePanelShell(resolved: "light" | "dark"): string {
   return resolved === "dark"
-    ? "space-y-4 rounded-2xl border border-zinc-700/90 bg-zinc-900 p-6 shadow-none ring-1 ring-white/[0.06]"
-    : "space-y-4 rounded-2xl border border-stone-200 bg-white p-6 shadow-sm ring-1 ring-zinc-950/5";
+    ? "space-y-4 rounded-xl border border-zinc-700/90 bg-zinc-900 p-6 shadow-none ring-1"
+    : "space-y-4 border-t border-zinc-200 pt-5 dark:border-zinc-800";
 }
 
 function welcomeCreateFormShell(resolved: "light" | "dark"): string {
@@ -32,7 +32,7 @@ function welcomeCreateFormShell(resolved: "light" | "dark"): string {
 function welcomeRowShell(resolved: "light" | "dark"): string {
   return resolved === "dark"
     ? "rounded-xl border border-zinc-700 bg-zinc-950/50 p-4 sm:p-5"
-    : "rounded-xl border border-zinc-200 bg-zinc-50/50 p-4 sm:p-5";
+    : "border-t border-zinc-200 pt-5 dark:border-zinc-800";
 }
 
 function errorText(code: string | undefined): string | null {
@@ -98,7 +98,7 @@ function WelcomeModalRowEditor({
                 </label>
               </div>
             ) : (
-              <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">Sin imagen cargada.</p>
+              <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">Sin imagen cargada.</p>
             )}
           </div>
           <div className="sm:col-span-2">
@@ -170,14 +170,14 @@ function WelcomeModalRowEditor({
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <button
             type="submit"
-            className="rounded-lg border border-rose-950 bg-rose-950 px-4 py-2 text-sm font-semibold text-white transition hover:bg-rose-900 hover:border-rose-900 dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white"
+            className="rounded-lg border border-[var(--admin-coral)] bg-[var(--admin-coral)] px-4 text-[15px] font-medium text-white transition hover:bg-[var(--admin-coral-hover)] hover:border-[var(--admin-coral-hover)] inline-flex h-11 items-center justify-center"
           >
             Guardar
           </button>
           <button
             type="submit"
             formAction={deleteStoreWelcomeModal}
-            className="rounded-lg border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 dark:border-red-800/55 dark:bg-zinc-900 dark:text-red-400 dark:hover:bg-red-950/25"
+            className="inline-flex border border-zinc-300 bg-white font-medium text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)] hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800 h-11 items-center justify-center rounded-lg px-4 text-[15px] transition-colors"
           >
             Eliminar
           </button>
@@ -201,16 +201,16 @@ export function StoreWelcomeModalPanel({
   return (
     <section className={welcomePanelShell(resolved)}>
       <div>
-        <h2 className="text-lg font-semibold text-stone-900 dark:text-zinc-100">
+        <h2 className="text-lg font-medium text-zinc-900 dark:text-zinc-100">
           Modal de bienvenida
         </h2>
-        <p className="mt-1 text-sm text-stone-600 dark:text-zinc-400">
+        <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
           Crea promos dinámicas tipo “Regístrate y obtén descuento”.
         </p>
       </div>
 
       {err ? (
-        <p className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-900 dark:border-red-900/50 dark:bg-red-950/35 dark:text-red-100">
+        <p className="text-[15px] text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">
           {err}
         </p>
       ) : null}
@@ -278,7 +278,7 @@ export function StoreWelcomeModalPanel({
         </div>
         <button
           type="submit"
-          className="rounded-lg border border-rose-950 bg-rose-950 px-4 py-2 text-sm font-semibold text-white transition hover:bg-rose-900 hover:border-rose-900 dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white"
+          className="rounded-lg border border-[var(--admin-coral)] bg-[var(--admin-coral)] px-4 text-[15px] font-medium text-white transition hover:bg-[var(--admin-coral-hover)] hover:border-[var(--admin-coral-hover)] inline-flex h-11 items-center justify-center"
         >
           Crear modal
         </button>
@@ -291,7 +291,7 @@ export function StoreWelcomeModalPanel({
           ))}
         </ul>
       ) : (
-        <p className="rounded-xl border border-zinc-100 bg-zinc-50 px-4 py-3 text-sm text-zinc-600 dark:border-zinc-800 dark:bg-zinc-950/50 dark:text-zinc-400">
+        <p className="text-sm text-zinc-600 dark:text-zinc-400 border-t border-zinc-200 pt-5 dark:border-zinc-800">
           Aún no hay modales de bienvenida configurados.
         </p>
       )}

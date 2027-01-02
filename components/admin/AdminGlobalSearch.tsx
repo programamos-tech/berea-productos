@@ -235,7 +235,7 @@ export function AdminGlobalSearch() {
           aria-label="Resultados de búsqueda"
         >
           {fetchError ? (
-            <p className="px-4 py-6 text-center text-sm text-red-600 dark:text-red-400">
+            <p className="px-4 py-6 text-center text-sm text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">
               {fetchError}
             </p>
           ) : null}
@@ -247,7 +247,7 @@ export function AdminGlobalSearch() {
           ) : null}
 
           {showEmpty ? (
-            <p className="px-4 py-8 text-center text-sm text-stone-700 dark:text-zinc-300">
+            <p className="px-4 py-8 text-center text-sm text-zinc-700 dark:text-zinc-300">
               No hay coincidencias. Prueba con otro término o n.º de factura.
             </p>
           ) : null}
@@ -266,8 +266,8 @@ export function AdminGlobalSearch() {
                           className="flex items-start justify-between gap-3 rounded-xl px-3 py-2.5 transition hover:bg-[var(--admin-coral-mist)] dark:hover:bg-zinc-800/90"
                         >
                           <div className="min-w-0">
-                            <p className="font-medium text-stone-900 dark:text-zinc-100">{p.name}</p>
-                            <p className="mt-0.5 font-mono text-xs text-stone-700 dark:text-zinc-400">
+                            <p className="font-medium text-zinc-900 dark:text-zinc-100">{p.name}</p>
+                            <p className="mt-0.5 text-xs text-zinc-700 dark:text-zinc-400">
                               {p.reference?.trim() || "—"} ·{" "}
                               {formatCop(
                                 unitPriceGrossCents(
@@ -278,7 +278,7 @@ export function AdminGlobalSearch() {
                               )}
                             </p>
                           </div>
-                          <span className="shrink-0 tabular-nums rounded-full bg-stone-200/90 px-2 py-0.5 text-xs font-medium text-stone-800 ring-1 ring-stone-300/70 dark:bg-zinc-800 dark:text-zinc-200 dark:ring-zinc-600/80">
+                          <span className="shrink-0 tabular-nums rounded-full bg-zinc-200/90 px-2 py-0.5 text-xs font-medium text-zinc-800 ring-1 ring-zinc-300/70 dark:bg-zinc-800 dark:text-zinc-200 dark:ring-zinc-600/80">
                             {Number(p.stock_local ?? p.stock_quantity ?? 0)}
                           </span>
                         </Link>
@@ -299,8 +299,8 @@ export function AdminGlobalSearch() {
                           onClick={closePanel}
                           className="block rounded-xl px-3 py-2.5 transition hover:bg-[var(--admin-coral-mist)] dark:hover:bg-zinc-800/90"
                         >
-                          <p className="font-medium text-stone-900 dark:text-zinc-100">{c.name}</p>
-                          <p className="mt-0.5 text-xs text-stone-700 dark:text-zinc-400">
+                          <p className="font-medium text-zinc-900 dark:text-zinc-100">{c.name}</p>
+                          <p className="mt-0.5 text-xs text-zinc-700 dark:text-zinc-400">
                             {[c.email, c.phone].filter(Boolean).join(" · ") ||
                               c.document_id ||
                               "—"}
@@ -331,19 +331,17 @@ export function AdminGlobalSearch() {
                           >
                             <div className="min-w-0">
                               <p className="flex flex-wrap items-center gap-2">
-                                <span className="font-mono text-sm font-medium text-stone-950 dark:text-zinc-100">
+                                <span className="text-sm font-medium text-zinc-950 dark:text-zinc-100">
                                   #{o.invoiceRef}
                                 </span>
-                                <span
-                                  className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${est.className}`}
-                                >
+                                <span className="text-sm text-zinc-500 dark:text-zinc-400">
                                   {est.label}
                                 </span>
                               </p>
-                              <p className="mt-0.5 text-sm font-medium text-stone-900 dark:text-zinc-100">
+                              <p className="mt-0.5 text-sm font-medium text-zinc-900 dark:text-zinc-100">
                                 {o.customer_name}
                               </p>
-                              <p className="mt-0.5 text-xs text-stone-700 dark:text-zinc-400">
+                              <p className="mt-0.5 text-xs text-zinc-700 dark:text-zinc-400">
                                 {ventaFormaPagoLabel(o.wompi_reference, {
                                   checkoutPaymentMethod: o.checkout_payment_method,
                                 })}{" "}

@@ -4,8 +4,8 @@ import type { MonthlyPulsePoint } from "@/lib/admin-report-monthly-pulse";
 import { REPORT_CHART } from "@/components/admin/ReportSalesWeekTrendChart";
 
 function netaClass(n: number): string {
-  if (n > 0) return "text-emerald-600 dark:text-emerald-400";
-  if (n < 0) return "text-red-600 dark:text-red-400";
+  if (n > 0) return "text-[var(--admin-profit)] dark:text-[var(--admin-profit-dark)]";
+  if (n < 0) return "text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]";
   return "text-zinc-500";
 }
 
@@ -40,17 +40,17 @@ export function ReportMonthlyPulse({
     <div className="reports-chart-reveal flex h-full min-h-0 flex-col">
       <div className="flex shrink-0 flex-wrap items-end justify-between gap-2">
         <div className="min-w-0">
-          <h2 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
+          <h2 className="text-zinc-500 text-sm">
             Pulso mensual
           </h2>
-          <p className="mt-0.5 truncate text-xs text-zinc-500">
+          <p className="mt-0.5 truncate text-sm text-zinc-500">
             {current.shortLabel}
             {current.isPartial ? " · ahora" : ""}
             {!mini && insight ? ` · ${insight}` : ""}
           </p>
         </div>
         <p
-          className={`font-semibold tabular-nums ${mini ? "text-sm" : "text-base"} ${netaClass(current.gananciaNeta)}`}
+          className={`font-medium tabular-nums ${mini ? "text-sm" : "text-base"} ${netaClass(current.gananciaNeta)}`}
         >
           {mini ? formatNetaCompact(current.gananciaNeta) : formatCop(current.gananciaNeta)}
         </p>
@@ -97,7 +97,7 @@ export function ReportMonthlyPulse({
                     />
                   </div>
                   <span
-                    className={`mt-1 text-[8px] font-semibold uppercase tracking-wide sm:text-[9px] ${
+                    className={`mt-1 sm:text-[9px] text-sm ${
                       selected || m.isCurrent
                         ? "text-zinc-800 dark:text-zinc-200"
                         : "text-zinc-500"
@@ -106,7 +106,7 @@ export function ReportMonthlyPulse({
                     {monthAbbrev(m.shortLabel)}
                   </span>
                   {!mini ? (
-                    <span className={`mt-0.5 text-[10px] tabular-nums ${netaClass(m.gananciaNeta)}`}>
+                    <span className={`mt-0.5 text-sm tabular-nums ${netaClass(m.gananciaNeta)}`}>
                       {formatNetaCompact(m.gananciaNeta)}
                     </span>
                   ) : null}

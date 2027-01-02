@@ -112,27 +112,27 @@ export function UpdateProductStockModal({
             role="dialog"
             aria-modal="true"
             aria-labelledby="update-stock-title"
-            className="pointer-events-auto w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-5 shadow-xl dark:border-zinc-700 dark:bg-zinc-900 sm:p-6"
+            className="pointer-events-auto w-full max-w-md rounded-xl border border-zinc-200 bg-white p-5 shadow-lg shadow-zinc-900/10 dark:border-zinc-700 dark:bg-zinc-900 sm:p-6"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <h2
                   id="update-stock-title"
-                  className="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-50"
+                  className="text-[17px] font-medium tracking-tight text-zinc-900 dark:text-zinc-50"
                 >
                   Actualizar stock del punto
                 </h2>
                 <p className="mt-1 truncate text-sm font-medium text-zinc-800 dark:text-zinc-200">
                   {productName}
                 </p>
-                <p className="mt-0.5 font-mono text-[11px] text-zinc-500">
+                <p className="mt-0.5 text-sm text-zinc-500">
                   Ref. {referenceLabel}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={onClose}
-                className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-800 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-800 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
                 aria-label="Cerrar"
               >
                 <svg
@@ -152,14 +152,14 @@ export function UpdateProductStockModal({
             {/* Stock actual bien visible */}
             <div className="mt-4 flex items-baseline justify-between gap-3 rounded-xl bg-zinc-50 px-4 py-3 dark:bg-zinc-950/60">
               <div>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
+                <p className="text-zinc-500 text-sm">
                   Stock actual en el punto
                 </p>
-                <p className="mt-1 text-3xl font-semibold tabular-nums tracking-tight text-zinc-900 dark:text-zinc-50">
+                <p className="mt-1 text-3xl font-medium tabular-nums tracking-tight text-zinc-900 dark:text-zinc-50">
                   {fmtQty(stockLocal)}
                 </p>
               </div>
-              <p className="text-xs text-zinc-500">unidades</p>
+              <p className="text-sm text-zinc-500">unidades</p>
             </div>
 
             <form action={boundAction} className="mt-5 space-y-4">
@@ -169,8 +169,8 @@ export function UpdateProductStockModal({
               <input type="hidden" name="submission_id" value={submissionId} />
 
               <fieldset>
-                <legend className="text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
-                  ¿Qué querés hacer?
+                <legend className="text-zinc-500 text-sm">
+                  ¿Qué quieres hacer?
                 </legend>
                 <div className="mt-2 grid grid-cols-2 gap-2">
                   <button
@@ -179,13 +179,13 @@ export function UpdateProductStockModal({
                     aria-pressed={movementMode === "add"}
                     className={`rounded-xl border px-3 py-2.5 text-left transition ${
                       movementMode === "add"
-                        ? "border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950"
+                        ? "bg-[var(--admin-coral-mist)] text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100"
                         : "border-zinc-200 text-zinc-700 hover:border-zinc-400 dark:border-zinc-700 dark:text-zinc-300"
                     }`}
                   >
-                    <span className="block text-sm font-semibold">Sumar</span>
+                    <span className="block text-sm font-medium">Sumar</span>
                     <span
-                      className={`mt-0.5 block text-[11px] leading-snug ${
+                      className={`mt-0.5 block text-sm leading-snug ${
                         movementMode === "add"
                           ? "opacity-80"
                           : "text-zinc-500"
@@ -200,13 +200,13 @@ export function UpdateProductStockModal({
                     aria-pressed={movementMode === "replace"}
                     className={`rounded-xl border px-3 py-2.5 text-left transition ${
                       movementMode === "replace"
-                        ? "border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950"
+                        ? "bg-[var(--admin-coral-mist)] text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100"
                         : "border-zinc-200 text-zinc-700 hover:border-zinc-400 dark:border-zinc-700 dark:text-zinc-300"
                     }`}
                   >
-                    <span className="block text-sm font-semibold">Fijar</span>
+                    <span className="block text-sm font-medium">Fijar</span>
                     <span
-                      className={`mt-0.5 block text-[11px] leading-snug ${
+                      className={`mt-0.5 block text-sm leading-snug ${
                         movementMode === "replace"
                           ? "opacity-80"
                           : "text-zinc-500"
@@ -216,7 +216,7 @@ export function UpdateProductStockModal({
                     </span>
                   </button>
                 </div>
-                <p className="mt-2 text-xs leading-relaxed text-zinc-500">
+                <p className="mt-2 text-sm leading-relaxed text-zinc-500">
                   {modeHelp}
                 </p>
               </fieldset>
@@ -240,13 +240,13 @@ export function UpdateProductStockModal({
 
               {/* Resultado claro */}
               <div className="rounded-xl border border-dashed border-zinc-200 px-4 py-3 dark:border-zinc-700">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
+                <p className="text-zinc-500 text-sm">
                   Así quedará el punto
                 </p>
                 <div className="mt-2 flex flex-wrap items-end gap-3">
                   <div>
-                    <p className="text-[11px] text-zinc-500">Ahora</p>
-                    <p className="text-lg font-semibold tabular-nums text-zinc-400 line-through">
+                    <p className="text-sm text-zinc-500">Ahora</p>
+                    <p className="text-lg font-medium tabular-nums text-zinc-500 line-through">
                       {fmtQty(stockLocal)}
                     </p>
                   </div>
@@ -254,8 +254,8 @@ export function UpdateProductStockModal({
                     →
                   </span>
                   <div>
-                    <p className="text-[11px] text-zinc-500">Después</p>
-                    <p className="text-2xl font-semibold tabular-nums tracking-tight text-zinc-900 dark:text-zinc-50">
+                    <p className="text-sm text-zinc-500">Después</p>
+                    <p className="text-2xl font-medium tabular-nums tracking-tight text-zinc-900 dark:text-zinc-50">
                       {canConfirm ? fmtQty(stockAfter) : "—"}
                     </p>
                   </div>
@@ -273,7 +273,7 @@ export function UpdateProductStockModal({
                 <AdminFormSubmitButton
                   pendingLabel="Guardando…"
                   disabled={!canConfirm}
-                  className="rounded-lg bg-zinc-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:bg-zinc-300 disabled:text-zinc-500 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white dark:disabled:bg-zinc-700 dark:disabled:text-zinc-400"
+                  className="px-4 font-medium disabled:cursor-not-allowed inline-flex h-11 items-center justify-center rounded-lg bg-[var(--admin-coral)] text-[15px] text-white transition-colors hover:bg-[var(--admin-coral-hover)] disabled:opacity-50"
                 >
                   {submitLabel}
                 </AdminFormSubmitButton>

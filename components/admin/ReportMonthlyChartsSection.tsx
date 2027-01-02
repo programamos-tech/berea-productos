@@ -11,9 +11,9 @@ import { cache, Suspense } from "react";
 
 export function ReportMonthlyChartsSkeleton() {
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4" role="status">
+    <div className="flex min-h-0 flex-1 flex-col gap-10" role="status">
       <div
-        className="w-full animate-pulse rounded-2xl bg-zinc-100/40 dark:bg-zinc-900/40"
+        className="w-full animate-pulse rounded-xl bg-zinc-100/40 dark:bg-zinc-900/40"
         style={{ aspectRatio: "1000 / 260" }}
       />
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-4">
@@ -28,7 +28,7 @@ export function ReportMonthlyChartsSkeleton() {
 function ReportPulseChartSkeleton() {
   return (
     <div
-      className="w-full animate-pulse rounded-2xl bg-zinc-100/40 dark:bg-zinc-900/40"
+      className="w-full animate-pulse rounded-xl bg-zinc-100/40 dark:bg-zinc-900/40"
       style={{ aspectRatio: "1000 / 260" }}
       role="status"
     >
@@ -83,7 +83,7 @@ async function ReportPulseChart({
   } catch (err) {
     console.error("[admin reportes] monthly pulse:", err);
     return (
-      <p className="text-sm text-amber-700 dark:text-amber-300">
+      <p className="text-sm text-[#8a5a00] dark:text-amber-300">
         No se pudo cargar la gráfica mensual.
       </p>
     );
@@ -133,7 +133,7 @@ export function ReportMonthlyChartsSection({
   periodLabel: string;
 }) {
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-10">
       <Suspense fallback={<ReportPulseChartSkeleton />}>
         <ReportPulseChart
           todayKey={todayKey}

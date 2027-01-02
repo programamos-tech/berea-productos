@@ -45,7 +45,7 @@ function useDebounced<T>(value: T, ms: number): T {
 }
 
 const cardClass =
-  "rounded-xl border border-zinc-200/90 bg-white p-4 shadow-sm ring-1 ring-zinc-950/5 sm:p-6 dark:border-zinc-700/90 dark:bg-zinc-900 dark:ring-white/[0.06]";
+  "border-t border-zinc-200 pt-5 dark:border-zinc-800";
 
 export function KitForm({
   mode,
@@ -217,10 +217,10 @@ export function KitForm({
               placeholder="0"
               className={`${inputClass} max-w-[8rem]`}
             />
-            <p className="mt-1.5 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+            <p className="mt-1.5 text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
               Número para ordenar los kits en la tienda:{" "}
               <strong className="font-medium text-zinc-700 dark:text-zinc-300">0</strong> aparece
-              primero, luego 1, 2… Si solo tenés un kit, dejá{" "}
+              primero, luego 1, 2… Si solo tienes un kit, deja{" "}
               <strong className="font-medium text-zinc-700 dark:text-zinc-300">0</strong>.
             </p>
           </label>
@@ -236,7 +236,7 @@ export function KitForm({
             />
             <span>
               Publicado en tienda y ventas
-              <span className="mt-0.5 block text-xs font-normal text-zinc-500 dark:text-zinc-400">
+              <span className="mt-0.5 block text-sm font-normal text-zinc-500 dark:text-zinc-400">
                 Si no está marcado, el kit queda en borrador y no se vende en la web ni en POS.
               </span>
             </span>
@@ -290,8 +290,8 @@ export function KitForm({
                       }
                     />
                   ) : (
-                    <span className="flex size-full flex-col items-center justify-center gap-1 px-2 text-center text-[11px] font-medium leading-snug text-zinc-500 group-hover:text-zinc-700 dark:text-zinc-400 dark:group-hover:text-zinc-200">
-                      <span className="text-2xl leading-none text-zinc-400" aria-hidden>
+                    <span className="flex size-full flex-col items-center justify-center gap-1 px-2 text-center text-sm font-medium leading-snug text-zinc-500 group-hover:text-zinc-700 dark:text-zinc-400 dark:group-hover:text-zinc-200">
+                      <span className="text-2xl leading-none text-zinc-500" aria-hidden>
                         +
                       </span>
                       Clic para subir foto
@@ -315,14 +315,14 @@ export function KitForm({
                   <>
                     <label
                       htmlFor="kit-image-file"
-                      className="inline-flex cursor-pointer rounded-lg border border-zinc-200/90 bg-white px-4 py-2.5 text-sm font-medium text-zinc-800 transition hover:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
+                      className="inline-flex cursor-pointer border border-zinc-300 bg-white font-medium text-zinc-800 hover:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700 h-11 items-center justify-center rounded-lg px-4 text-[15px] transition-colors"
                     >
                       Seleccionar archivo
                     </label>
                     <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">{fileLabel}</p>
                   </>
                 ) : null}
-                <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
+                <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
                   JPG, PNG o WebP. Máx. {MAX_PRODUCT_IMAGE_BYTES / (1024 * 1024)} MB. Se muestra en{" "}
                   <strong>/kits</strong>, en la ficha del kit y en la bolsa de compras.
                 </p>
@@ -399,7 +399,7 @@ export function KitForm({
             </label>
           )}
           {margin ? (
-            <div className="rounded-lg border border-zinc-200 bg-zinc-50/80 p-4 text-sm dark:border-zinc-700 dark:bg-zinc-950/50">
+            <div className="text-sm border-t border-zinc-200 pt-5 dark:border-zinc-800">
               <p>
                 Suma catálogo: <strong>{formatCop(margin.sumGrossCents)}</strong>
               </p>
@@ -410,20 +410,20 @@ export function KitForm({
                 Precio venta kit: <strong>{formatCop(margin.saleCents)}</strong>
               </p>
               <p
-                className={`mt-1 font-semibold ${
-                  margin.marginCents < 0 ? "text-red-700" : "text-emerald-800"
+                className={`mt-1 font-medium ${
+                  margin.marginCents < 0 ? "text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]" : "text-[var(--admin-profit)] dark:text-[var(--admin-profit-dark)]"
                 }`}
               >
                 Margen: {formatCop(margin.marginCents)}
                 {margin.marginPercent != null ? ` (${margin.marginPercent}%)` : ""}
               </p>
-              <p className="mt-2 text-xs text-zinc-500">
+              <p className="mt-2 text-sm text-zinc-500">
                 Kits armables con stock en tienda (POS):{" "}
                 <strong>{margin.maxPosKits}</strong>
               </p>
               {margin.marginCents < 0 ? (
-                <p className="mt-2 text-xs text-red-700">
-                  El precio del kit está por debajo del costo. Ajustá el descuento o el precio fijo.
+                <p className="mt-2 text-xs text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">
+                  El precio del kit está por debajo del costo. Ajusta el descuento o el precio fijo.
                 </p>
               ) : null}
             </div>
@@ -455,7 +455,7 @@ export function KitForm({
                       <span>
                         {p.name}
                         {p.reference ? (
-                          <span className="ml-1 font-mono text-xs text-zinc-400">
+                          <span className="ml-1 text-sm text-zinc-500">
                             ({p.reference})
                           </span>
                         ) : null}
@@ -481,7 +481,7 @@ export function KitForm({
                 {it.product.reference ? ` (${it.product.reference})` : ""}
               </span>
               <div className="flex items-center gap-2">
-                <label className="text-xs text-zinc-500">
+                <label className="text-sm text-zinc-500">
                   Cant.
                   <input
                     type="number"
@@ -505,7 +505,7 @@ export function KitForm({
                     onClick={() =>
                       setItems((prev) => prev.filter((r) => r.productId !== it.productId))
                     }
-                    className="text-xs text-red-600 hover:underline"
+                    className="text-xs text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)] hover:underline"
                   >
                     Quitar
                   </button>
@@ -515,7 +515,7 @@ export function KitForm({
           ))}
         </ul>
         {items.length === 0 ? (
-          <p className="mt-3 text-sm text-zinc-500">Agregá al menos un producto al kit.</p>
+          <p className="mt-3 text-sm text-zinc-500">Agrega al menos un producto al kit.</p>
         ) : null}
       </section>
 
@@ -529,8 +529,8 @@ export function KitForm({
             {mode === "create" ? "Crear kit" : "Guardar cambios"}
           </AdminFormSubmitButton>
           {items.length === 0 ? (
-            <p className="text-sm text-amber-800 dark:text-amber-200">
-              Agregá al menos un producto al kit para poder guardar.
+            <p className="text-sm text-[#8a5a00] dark:text-amber-300">
+              Agrega al menos un producto al kit para poder guardar.
             </p>
           ) : null}
           <Link

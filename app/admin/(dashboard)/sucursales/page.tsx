@@ -1,3 +1,4 @@
+import { StatusDot } from "@/components/admin/StatusDot";
 import Link from "next/link";
 import Image from "next/image";
 import { switchBranchAction } from "@/app/actions/admin/branches";
@@ -17,7 +18,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { AdminModuleHeader } from "@/components/admin/AdminModuleHeader";
 import {
   adminToolbarBtnBaseClass,
-  adminToolbarBtnActiveClass,
+  adminToolbarBtnIdleClass,
 } from "@/lib/admin-ui";
 
 export const dynamic = "force-dynamic";
@@ -65,7 +66,7 @@ export default async function BranchesPage() {
           perm?.permissions.sucursales_gestionar ? (
             <Link
               href="/admin/sucursales/nuevo"
-              className={`${adminToolbarBtnBaseClass} ${adminToolbarBtnActiveClass}`}
+              className={`${adminToolbarBtnBaseClass} ${adminToolbarBtnIdleClass}`}
             >
               + Nueva sucursal
             </Link>
@@ -94,9 +95,9 @@ export default async function BranchesPage() {
             return (
               <article
                 key={branch.id}
-                className={`relative flex min-h-56 cursor-pointer flex-col rounded-2xl border bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:bg-zinc-900 ${
+                className={`relative flex min-h-56 cursor-pointer flex-col rounded-xl border bg-white p-5 transition hover:-translate-y-0.5 hover:shadow-md dark:bg-zinc-900 ${
                   isCurrent
-                    ? "border-emerald-300 ring-1 ring-emerald-200 dark:border-emerald-800 dark:ring-emerald-900"
+                    ? "border-[var(--admin-coral)]"
                     : "border-zinc-200 dark:border-zinc-800"
                 }`}
               >
@@ -109,7 +110,7 @@ export default async function BranchesPage() {
                   />
                   <button
                     type="submit"
-                    className="absolute inset-0 z-10 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
+                    className="absolute inset-0 z-10 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-[var(--admin-coral)] focus-visible:ring-offset-2"
                   >
                     <span className="sr-only">
                       Entrar a la sucursal {branch.name}
@@ -127,34 +128,28 @@ export default async function BranchesPage() {
                       className="size-14 rounded-xl border border-zinc-200 bg-white object-cover dark:border-zinc-700"
                     />
                   ) : (
-                    <div className="flex size-14 items-center justify-center rounded-xl bg-zinc-100 text-xl font-semibold text-zinc-400 dark:bg-zinc-800 dark:text-zinc-500">
+                    <div className="flex size-14 items-center justify-center rounded-xl bg-zinc-100 text-xl font-medium text-zinc-500 dark:bg-zinc-800 dark:text-zinc-500">
                       {String(branch.name).trim().charAt(0).toUpperCase()}
                     </div>
                   )}
-                  <div className="flex flex-wrap justify-end gap-1.5">
+                  <div className="flex flex-wrap justify-end gap-x-3 gap-y-1 text-sm">
                   {branch.id === perm?.branchContext?.active.id ? (
-                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
-                      Activa
-                    </span>
+                    <StatusDot tone="green">Activa</StatusDot>
                   ) : null}
                   {branch.is_default ? (
-                    <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] dark:bg-zinc-800">
-                      Predeterminada
-                    </span>
+                    <StatusDot tone="gray">Predeterminada</StatusDot>
                   ) : null}
                   {!branch.is_active ? (
-                    <span className="rounded-full bg-red-100 px-2 py-0.5 text-[11px] text-red-800 dark:bg-red-950 dark:text-red-200">
-                      Inactiva
-                    </span>
+                    <StatusDot tone="red">Inactiva</StatusDot>
                   ) : null}
                 </div>
                 </div>
 
                 <div className="mt-4 min-w-0">
-                  <h2 className="truncate text-lg font-semibold text-zinc-950 dark:text-white">
+                  <h2 className="truncate text-lg font-medium text-zinc-950 dark:text-white">
                     {branch.name}
                   </h2>
-                  <p className="text-xs text-zinc-500">{branch.code}</p>
+                  <p className="text-sm text-zinc-500">{branch.code}</p>
                   <Link
                     href={storeHref}
                     title={storeUrl}
@@ -165,13 +160,13 @@ export default async function BranchesPage() {
                 </div>
 
                 <div className="mt-5">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.13em] text-zinc-500">
+                  <p className="text-zinc-500 text-sm">
                     Total vendido
                   </p>
-                  <p className="mt-1 text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">
+                  <p className="mt-1 text-2xl font-medium tracking-tight text-zinc-950 dark:text-white">
                     {formatCop(totals.totalSales)}
                   </p>
-                  <p className="mt-1 text-xs text-zinc-500">
+                  <p className="mt-1 text-sm text-zinc-500">
                     {totals.paidOrders}{" "}
                     {totals.paidOrders === 1 ? "venta pagada" : "ventas pagadas"}
                   </p>
@@ -190,7 +185,7 @@ export default async function BranchesPage() {
           })}
         </div>
       ) : (
-        <p className="rounded-xl border border-zinc-200 bg-white px-4 py-8 text-center text-sm text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900">
+        <p className="text-center text-sm text-zinc-500 border-t border-zinc-200 pt-5 dark:border-zinc-800">
           No hay sucursales disponibles.
         </p>
       )}

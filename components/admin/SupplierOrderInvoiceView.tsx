@@ -1,3 +1,4 @@
+import { AdminBackLink } from "@/components/admin/AdminBackLink";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -21,9 +22,9 @@ import {
 import { shouldUnoptimizeStorageImageUrl, storagePublicObjectUrl } from "@/lib/storage-public-url";
 
 const th =
-  "pb-2 pr-4 text-left text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500";
-const labelClass = "text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500";
-const metaIconClass = "size-4 shrink-0 text-zinc-400 dark:text-zinc-500";
+  "pb-3 pr-4 text-left text-zinc-500 text-sm font-normal";
+const labelClass = "text-zinc-500 text-sm";
+const metaIconClass = "size-4 shrink-0 text-zinc-500 dark:text-zinc-500";
 const metaTextClass = "text-zinc-700 dark:text-zinc-300";
 const metaSepClass = "text-zinc-300 dark:text-zinc-600";
 
@@ -138,21 +139,22 @@ export function SupplierOrderInvoiceView({
   return (
     <div className="flex w-full min-w-0 max-w-none flex-col gap-4">
       {errorMessage ? (
-        <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-800/60 dark:bg-amber-950/35 dark:text-amber-100">
+        <p className="text-[15px] text-[#8a5a00] dark:text-amber-300">
           {errorMessage}
         </p>
       ) : null}
 
       <header className="flex flex-wrap items-center justify-between gap-2 gap-y-2">
         <div className="min-w-0">
-          <p className="text-[11px] text-zinc-500">
+          <p className="text-sm text-zinc-500">
             <Link href={listHref} className="hover:text-zinc-800 dark:hover:text-zinc-200">
               Proveedores
             </Link>
-            <span className="mx-1.5 text-zinc-400">/</span>
+            <span className="mx-1.5 text-zinc-500">/</span>
             Orden de compra #{folio}
           </p>
-          <h1 className="mt-0.5 text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 sm:text-2xl">
+          <AdminBackLink href={listHref}>Proveedores</AdminBackLink>
+          <h1 className="mt-0.5 font-medium text-zinc-900 dark:text-zinc-100 text-[22px] leading-tight tracking-[-0.01em] sm:text-[28px]">
             Orden de compra #{folio}
           </h1>
           <p className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-sm text-zinc-500">
@@ -218,16 +220,6 @@ export function SupplierOrderInvoiceView({
           </p>
           {notes ? <p className="mt-1.5 text-sm text-zinc-600 dark:text-zinc-300">{notes}</p> : null}
         </div>
-        <Link
-          href={listHref}
-          className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-zinc-300 bg-white text-zinc-700 transition hover:border-zinc-400 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:border-zinc-600 dark:hover:bg-zinc-800"
-          title="Volver"
-          aria-label="Volver a proveedores"
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="size-4" aria-hidden>
-            <path d="m15 18-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </Link>
       </header>
 
       <div className="flex flex-col gap-6 border-t border-zinc-200/70 pt-4 dark:border-zinc-800 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(18rem,20rem)] lg:items-start lg:gap-10 xl:gap-12">
@@ -276,10 +268,10 @@ export function SupplierOrderInvoiceView({
                           <td className="py-3 pr-5 align-middle text-zinc-800 dark:text-zinc-200">
                             <span className="block font-medium leading-snug">{line.name}</span>
                             {ref ? (
-                              <span className="mt-1 block font-mono text-xs text-zinc-500">Ref. {ref}</span>
+                              <span className="mt-1 block text-sm text-zinc-500">Ref. {ref}</span>
                             ) : null}
                             {line.isDefective ? (
-                              <span className="mt-1 inline-flex text-xs font-semibold text-red-600 dark:text-red-400">
+                              <span className="mt-1 inline-flex text-xs font-medium text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">
                                 Malo
                               </span>
                             ) : null}
@@ -291,7 +283,7 @@ export function SupplierOrderInvoiceView({
                                 <input type="hidden" name="is_defective" value={line.isDefective ? "0" : "1"} />
                                 <button
                                   type="submit"
-                                  className="text-xs font-medium text-zinc-500 underline-offset-2 hover:underline dark:text-zinc-400"
+                                  className="text-sm font-medium text-zinc-500 underline-offset-2 hover:underline dark:text-zinc-400"
                                 >
                                   {line.isDefective ? "Quitar marca" : "Marcar como malo"}
                                 </button>
@@ -301,7 +293,7 @@ export function SupplierOrderInvoiceView({
                           <td className="py-3 pr-4 text-right align-middle tabular-nums text-zinc-700 dark:text-zinc-300">
                             {line.quantity}
                             {line.receivedQuantity > 0 ? (
-                              <span className="mt-1 block text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                              <span className="mt-1 block text-sm font-medium text-[var(--admin-profit)] dark:text-[var(--admin-profit-dark)]">
                                 {line.receivedQuantity} ingresadas
                               </span>
                             ) : null}
@@ -322,14 +314,14 @@ export function SupplierOrderInvoiceView({
                                   className="ml-auto block w-16 rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-right text-sm font-medium tabular-nums text-zinc-800 outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 dark:border-zinc-600 dark:bg-zinc-950 dark:text-zinc-100"
                                 />
                               ) : (
-                                <span className="text-sm text-zinc-400">—</span>
+                                <span className="text-sm text-zinc-500">—</span>
                               )}
                             </td>
                           ) : null}
                           <td className="whitespace-nowrap py-3 pr-4 text-right tabular-nums text-zinc-700 dark:text-zinc-300">
                             {formatCop(line.unitPriceCents)}
                           </td>
-                          <td className="whitespace-nowrap py-3 pl-3 pr-6 text-right tabular-nums text-base font-semibold text-zinc-900 dark:text-zinc-100 sm:pr-8">
+                          <td className="whitespace-nowrap py-3 pl-3 pr-6 text-right tabular-nums text-base font-medium text-zinc-900 dark:text-zinc-100 sm:pr-8">
                             {formatCop(line.grossCents)}
                           </td>
                         </tr>
@@ -346,7 +338,7 @@ export function SupplierOrderInvoiceView({
         <aside className="reports-chart-reveal shrink-0 space-y-5 border-t border-zinc-200/70 pt-4 dark:border-zinc-800 lg:sticky lg:top-3 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0 xl:pl-10 dark:lg:border-zinc-800">
           <div>
             <p className={labelClass}>Total</p>
-            <p className="mt-2 text-3xl font-semibold tabular-nums tracking-tight text-zinc-900 dark:text-zinc-50">
+            <p className="mt-2 text-3xl font-medium tabular-nums tracking-tight text-zinc-900 dark:text-zinc-50">
               <StaticCopCents cents={totalCents} />
             </p>
           </div>
@@ -368,14 +360,14 @@ export function SupplierOrderInvoiceView({
             </div>
             {canEnterQty && hasPendingQty ? (
               <div className="mt-3 space-y-2">
-                <p className="text-xs leading-relaxed text-zinc-500">
-                  Ajustá la columna A ingresar y sumalas al inventario de esta sucursal.
+                <p className="text-sm leading-relaxed text-zinc-500">
+                  Ajusta la columna A ingresar y súmalas al inventario de esta sucursal.
                 </p>
                 <button
                   type={preview ? "button" : "submit"}
                   form={preview ? undefined : receiveFormId}
                   disabled={preview}
-                  className="inline-flex w-full items-center justify-center rounded-lg border border-[var(--admin-coral)] bg-[var(--admin-coral)] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:border-[var(--admin-coral-hover)] hover:bg-[var(--admin-coral-hover)] disabled:cursor-default disabled:opacity-80"
+                  className="inline-flex w-full items-center justify-center rounded-lg border border-[var(--admin-coral)] bg-[var(--admin-coral)] px-4 text-[15px] font-medium text-white transition hover:border-[var(--admin-coral-hover)] hover:bg-[var(--admin-coral-hover)] disabled:cursor-default disabled:opacity-80 h-11"
                 >
                   Ingresar al inventario
                 </button>
@@ -418,7 +410,7 @@ export function SupplierOrderInvoiceView({
                           href={url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="min-w-0 flex-1 truncate text-xs font-medium text-sky-700 underline-offset-2 hover:underline dark:text-sky-400"
+                          className="min-w-0 flex-1 truncate text-xs font-medium text-[var(--admin-coral-hover)] dark:text-[#b79cf6] underline-offset-2 hover:underline"
                         >
                           {label}
                         </a>
@@ -431,7 +423,7 @@ export function SupplierOrderInvoiceView({
                         <input type="hidden" name="invoice_id" value={invoiceId} />
                         <input type="hidden" name="supplier_id" value={supplierId} />
                         <input type="hidden" name="storage_path" value={file.storagePath} />
-                        <button type="submit" className="text-[11px] text-red-600 hover:underline">
+                        <button type="submit" className="text-sm text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)] hover:underline">
                           Quitar
                         </button>
                       </form>
@@ -452,7 +444,7 @@ export function SupplierOrderInvoiceView({
                   required
                   className="block w-full text-xs text-zinc-600 file:mr-2 file:rounded-md file:border-0 file:bg-zinc-100 file:px-2 file:py-1.5 file:text-xs file:font-medium dark:text-zinc-300 dark:file:bg-zinc-800"
                 />
-                <button type="submit" className="text-xs font-medium text-sky-700 underline-offset-2 hover:underline dark:text-sky-400">
+                <button type="submit" className="text-xs font-medium text-[var(--admin-coral-hover)] dark:text-[#b79cf6] underline-offset-2 hover:underline">
                   Subir archivo
                 </button>
               </form>

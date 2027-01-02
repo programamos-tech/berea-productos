@@ -40,10 +40,10 @@ export function AdminTransferStockForm({
   return (
     <form
       action={formAction}
-      className="mx-auto max-w-2xl rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 sm:p-7"
+      className="mx-auto max-w-2xl border-t border-zinc-200 pt-5 dark:border-zinc-800"
     >
       <input type="hidden" name="return_to" value={returnTo} />
-      <h2 className="text-lg font-semibold">{productName}</h2>
+      <h2 className="text-lg font-medium">{productName}</h2>
       <p className="mt-1 text-sm text-zinc-500">
         Mueve unidades sin cambiar el inventario total del negocio.
       </p>
@@ -96,7 +96,7 @@ export function AdminTransferStockForm({
             onChange={setQuantity}
           />
         </div>
-        <p className="mt-1 text-xs text-zinc-500">
+        <p className="mt-1 text-sm text-zinc-500">
           Disponible: {from?.quantity ?? 0}
         </p>
       </div>
@@ -104,7 +104,7 @@ export function AdminTransferStockForm({
       <AdminFormSubmitButton
         pendingLabel="Transfiriendo…"
         disabled={!canSubmit}
-        className="mt-7 inline-flex w-full justify-center rounded-xl bg-zinc-900 px-4 py-3 text-sm font-semibold text-white disabled:opacity-40 dark:bg-zinc-100 dark:text-zinc-950"
+        className="mt-7 inline-flex w-full justify-center px-4 font-medium disabled:opacity-40 h-11 items-center rounded-lg bg-[var(--admin-coral)] text-[15px] text-white transition-colors hover:bg-[var(--admin-coral-hover)] disabled:cursor-not-allowed disabled:opacity-50"
       >
         Transferir
       </AdminFormSubmitButton>

@@ -35,7 +35,7 @@ type Props = {
 function ExpenseRows({ rows }: { rows: ReportExpenseDetailLine[] }) {
   if (rows.length === 0) {
     return (
-      <li className="py-6 text-center text-xs text-stone-400 dark:text-zinc-500">
+      <li className="py-6 text-center text-sm text-zinc-500 dark:text-zinc-500">
         Ninguno en este periodo.
       </li>
     );
@@ -45,18 +45,18 @@ function ExpenseRows({ rows }: { rows: ReportExpenseDetailLine[] }) {
       {rows.map((row) => (
         <li
           key={row.id}
-          className="flex items-baseline justify-between gap-3 border-b border-stone-100 py-2.5 last:border-0 dark:border-zinc-800"
+          className="flex items-baseline justify-between gap-3 border-b border-zinc-100 py-2.5 last:border-0 dark:border-zinc-800"
         >
           <div className="min-w-0">
-            <p className="truncate text-sm text-stone-800 dark:text-zinc-200">
+            <p className="truncate text-sm text-zinc-800 dark:text-zinc-200">
               {row.concept || "Sin concepto"}
             </p>
-            <p className="mt-0.5 text-[11px] text-stone-400 dark:text-zinc-500">
+            <p className="mt-0.5 text-sm text-zinc-500 dark:text-zinc-500">
               {prettyReportDayShortLabel(row.expense_date)}
               {row.category ? ` · ${row.category}` : ""}
             </p>
           </div>
-          <p className="shrink-0 text-sm tabular-nums text-red-600/90 dark:text-red-400/90">
+          <p className="shrink-0 text-sm tabular-nums text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">
             −{formatCop(row.amount_cents)}
           </p>
         </li>
@@ -77,7 +77,7 @@ function MiniBar({
   const negW = Math.min(100, (negative / base) * 100);
   return (
     <div
-      className="mt-2 flex h-1 w-full overflow-hidden rounded-full bg-stone-200/70 dark:bg-zinc-700/50"
+      className="mt-2 flex h-1 w-full overflow-hidden rounded-full bg-zinc-200/70 dark:bg-zinc-700/50"
       aria-hidden
     >
       {posW > 0 ? (
@@ -115,7 +115,7 @@ function CompactBucket({
   const hasArrastre = typeof arrastreCents === "number" && arrastreCents > 0;
 
   return (
-    <div className="reports-metric-card min-w-0 rounded-xl border border-rose-200/35 bg-white/80 px-3 py-2.5 dark:border-zinc-700/70 dark:bg-zinc-900/80">
+    <div className="reports-metric-card min-w-0 rounded-xl border border-zinc-300 bg-white/80 px-3 py-2.5 dark:border-zinc-700/70 dark:bg-zinc-900/80">
       <dt className={`${cardLabelClass} flex items-center gap-1`}>
         <span className="truncate">{label}</span>
         {hasEgresos ? (
@@ -129,23 +129,23 @@ function CompactBucket({
           </button>
         ) : null}
       </dt>
-      <dd className="mt-1 text-lg font-semibold tabular-nums tracking-tight text-stone-900 dark:text-zinc-50 sm:text-xl">
+      <dd className="mt-1 text-lg font-medium tabular-nums tracking-tight text-zinc-900 dark:text-zinc-50 sm:text-xl">
         <StaticCopCents
           cents={value}
-          className={value < 0 ? "text-red-600 dark:text-red-400" : undefined}
+          className={value < 0 ? "text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]" : undefined}
         />
       </dd>
       {hasArrastre ? (
-        <p className="mt-0.5 text-[10px] tabular-nums text-stone-400 dark:text-zinc-500">
+        <p className="mt-0.5 text-sm tabular-nums text-zinc-500 dark:text-zinc-500">
           + arrastre {formatCop(arrastreCents)}
         </p>
       ) : (
-        <p className="mt-0.5 truncate text-[10px] text-stone-400 dark:text-zinc-500">{hint}</p>
+        <p className="mt-0.5 truncate text-sm text-zinc-500 dark:text-zinc-500">{hint}</p>
       )}
       {hasEgresos ? (
         <button type="button" onClick={onOpenEgresos} className="w-full text-left">
           <MiniBar positive={Math.max(0, value + egresos)} negative={egresos} />
-          <p className="mt-1 text-[10px] tabular-nums text-red-600/90 dark:text-red-400/85">
+          <p className="mt-1 text-sm tabular-nums text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">
             −{formatCop(egresos)}
             {expenseCount > 1 ? ` · ${expenseCount}` : ""}
           </p>
@@ -202,7 +202,7 @@ export function ReportLiquidityMetricCards({
       : "Sin cobros en transferencia";
 
   const infoBtnClass =
-    "inline-flex shrink-0 rounded-sm text-rose-900/45 transition hover:text-rose-900/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/50 dark:text-zinc-500 dark:hover:text-zinc-300";
+    "inline-flex shrink-0 rounded-sm text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)] transition hover:text-rose-900/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/50 dark:text-zinc-500 dark:hover:text-zinc-300";
 
   const modalTitle =
     open === "efectivo"
@@ -239,31 +239,31 @@ export function ReportLiquidityMetricCards({
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
-            className="relative flex max-h-[min(88dvh,32rem)] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xl dark:border-zinc-700 dark:bg-zinc-900"
+            className="relative flex max-h-[min(88dvh,32rem)] w-full max-w-md flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-lg shadow-zinc-900/10 dark:border-zinc-700 dark:bg-zinc-900"
           >
-            <header className="flex shrink-0 items-start justify-between gap-3 border-b border-stone-100 px-4 py-3.5 dark:border-zinc-800">
+            <header className="flex shrink-0 items-start justify-between gap-3 border-b border-zinc-100 px-4 py-3.5 dark:border-zinc-800">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-baseline gap-x-2">
                   <h2
                     id={titleId}
-                    className="text-sm font-semibold text-stone-900 dark:text-zinc-100"
+                    className="text-[17px] font-medium text-zinc-900 dark:text-zinc-100"
                   >
                     {modalTitle}
                   </h2>
                   {modalTotalCents > 0 ? (
-                    <span className="text-sm tabular-nums text-red-600/90 dark:text-red-400/90">
+                    <span className="text-sm tabular-nums text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">
                       −{formatCop(modalTotalCents)}
                     </span>
                   ) : null}
                 </div>
-                <p className="mt-0.5 text-[11px] text-stone-400 dark:text-zinc-500">
+                <p className="mt-0.5 text-sm text-zinc-500 dark:text-zinc-500">
                   {periodLabel}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setOpen(null)}
-                className="shrink-0 rounded-md p-1.5 text-stone-500 transition hover:bg-stone-100 dark:hover:bg-zinc-800"
+                className="shrink-0 rounded-md p-1.5 text-zinc-500 transition hover:bg-zinc-100 dark:hover:bg-zinc-800"
                 aria-label="Cerrar"
               >
                 <X className="size-4" strokeWidth={2} aria-hidden />

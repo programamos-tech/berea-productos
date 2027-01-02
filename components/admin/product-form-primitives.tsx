@@ -9,15 +9,15 @@ import {
 } from "@/lib/money";
 
 export const productLabelClass =
-  "mb-1.5 block text-sm font-medium text-zinc-900 dark:text-zinc-100";
+  "mb-1.5 block text-[15px] text-zinc-500 dark:text-zinc-400";
 /** Superficie blanca sobre el workspace del admin (`bg-white`). */
 export const productInputOnWhiteClass =
-  "w-full rounded-lg border border-zinc-200 bg-white px-3 py-2.5 text-base text-zinc-900 placeholder:text-zinc-500 shadow-[0_1px_0_0_rgb(24_24_27/0.04)] focus:border-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-300/50 sm:text-sm dark:border-zinc-700 dark:bg-zinc-950/80 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:shadow-none dark:focus:border-zinc-500 dark:focus:ring-zinc-600/40";
+  "h-11 w-full min-w-0 rounded-lg border border-zinc-300 bg-white px-3 text-base text-zinc-900 transition-colors placeholder:text-zinc-500 focus:border-[var(--admin-coral)] focus:outline-none focus:ring-1 focus:ring-[var(--admin-coral)] disabled:opacity-60 sm:text-[15px] [&:is(textarea)]:h-auto [&:is(textarea)]:py-2.5 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-400";
 
 export const productInputClass = productInputOnWhiteClass;
 
 export const productSectionTitle =
-  "text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400 dark:text-zinc-500";
+  "text-[17px] font-medium text-zinc-900 dark:text-zinc-100";
 
 const weekdayShort = ["d", "l", "m", "m", "j", "v", "s"] as const;
 
@@ -48,7 +48,7 @@ export function ProductMoneyInput({
   onChange,
   required,
   disabled,
-  panel = false,
+  panel = true,
   ariaLabel,
 }: {
   name: string;
@@ -56,7 +56,7 @@ export function ProductMoneyInput({
   onChange: (n: number) => void;
   required?: boolean;
   disabled?: boolean;
-  /** Apariencia del diseño nuevo (Caja); los demás módulos siguen igual. */
+  /** Apariencia del diseño de Berea Facturas. */
   panel?: boolean;
   ariaLabel?: string;
 }) {
@@ -71,7 +71,7 @@ export function ProductMoneyInput({
     <div
       className={`flex rounded-lg border ${
         panel
-          ? "h-12 border-zinc-300 bg-white focus-within:border-[var(--admin-coral)] focus-within:ring-1 focus-within:ring-[var(--admin-coral)] dark:border-zinc-700 dark:bg-zinc-900"
+          ? "h-11 border-zinc-300 bg-white focus-within:border-[var(--admin-coral)] focus-within:ring-1 focus-within:ring-[var(--admin-coral)] dark:border-zinc-700 dark:bg-zinc-900"
           : "border-zinc-200 bg-white shadow-[0_1px_0_0_rgb(24_24_27/0.04)] focus-within:border-zinc-400 focus-within:ring-2 focus-within:ring-zinc-300/50 dark:border-zinc-700 dark:bg-zinc-950/80 dark:shadow-none dark:focus-within:border-zinc-500 dark:focus-within:ring-zinc-600/40"
       } ${
         disabled ? "opacity-60" : ""
@@ -353,7 +353,7 @@ export function AdminDateInput({
                       className={[
                         "h-8 rounded-md text-sm tabular-nums transition",
                         active
-                          ? "bg-rose-950 text-white dark:bg-zinc-100 dark:text-zinc-950"
+                          ? "bg-[var(--admin-coral)] text-white"
                           : inMonth
                             ? "text-zinc-800 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800"
                             : "text-zinc-400 hover:bg-zinc-50 dark:text-zinc-600 dark:hover:bg-zinc-800/60",
@@ -373,7 +373,7 @@ export function AdminDateInput({
                         onChange("");
                         setOpen(false);
                       }}
-                      className="rounded-md px-2 py-1 text-xs font-medium text-blue-700 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-950/50"
+                      className="rounded-md px-2 py-1 text-xs font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
                     >
                       Borrar
                     </button>

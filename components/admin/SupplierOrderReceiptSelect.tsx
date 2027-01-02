@@ -15,11 +15,11 @@ function selectClass(status: SupplierReceiptStatus): string {
     "w-full min-w-[150px] rounded-lg border bg-white px-2.5 py-1.5 text-xs font-medium outline-none transition focus-visible:ring-2 focus-visible:ring-zinc-400 focus-visible:ring-offset-2 dark:bg-zinc-950 dark:focus-visible:ring-zinc-500 dark:focus-visible:ring-offset-zinc-900";
   switch (status) {
     case "sent":
-      return `${base} border-violet-300 text-violet-800 dark:border-violet-700/70 dark:text-violet-200`;
+      return `${base} border-violet-300 text-[var(--admin-coral-hover)] dark:text-[#b79cf6] dark:border-violet-700/70`;
     case "receiving":
-      return `${base} border-sky-300 text-sky-800 dark:border-sky-700/70 dark:text-sky-200`;
+      return `${base} border-sky-300 text-[var(--admin-coral-hover)] dark:text-[#b79cf6] dark:border-sky-700/70`;
     case "received":
-      return `${base} border-emerald-300 text-emerald-800 dark:border-emerald-700/70 dark:text-emerald-200`;
+      return `${base} border-emerald-300 text-[var(--admin-profit)] dark:text-[var(--admin-profit-dark)] dark:border-emerald-700/70`;
   }
 }
 

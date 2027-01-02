@@ -18,7 +18,7 @@ export type KitsAdminTableRow = {
 };
 
 const thClass =
-  "pb-2 pr-4 text-left text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500";
+  "pb-3 pr-4 text-left text-zinc-500 text-sm font-normal";
 
 export function KitsAdminTable({
   rows,
@@ -31,7 +31,7 @@ export function KitsAdminTable({
   if (rows.length === 0) {
     return (
       <p className="py-8 text-sm text-zinc-500 dark:text-zinc-400">
-        Todavía no hay kits. Creá el primero.
+        Todavía no hay kits. Crea el primero.
       </p>
     );
   }
@@ -58,14 +58,14 @@ export function KitsAdminTable({
                   />
                 ) : (
                   <span
-                    className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-zinc-100 text-[10px] font-semibold uppercase tracking-wide text-zinc-400 dark:bg-zinc-800 dark:text-zinc-500"
+                    className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-500 text-sm"
                     aria-hidden
                   >
                     Kit
                   </span>
                 )}
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                  <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
                     {row.name}
                   </p>
                   <p className="mt-0.5 text-sm tabular-nums text-zinc-600 dark:text-zinc-400">
@@ -77,18 +77,18 @@ export function KitsAdminTable({
                     <span
                       className={
                         row.available
-                          ? "font-medium text-emerald-700 dark:text-emerald-400"
-                          : "font-medium text-amber-800 dark:text-amber-300"
+                          ? "font-medium text-[var(--admin-profit)] dark:text-[var(--admin-profit-dark)]"
+                          : "font-medium text-[#8a5a00] dark:text-amber-300"
                       }
                     >
                       {row.available ? "Disponible" : "Sin stock"}
                     </span>
-                    <span className="mx-1.5 text-zinc-400">·</span>
+                    <span className="mx-1.5 text-zinc-500">·</span>
                     <span
                       className={
                         row.published
                           ? "font-medium text-zinc-700 dark:text-zinc-300"
-                          : "font-medium text-zinc-400 dark:text-zinc-500"
+                          : "font-medium text-zinc-500 dark:text-zinc-500"
                       }
                     >
                       {row.published ? "Publicado" : "Borrador"}
@@ -162,7 +162,7 @@ export function KitsAdminTable({
                         />
                       ) : (
                         <span
-                          className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-zinc-100 text-[9px] font-semibold uppercase tracking-wide text-zinc-400 dark:bg-zinc-800 dark:text-zinc-500"
+                          className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-500 text-sm"
                           aria-hidden
                         >
                           Kit
@@ -190,8 +190,8 @@ export function KitsAdminTable({
                       <span
                         className={
                           row.available
-                            ? "font-medium text-emerald-700 dark:text-emerald-400"
-                            : "font-medium text-amber-800 dark:text-amber-300"
+                            ? "font-medium text-[var(--admin-profit)] dark:text-[var(--admin-profit-dark)]"
+                            : "font-medium text-[#8a5a00] dark:text-amber-300"
                         }
                       >
                         {row.available ? "Disponible" : "Sin stock"}
@@ -200,8 +200,8 @@ export function KitsAdminTable({
                     <span
                       className={
                         row.published
-                          ? "text-xs text-zinc-500"
-                          : "text-xs text-zinc-400 dark:text-zinc-500"
+                          ? "text-sm text-zinc-500"
+                          : "text-sm text-zinc-500 dark:text-zinc-500"
                       }
                     >
                       {row.published ? "Publicado" : "Borrador"}

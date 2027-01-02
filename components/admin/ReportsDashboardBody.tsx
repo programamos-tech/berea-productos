@@ -16,86 +16,49 @@ import {
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { Suspense } from "react";
 import { formatCop } from "@/lib/money";
-import {
-  ArrowDownLeft,
-  ArrowLeftRight,
-  Banknote,
-  CircleDollarSign,
-  FileX2,
-  Package,
-  TrendingDown,
-  TrendingUp,
-  Wallet,
-  type LucideIcon,
-} from "lucide-react";
 import { ReportMetricInfoTip } from "@/components/admin/ReportProfitInfoTip";
+import { adminCashNegativeTextClass } from "@/lib/admin-ui";
 import {
-  adminCashNegativeTextClass,
-  adminCashOkTextClass,
-} from "@/lib/admin-ui";
+  panelErrorTextClass,
+  panelMutedClass,
+  panelStrongClass,
+} from "@/lib/panel-styles";
 
-const labelClass =
-  "text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500 dark:text-zinc-500";
-
-/** Mix egresos: zinc (caja) + zinc suave (cuentas). */
-const egresoCajaBarClass = "bg-zinc-700 dark:bg-zinc-300";
-const egresoCuentasBarClass = "bg-zinc-300 dark:bg-zinc-600";
+/** Mix de gastos: lo que salió de la caja y lo que salió de cuentas. */
+const egresoCajaBarClass = "bg-[var(--admin-coral)]";
+const egresoCuentasBarClass = "bg-[#cfc2f8] dark:bg-[#5b4a8f]";
 
 function Metric({
   label,
-  shortLabel,
   children,
   hint,
-  staggerMs = 0,
-  labelClassName,
   labelExtra,
-  icon: Icon,
-  iconClassName,
+  main = false,
 }: {
   label: string;
-  shortLabel?: string;
   children: React.ReactNode;
   hint?: React.ReactNode;
-  staggerMs?: number;
-  labelClassName?: string;
   labelExtra?: React.ReactNode;
-  icon?: LucideIcon;
-  iconClassName?: string;
+  /** Cifra principal del reporte. */
+  main?: boolean;
 }) {
-  const mobileLabel = shortLabel ?? label;
   return (
-    <div
-      className="reports-metric-card min-w-0 overflow-hidden max-sm:rounded-2xl max-sm:border max-sm:border-zinc-200/80 max-sm:bg-white max-sm:p-3 max-sm:dark:border-zinc-800 max-sm:dark:bg-zinc-900"
-      style={{ ["--reports-stagger" as string]: `${staggerMs}ms` }}
-    >
-      <div className="flex min-w-0 items-center gap-2">
-        {Icon ? (
-          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300 sm:hidden">
-            <Icon className="size-4" strokeWidth={2.25} aria-hidden />
-          </span>
-        ) : null}
-        <div className="inline-flex min-w-0 items-center gap-1.5">
-          {Icon ? (
-            <Icon
-              className={`hidden size-3.5 shrink-0 sm:block ${iconClassName ?? "text-zinc-400 dark:text-zinc-500"}`}
-              strokeWidth={2.25}
-              aria-hidden
-            />
-          ) : null}
-          <p className="min-w-0 truncate text-xs font-medium text-zinc-500 sm:hidden">
-            {mobileLabel}
-          </p>
-          <p className={`hidden min-w-0 truncate sm:block ${labelClassName ?? labelClass}`}>
-            {label}
-          </p>
-          {labelExtra}
-        </div>
+    <div className="min-w-0">
+      <div className={`flex items-center gap-1.5 text-[15px] ${panelMutedClass}`}>
+        <p>{label}</p>
+        {labelExtra}
       </div>
-      <div className="mt-2 min-w-0 whitespace-nowrap text-[15px] font-semibold tabular-nums tracking-tight text-zinc-900 dark:text-zinc-50 sm:mt-1 sm:text-lg lg:text-xl">
+      <div
+        className={`whitespace-nowrap font-medium ${panelStrongClass} ${
+          main
+            ? "mt-1 text-[42px] leading-none tracking-[-0.02em] sm:text-[56px]"
+            : "mt-0.5 text-xl leading-tight sm:text-[22px]"
+        }`}
+      >
         {children}
       </div>
       {hint ? (
-        <div className="mt-1 hidden text-[11px] leading-snug text-zinc-500 sm:block dark:text-zinc-400">
+        <div className={`text-sm ${main ? "mt-3" : "mt-1"} ${panelMutedClass}`}>
           {hint}
         </div>
       ) : null}
@@ -140,7 +103,7 @@ function EgresosMixHint({
           />
         ) : null}
       </div>
-      <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] tabular-nums text-zinc-500 dark:text-zinc-400">
+      <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm tabular-nums text-zinc-500 dark:text-zinc-400">
         {cash > 0 ? (
           <span className="inline-flex min-w-0 items-center gap-1">
             <span
@@ -236,9 +199,11 @@ export async function ReportsDashboardBody({
   } catch (err) {
     console.error("[admin reportes] body:", err);
     return (
-      <div className="rounded-xl border border-amber-200 bg-amber-50/90 px-4 py-6 text-sm text-amber-950 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-100">
-        <p className="font-semibold">No se pudieron cargar los reportes</p>
-        <p className="mt-2">Recargá la página o probá de nuevo en unos segundos.</p>
+      <div className="py-6 text-[15px]" role="alert">
+        <p className={panelErrorTextClass}>No se pudieron cargar los reportes.</p>
+        <p className={`mt-1 ${panelMutedClass}`}>
+          Recarga la página o prueba de nuevo en unos segundos.
+        </p>
       </div>
     );
   }
@@ -284,37 +249,21 @@ export async function ReportsDashboardBody({
       className="min-w-0 max-w-full shrink-0 overflow-x-clip"
     >
       {isSingleDayPeriod && canSeeCash ? (
-        <div className="mb-4 flex flex-wrap items-center gap-2">
-          <span className="hidden text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500 sm:inline">
-            Cierre de caja
-          </span>
+        <div className="mb-6 flex flex-wrap items-center gap-3 text-[15px]">
+          <span className={panelMutedClass}>Cierre de caja</span>
           <Suspense fallback={<ReportDayCashCloseChipSkeleton />}>
             <ReportDayCashCloseChip dayYmd={rangeFrom} />
           </Suspense>
         </div>
       ) : null}
 
-      <div
-        className={`grid grid-cols-2 gap-2 sm:gap-x-6 sm:gap-y-5 md:grid-cols-3 ${
-          isTienda
-            ? canSeeExpenses
-              ? "xl:grid-cols-7"
-              : "xl:grid-cols-5"
-            : canSeeExpenses && canSeeCash
-              ? "xl:grid-cols-6"
-              : canSeeExpenses || canSeeCash
-                ? "xl:grid-cols-5"
-                : "xl:grid-cols-4"
-        }`}
-      >
+      <div className="grid gap-x-12 gap-y-7 xl:grid-cols-[auto_minmax(0,1fr)] xl:items-end">
           <Metric
+            main
             label="Total ingresos"
-            shortLabel="Ingresos"
-            icon={CircleDollarSign}
-            staggerMs={0}
             hint={
               <>
-                IVA ={" "}
+                IVA{" "}
                 <span className="tabular-nums">{formatCop(ivaRecaudadoPeriod)}</span>
                 <span className="sr-only">
                   {" "}
@@ -329,15 +278,15 @@ export async function ReportsDashboardBody({
             <StaticCopCents cents={ingresosConIvaPeriod} />
           </Metric>
 
+          <div className="grid grid-cols-2 items-start gap-x-8 gap-y-5 sm:grid-cols-3">
+
           {isTienda ? (
-            <Metric label="En caja" icon={Wallet} staggerMs={20}>
+            <Metric label="En caja">
               <StaticCopCents cents={efectivo} />
             </Metric>
           ) : (
             <Metric
               label="Efectivo"
-              icon={Banknote}
-              staggerMs={20}
               hint={
                 efectivoPct != null ? (
                   <>{efectivoPct}% del cobrado</>
@@ -357,9 +306,6 @@ export async function ReportsDashboardBody({
 
           <Metric
             label={isTienda ? "En cuentas" : "Transferencia"}
-            shortLabel={isTienda ? "Cuentas" : "Transf."}
-            icon={ArrowLeftRight}
-            staggerMs={40}
             hint={
               isTienda
                 ? undefined
@@ -381,9 +327,6 @@ export async function ReportsDashboardBody({
           {isTienda ? (
             <Metric
               label="Ganancia bruta"
-            shortLabel="Bruta"
-              icon={TrendingUp}
-              staggerMs={50}
               labelExtra={
                 <ReportMetricInfoTip>
                   <p>
@@ -409,8 +352,6 @@ export async function ReportsDashboardBody({
           {canSeeExpenses ? (
           <Metric
             label="Gastos"
-            icon={ArrowDownLeft}
-            staggerMs={isTienda ? 60 : 50}
             hint={
               isTienda ? (
                 <EgresosMixHint
@@ -433,38 +374,21 @@ export async function ReportsDashboardBody({
             canSeeExpenses ? (
             <Metric
               label="Utilidad"
-              icon={gananciaNeta < 0 ? TrendingDown : TrendingUp}
-              staggerMs={70}
-              iconClassName={
-                gananciaNeta < 0
-                  ? adminCashNegativeTextClass
-                  : gananciaNeta > 0
-                    ? adminCashOkTextClass
-                    : "text-zinc-400 dark:text-zinc-500"
-              }
-              labelClassName={
-                gananciaNeta < 0
-                  ? `text-[10px] font-semibold uppercase tracking-[0.14em] ${adminCashNegativeTextClass}`
-                  : gananciaNeta > 0
-                    ? `text-[10px] font-semibold uppercase tracking-[0.14em] ${adminCashOkTextClass}`
-                    : labelClass
-              }
             >
               <span
                 className={
                   gananciaNeta < 0
                     ? adminCashNegativeTextClass
-                    : gananciaNeta > 0
-                      ? adminCashOkTextClass
-                      : "text-zinc-500"
+                    : undefined
                 }
               >
+                {gananciaNeta < 0 ? "−" : ""}
                 <StaticCopCents cents={Math.abs(gananciaNeta)} />
               </span>
             </Metric>
             ) : null
           ) : canSeeCash ? (
-            <Metric label="Dinero en caja" shortLabel="Caja" icon={Wallet} staggerMs={60}>
+            <Metric label="Dinero en caja">
               <StaticCopCents
                 cents={cajaHoyCents}
                 className={
@@ -479,8 +403,6 @@ export async function ReportsDashboardBody({
           {isTienda ? (
             <Metric
               label="Stock"
-              icon={Package}
-              staggerMs={80}
               hint={
                 stockInversionGross > 0 ? (
                   <span className="tabular-nums">
@@ -494,10 +416,11 @@ export async function ReportsDashboardBody({
               <StaticCopCents cents={stockInversionNet} />
             </Metric>
           ) : (
-            <Metric label="Facturas anuladas" shortLabel="Anuladas" icon={FileX2} staggerMs={70}>
+            <Metric label="Facturas anuladas">
               <StaticInteger value={anuladas} />
             </Metric>
           )}
+          </div>
       </div>
     </div>
   );

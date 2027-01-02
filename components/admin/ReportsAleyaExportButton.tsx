@@ -105,7 +105,7 @@ export function ReportsAleyaExportButton({
       URL.revokeObjectURL(url);
       setOpen(false);
     } catch {
-      window.alert("Error de red al exportar. Probá de nuevo.");
+      window.alert("Error de red al exportar. Prueba de nuevo.");
     } finally {
       setLoadingYm(null);
     }
@@ -119,7 +119,7 @@ export function ReportsAleyaExportButton({
         type="button"
         onClick={() => setOpen((v) => !v)}
         disabled={busy}
-        className={`${adminToolbarBtnBaseClass} size-9 px-0 sm:h-9 sm:w-auto sm:px-2.5 ${adminToolbarBtnIdleClass} disabled:cursor-wait disabled:opacity-60`}
+        className={`${adminToolbarBtnBaseClass} ${adminToolbarBtnIdleClass} disabled:cursor-wait disabled:opacity-60`}
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label="Exportar CSV"
@@ -139,17 +139,16 @@ export function ReportsAleyaExportButton({
             strokeLinejoin="round"
           />
         </svg>
-        <span className="max-sm:sr-only xl:hidden">CSV</span>
-        <span className="hidden xl:inline">Exportar CSV</span>
+        Exportar
       </button>
 
       {open ? (
         <div
-          className="absolute left-0 right-0 top-[calc(100%+0.35rem)] z-40 w-full overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-[0_16px_48px_-24px_rgba(24,24,27,0.22)] sm:left-auto sm:right-0 sm:w-[min(100vw-1.5rem,16rem)] dark:border-zinc-700 dark:bg-zinc-900"
+          className="absolute left-0 right-0 top-[calc(100%+0.35rem)] z-40 w-full overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-lg shadow-zinc-900/10 sm:left-auto sm:right-0 sm:w-[min(100vw-1.5rem,16rem)] dark:border-zinc-700 dark:bg-zinc-900"
           role="dialog"
           aria-label="Exportar por mes"
         >
-          <p className="border-b border-zinc-200 px-3 py-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500 dark:border-zinc-700 dark:text-zinc-500">
+          <p className="border-b border-zinc-200 px-3 py-2.5 text-zinc-500 dark:border-zinc-700 dark:text-zinc-500 text-sm">
             Mes a exportar
           </p>
           <ul className="max-h-64 overflow-y-auto py-1">
@@ -165,7 +164,7 @@ export function ReportsAleyaExportButton({
                   >
                     <span>{labelYm(ym)}</span>
                     {loading ? (
-                      <span className="text-[11px] font-semibold text-zinc-500">
+                      <span className="text-sm font-medium text-zinc-500">
                         …
                       </span>
                     ) : null}

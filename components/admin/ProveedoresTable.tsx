@@ -5,7 +5,7 @@ import { StaticCopCents } from "@/components/admin/ReportsAnimatedFigures";
 import { ventaCreditoToneClass } from "@/lib/ventas-sales";
 
 const thClass =
-  "pb-2 pr-4 text-left text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500";
+  "pb-3 pr-4 text-left text-zinc-500 text-sm font-normal";
 
 export type SupplierDirectoryRow = {
   id: string;
@@ -40,10 +40,10 @@ export function ProveedoresTable({ rows }: { rows: SupplierDirectoryRow[] }) {
               <div className="flex min-w-0 items-start gap-3">
                 <AdminUserAvatar displayName={row.name} seed={row.avatarSeed} size={40} />
                 <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
                   {row.name}
                 </p>
-                <p className="mt-0.5 text-xs text-zinc-500">
+                <p className="mt-0.5 text-sm text-zinc-500">
                   {row.documentId ? `NIT ${row.documentId}` : "Sin NIT"}
                   {row.phone ? ` · ${row.phone}` : ""}
                 </p>
@@ -51,7 +51,7 @@ export function ProveedoresTable({ rows }: { rows: SupplierDirectoryRow[] }) {
                   {row.orderCount === 0
                     ? "Sin órdenes"
                     : `${row.orderCount} ${row.orderCount === 1 ? "orden" : "órdenes"}`}
-                  <span className="mx-1.5 text-zinc-400">·</span>
+                  <span className="mx-1.5 text-zinc-500">·</span>
                   <span className={`tabular-nums ${row.pendingCents > 0 ? ventaCreditoToneClass : ""}`}>
                     Por pagar <StaticCopCents cents={row.pendingCents} />
                   </span>

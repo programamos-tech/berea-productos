@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { AdminBackLink } from "@/components/admin/AdminBackLink";
 import { CategoryCreateForm } from "@/components/admin/CategoryCreateForm";
 import { AdminNewPageShell } from "@/components/admin/AdminNewPageShell";
 import { adminCreateFailedMessage } from "@/lib/admin-create-failed-messages";
@@ -13,27 +13,22 @@ export default async function NewCategoryPage({
 
   return (
     <AdminNewPageShell className="space-y-6">
-      <Link
-        href="/admin/products?categories=1"
-        className="text-sm font-medium text-[#556654] hover:underline"
-      >
-        ← Categorías
-      </Link>
       <div>
-        <h1 className="text-2xl font-semibold text-stone-900 sm:text-3xl">
+        <AdminBackLink href="/admin/products?categories=1">Categorías</AdminBackLink>
+        <h1 className="text-[22px] font-medium leading-tight tracking-[-0.01em] text-zinc-900 sm:text-[28px] dark:text-zinc-100">
           Nueva categoría
         </h1>
-        <p className="mt-1 text-stone-600">
+        <p className="mt-1 text-zinc-600">
           Un nombre claro ayuda a ordenar el catálogo.
         </p>
       </div>
       {error === "name" ? (
-        <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-900 ring-1 ring-red-100">
+        <p className="text-[15px] text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">
           Ingresa un nombre.
         </p>
       ) : null}
       {error === "db" ? (
-        <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-900 ring-1 ring-red-100">
+        <p className="text-[15px] text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">
           {adminCreateFailedMessage("category")}
         </p>
       ) : null}

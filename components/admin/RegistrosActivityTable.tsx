@@ -26,7 +26,7 @@ function entityLink(row: AdminActivityLogRow): { href: string; label: string } |
 }
 
 const thClass =
-  "pb-2 pr-4 text-left text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500";
+  "pb-3 pr-4 text-left text-zinc-500 text-sm font-normal";
 
 export type RegistrosTableRow = {
   row: AdminActivityLogRow;
@@ -60,18 +60,18 @@ export function RegistrosActivityTable({ rows }: { rows: RegistrosTableRow[] }) 
           const body = (
             <>
               <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-500">
+                <p className="text-zinc-500 text-sm">
                   {actionTypeLabel(row.action_type)}
                 </p>
                 <p className="mt-0.5 text-sm font-medium text-zinc-900 dark:text-zinc-100">
                   {row.summary}
                 </p>
                 {detailLine ? (
-                  <p className="mt-1 line-clamp-2 text-[11px] text-zinc-500">
+                  <p className="mt-1 line-clamp-2 text-sm text-zinc-500">
                     {detailLine}
                   </p>
                 ) : null}
-                <p className="mt-1.5 text-xs text-zinc-500">
+                <p className="mt-1.5 text-sm text-zinc-500">
                   {whenLabel}
                   <span className="mx-1.5 text-zinc-300">·</span>
                   {actorDisplay}
@@ -147,7 +147,7 @@ export function RegistrosActivityTable({ rows }: { rows: RegistrosTableRow[] }) 
                       {row.summary}
                     </p>
                     {detailLine ? (
-                      <p className="mt-0.5 truncate text-[11px] text-zinc-500">
+                      <p className="mt-0.5 truncate text-sm text-zinc-500">
                         {detailLine}
                       </p>
                     ) : null}

@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminBackLink } from "@/components/admin/AdminBackLink";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
@@ -35,19 +36,16 @@ import {
 } from "@/lib/product-catalog-fields";
 
 const filterLabelClass =
-  "mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500";
+  "mb-1.5 block text-zinc-500 text-[15px]";
 
 const sectionClass =
   "border-t border-zinc-200/70 pt-5 dark:border-zinc-800";
 
-const btnIcon =
-  "inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-zinc-300 bg-white text-zinc-700 transition hover:border-zinc-400 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:border-zinc-600 dark:hover:bg-zinc-800";
-
 const btnIdle =
-  "inline-flex items-center justify-center rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:border-zinc-400 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:border-zinc-600 dark:hover:bg-zinc-800";
+  "inline-flex items-center justify-center border border-zinc-300 bg-white font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800 h-11 rounded-lg px-4 text-[15px] transition-colors";
 
 const btnPrimary =
-  "inline-flex w-full items-center justify-center rounded-lg border border-[var(--admin-coral)] bg-[var(--admin-coral)] px-4 py-2.5 text-sm font-semibold text-white transition hover:border-[var(--admin-coral-hover)] hover:bg-[var(--admin-coral-hover)] disabled:cursor-not-allowed disabled:border-zinc-300 disabled:bg-zinc-300 disabled:text-zinc-500 dark:disabled:border-zinc-700 dark:disabled:bg-zinc-700 dark:disabled:text-zinc-400";
+  "inline-flex w-full items-center justify-center rounded-lg border border-[var(--admin-coral)] bg-[var(--admin-coral)] px-4 text-[15px] font-medium text-white transition hover:border-[var(--admin-coral-hover)] hover:bg-[var(--admin-coral-hover)] disabled:cursor-not-allowed disabled:border-zinc-300 disabled:bg-zinc-300 disabled:text-zinc-500 dark:disabled:border-zinc-700 dark:disabled:bg-zinc-700 dark:disabled:text-zinc-400 h-11";
 
 type Initial = {
   name: string;
@@ -107,25 +105,8 @@ export function EditProductHeader({
     <>
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 gap-y-2">
         <div className="min-w-0">
-          <p className="text-[11px] text-zinc-500">
-            <Link
-              href="/admin/products"
-              className="hover:text-zinc-800 dark:hover:text-zinc-200"
-            >
-              Inventario
-            </Link>
-            <span className="mx-1.5 text-zinc-400 dark:text-zinc-600">/</span>
-            <Link
-              href={`/admin/products/${productId}`}
-              className="hover:text-zinc-800 dark:hover:text-zinc-200"
-              title={productName}
-            >
-              {crumb || "Producto"}
-            </Link>
-            <span className="mx-1.5 text-zinc-400 dark:text-zinc-600">/</span>
-            <span className="text-zinc-600 dark:text-zinc-400">Editar</span>
-          </p>
-          <h1 className="mt-1 text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 sm:text-xl">
+          <AdminBackLink href={`/admin/products/${productId}`}>{crumb || "Producto"}</AdminBackLink>
+          <h1 className="text-[22px] font-medium leading-tight tracking-[-0.01em] text-zinc-900 sm:text-[28px] dark:text-zinc-100">
             Editar producto
           </h1>
         </div>
@@ -143,27 +124,6 @@ export function EditProductHeader({
             productName={productName}
             variant="header"
           />
-          <Link
-            href={`/admin/products/${productId}`}
-            className={btnIcon}
-            aria-label="Volver al detalle"
-            title="Volver"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-              className="size-4"
-              aria-hidden
-            >
-              <path
-                d="m15 18-6-6 6-6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </Link>
         </div>
       </header>
       <UpdateProductStockModal
@@ -236,7 +196,7 @@ export function EditProductForm({
               <div className="sm:col-span-2">
                 <label htmlFor="ep-name" className={filterLabelClass}>
                   Nombre del producto{" "}
-                  <span className="text-red-600 dark:text-red-400">*</span>
+                  <span className="text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">*</span>
                 </label>
                 <input
                   id="ep-name"
@@ -250,7 +210,7 @@ export function EditProductForm({
               <div>
                 <label htmlFor="ep-ref" className={filterLabelClass}>
                   Referencia{" "}
-                  <span className="text-red-600 dark:text-red-400">*</span>
+                  <span className="text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">*</span>
                 </label>
                 <input
                   id="ep-ref"
@@ -331,9 +291,9 @@ export function EditProductForm({
                         }}
                       />
                     </label>
-                    <span className="text-xs text-zinc-500">{fileLabel}</span>
+                    <span className="text-sm text-zinc-500">{fileLabel}</span>
                   </div>
-                  <p className="mt-1.5 text-[11px] text-zinc-500">
+                  <p className="mt-1.5 text-sm text-zinc-500">
                     JPG, PNG o WebP · máx.{" "}
                     {MAX_PRODUCT_IMAGE_BYTES / (1024 * 1024)} MB
                   </p>
@@ -491,7 +451,7 @@ export function EditProductForm({
               <div>
                 <label className={filterLabelClass}>
                   Costo (sin IVA){" "}
-                  <span className="text-red-600 dark:text-red-400">*</span>
+                  <span className="text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">*</span>
                 </label>
                 <ProductMoneyInput
                   name="cost_cents"
@@ -513,7 +473,7 @@ export function EditProductForm({
             <div>
               <label className={filterLabelClass}>
                 Base sin IVA{" "}
-                <span className="text-red-600 dark:text-red-400">*</span>
+                <span className="text-[var(--admin-loss)] dark:text-[var(--admin-loss-dark)]">*</span>
               </label>
               <ProductMoneyInput
                 name="price_cents"
@@ -521,7 +481,7 @@ export function EditProductForm({
                 onChange={setPriceCents}
                 required
               />
-              <p className="mt-1.5 text-xs tabular-nums text-zinc-500">
+              <p className="mt-1.5 text-sm tabular-nums text-zinc-500">
                 Precio de venta {formatCop(salePriceCents)}
                 {hasVat ? ` · IVA ${SALE_VAT_PERCENT}% incluido` : ""}
               </p>
@@ -540,7 +500,7 @@ export function EditProductForm({
             </div>
             <div className="flex justify-between gap-3">
               <dt className="text-zinc-500">Referencia</dt>
-              <dd className="font-mono text-xs text-zinc-900 dark:text-zinc-100">
+              <dd className="text-xs text-zinc-900 dark:text-zinc-100">
                 {reference.trim() || "—"}
               </dd>
             </div>
@@ -561,14 +521,14 @@ export function EditProductForm({
           </dl>
 
           <div className="mt-4 border-t border-zinc-200/70 pt-4 dark:border-zinc-800">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
+            <p className="text-zinc-500 text-sm">
               Precio de venta
             </p>
-            <p className="mt-1 text-2xl font-semibold tabular-nums tracking-tight text-zinc-900 dark:text-zinc-100">
+            <p className="mt-1 text-2xl font-medium tabular-nums tracking-tight text-zinc-900 dark:text-zinc-100">
               {formatCop(salePriceCents)}
             </p>
             {hasVat ? (
-              <p className="mt-1 text-xs tabular-nums text-zinc-500">
+              <p className="mt-1 text-sm tabular-nums text-zinc-500">
                 IVA {SALE_VAT_PERCENT}% incluido · {formatCop(priceCents)} sin IVA
               </p>
             ) : null}
@@ -589,7 +549,7 @@ export function EditProductForm({
             </li>
           </ul>
 
-          <p className="mt-4 text-[11px] leading-relaxed text-zinc-500">
+          <p className="mt-4 text-sm leading-relaxed text-zinc-500">
             Los cambios se reflejan en el catálogo. El stock se ajusta con
             Actualizar stock.
           </p>

@@ -14,7 +14,7 @@ function IconSearch() {
   return (
     <svg
       viewBox="0 0 24 24"
-      className="pointer-events-none size-4 text-zinc-400 dark:text-zinc-500"
+      className="pointer-events-none size-4 text-zinc-500 dark:text-zinc-500"
       fill="none"
       stroke="currentColor"
       strokeWidth={1.8}

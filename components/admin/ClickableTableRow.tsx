@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 
 /**
  * Fila de tabla que navega al hacer clic o con Enter / espacio (accesible).
- * Quitá el `Link` duplicado en la última celda para evitar anidación rara.
+ * Quita el `Link` duplicado en la última celda para evitar anidación rara.
  */
 export function ClickableTableRow({
   href,

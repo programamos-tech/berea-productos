@@ -73,7 +73,7 @@ function errorMessage(code: string): string {
     case "forbidden":
       return "Solo owners (o emails de plataforma) pueden crear tiendas desde el admin.";
     case "auth":
-      return "Debés iniciar sesión o entrar desde productos.bereahouse.com.";
+      return "Debes iniciar sesión o entrar desde productos.bereahouse.com.";
     case "no_service":
       return "Falta SUPABASE_SERVICE_ROLE_KEY en el entorno.";
     case "slug_invalid":
@@ -81,7 +81,7 @@ function errorMessage(code: string): string {
     case "slug_taken":
       return "Ese slug ya existe.";
     case "name_required":
-      return "Indicá el nombre de la tienda.";
+      return "Indica el nombre de la tienda.";
     case "billing_required":
       return "Razón social y NIT son obligatorios.";
     case "owner_invalid":
@@ -93,7 +93,7 @@ function errorMessage(code: string): string {
     case "auth_user":
     case "profile":
     case "db":
-      return "Error al crear la tienda. Revisá logs del servidor.";
+      return "Error al crear la tienda. Revisa logs del servidor.";
     default:
       return "No se pudo completar el onboarding.";
   }
@@ -136,8 +136,8 @@ export function TenantOnboardingWizard({
       if (form.name.trim().length < 2) return "Nombre comercial demasiado corto.";
     }
     if (n === 2) {
-      if (!form.legal_name.trim()) return "Indicá la razón social.";
-      if (!form.tax_nit.trim()) return "Indicá el NIT.";
+      if (!form.legal_name.trim()) return "Indica la razón social.";
+      if (!form.tax_nit.trim()) return "Indica el NIT.";
     }
     if (n === 5) {
       if (!form.owner_email.includes("@")) return "Email del dueño inválido.";
