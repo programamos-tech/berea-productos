@@ -19,7 +19,7 @@ const NAV = [
 const focusRing =
   "outline-none focus-visible:ring-2 focus-visible:ring-[var(--admin-coral)]/50";
 
-/** Administración de Berea: las cuentas, sus pagos y sus soportes. */
+/** Backoffice de Berea: las cuentas, sus pagos y sus soportes. */
 export function OperatorBackofficeShell({
   displayName,
   email,
@@ -30,8 +30,8 @@ export function OperatorBackofficeShell({
   displayName: string;
   email: string;
   avatar: React.ReactNode;
-  /** Pagos vencidos y soportes sin resolver, al lado de su sección. */
-  counts: { overdue: number; tickets: number };
+  /** Pagos vencidos o por confirmar y soportes sin resolver, al lado de su sección. */
+  counts: { payments: number; tickets: number };
   children: React.ReactNode;
 }) {
   const pathname = usePathname() || "/admin/cuentas";
@@ -39,20 +39,22 @@ export function OperatorBackofficeShell({
     NAV.slice(1).find((item) => pathname.startsWith(item.href))?.href ?? NAV[0].href;
 
   const pending: Record<string, { count: number; label: string }> = {
-    "/admin/cuentas/pagos": { count: counts.overdue, label: "vencidos" },
+    "/admin/cuentas/pagos": { count: counts.payments, label: "por atender" },
     "/admin/cuentas/soportes": { count: counts.tickets, label: "sin resolver" },
   };
 
   return (
     <div className="isolate flex min-h-dvh max-w-full items-stretch antialiased">
       <aside className="fixed inset-y-0 left-0 z-[50] hidden w-64 shrink-0 flex-col border-r border-zinc-200 bg-[var(--admin-sidebar-bg)] print:hidden lg:flex dark:border-zinc-800">
-        <div className="flex flex-col items-center gap-2 px-7 pb-5 pt-7">
-          <Link href="/admin/cuentas" aria-label="Berea" className={`inline-flex rounded-lg ${focusRing}`}>
-            <BereaLogo accent animated className="h-7 text-zinc-900 dark:text-white" />
-          </Link>
-          <p className="text-caption text-zinc-500 dark:text-zinc-400">Administración</p>
-        </div>
-        <nav aria-label="Administración" className="flex-1 overflow-y-auto px-4 py-2">
+        <Link
+          href="/admin/cuentas"
+          aria-label="Berea Backoffice"
+          className="flex flex-col items-center gap-2 bg-[var(--admin-coral)] px-7 py-6 text-white outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
+        >
+          <BereaLogo animated className="h-7" />
+          <span className="text-caption">Backoffice</span>
+        </Link>
+        <nav aria-label="Backoffice" className="flex-1 overflow-y-auto px-4 py-4">
           <ul className="space-y-0.5">
             {NAV.map(({ href, label, icon: Icon }) => {
               const active = href === current;
@@ -94,8 +96,9 @@ export function OperatorBackofficeShell({
       <div className="relative z-10 flex min-h-dvh min-w-0 max-w-full flex-1 flex-col overflow-x-clip bg-white lg:ml-64 dark:bg-zinc-950">
         <header className="sticky top-0 z-50 border-b border-zinc-200 bg-white before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-24 before:bg-white print:hidden dark:border-zinc-800 dark:bg-zinc-950 dark:before:bg-zinc-950">
           <div className="flex h-14 items-center gap-1 px-4 md:px-6 lg:h-16 lg:px-10">
-            <Link href="/admin/cuentas" aria-label="Berea" className={`mr-auto inline-flex rounded-lg lg:invisible ${focusRing}`}>
-              <BereaLogo accent className="h-6 text-zinc-900 dark:text-white" />
+            <Link href="/admin/cuentas" aria-label="Berea Backoffice" className={`mr-auto inline-flex h-10 items-center gap-2.5 rounded-lg bg-[var(--admin-coral)] px-3 text-white lg:invisible ${focusRing}`}>
+              <BereaLogo className="h-[18px]" />
+              <span className="text-caption">Backoffice</span>
             </Link>
             <AdminThemeToggle />
             <AdminUserMenu
@@ -113,7 +116,7 @@ export function OperatorBackofficeShell({
       </div>
 
       <nav
-        aria-label="Administración"
+        aria-label="Backoffice"
         className="fixed inset-x-0 bottom-0 z-[50] border-t border-zinc-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden dark:border-zinc-800 dark:bg-zinc-950"
       >
         <div className="flex gap-0.5 p-2">

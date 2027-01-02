@@ -38,6 +38,7 @@ import {
 export const dynamic = "force-dynamic";
 
 const STATUS: Record<ChargeStatus, { tone: StatusDotTone; label: string }> = {
+  review: { tone: "amber", label: "Por confirmar" },
   overdue: { tone: "red", label: "Vencido" },
   pending: { tone: "amber", label: "Por cobrar" },
   paid: { tone: "green", label: "Pagado" },
@@ -55,9 +56,16 @@ function detail(charge: PlatformCharge, today: string): string {
       .filter(Boolean)
       .join(" · ");
   }
+  if (charge.status === "review") {
+    const sent = dayAndAge(charge.receipt?.createdAt ?? null, today);
+    return `Subió el comprobante${sent ? ` ${sent.ago.toLowerCase()}` : ""}`;
+  }
   const reminded = dayAndAge(charge.lastReminder?.at ?? null, today);
   return [
     dueLabel(charge.dueDate, today),
+    charge.receipt?.status === "rejected"
+      ? `comprobante rechazado: ${charge.receipt.rejectReason}`
+      : null,
     reminded
       ? `avisado por ${charge.lastReminder?.channel === "email" ? "correo" : "WhatsApp"} ${reminded.ago.toLowerCase()}`
       : null,
@@ -100,6 +108,10 @@ export default async function AdminPagosCuentaPage({
                     : plan.billingDay === 31
                       ? "paga a fin de mes"
                       : `paga el ${plan.billingDay}`
+                }${
+                  plan.blockAfterDays === null
+                    ? " · no se bloquea"
+                    : ` · se bloquea ${plan.blockAfterDays === 1 ? "1 día" : `${plan.blockAfterDays} días`} después`
                 }`
               : "Todavía no tiene mensualidad"}
             {" · "}

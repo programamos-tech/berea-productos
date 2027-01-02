@@ -9,6 +9,7 @@ import {
   undoPlatformPaymentAction,
   voidPlatformChargeAction,
 } from "@/app/actions/admin/platform-billing";
+import { PlatformReceiptButton } from "@/components/admin/PlatformReceiptButton";
 import { PanelModal } from "@/components/admin/PanelModal";
 import { AdminDateInput } from "@/components/admin/product-form-primitives";
 import { WhatsAppIcon } from "@/components/brand/WhatsAppIcon";
@@ -249,7 +250,12 @@ export function PlatformChargeActions({
 
   return (
     <div className="flex items-center gap-2 md:justify-end">
-      {owes ? (
+      {charge.status === "review" && charge.receipt ? (
+        <PlatformReceiptButton
+          receiptId={charge.receipt.id}
+          title={contact.tradeName}
+        />
+      ) : owes ? (
         <>
           {canVoid ? (
             <button type="button" onClick={() => setDialog({ kind: "void", charge })} className={textBtn}>

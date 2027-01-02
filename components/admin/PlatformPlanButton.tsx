@@ -17,7 +17,7 @@ import {
   panelSecondaryBtnClass,
   panelStrongClass,
 } from "@/lib/panel-styles";
-import { monthTitle, type PlatformPlan } from "@/lib/platform-billing";
+import { BLOCK_AFTER_OPTIONS, monthTitle, type PlatformPlan } from "@/lib/platform-billing";
 
 type Props = {
   tenantId: string;
@@ -33,6 +33,7 @@ function PlanModal({ tenantId, tradeName, plan, currentMonth, onClose }: Props &
   const [firstMonth, setFirstMonth] = useState(plan?.firstMonth ?? currentMonth);
   const [auto, setAuto] = useState(plan?.autoReminders ?? true);
   const [paused, setPaused] = useState(plan?.paused ?? false);
+  const [block, setBlock] = useState(plan ? plan.blockAfterDays : 3);
   const [state, dispatch, pending] = useActionState(savePlatformPlanAction, {
     error: null,
     saved: 0,
@@ -108,6 +109,25 @@ function PlanModal({ tenantId, tradeName, plan, currentMonth, onClose }: Props &
           </label>
         </div>
 
+        <label className="mt-4 block">
+          <span className={panelLabelClass}>Si no paga, bloquear el sistema</span>
+          <select
+            name="block_after_days"
+            value={block ?? ""}
+            onChange={(event) =>
+              setBlock(event.target.value ? Number(event.target.value) : null)
+            }
+            className={panelInputClass}
+          >
+            {BLOCK_AFTER_OPTIONS.map((days) => (
+              <option key={days} value={days}>
+                {days === 1 ? "1 día después" : `${days} días después`}
+              </option>
+            ))}
+            <option value="">Nunca</option>
+          </select>
+        </label>
+
         <div className={`mt-5 flex items-center justify-between gap-6 py-4 ${panelRowClass}`}>
           <div>
             <p className={`text-body ${panelStrongClass}`}>Avisos automáticos por correo</p>
@@ -122,7 +142,7 @@ function PlanModal({ tenantId, tradeName, plan, currentMonth, onClose }: Props &
             <div>
               <p className={`text-body ${panelStrongClass}`}>Pausar los cobros</p>
               <p className={`text-caption ${panelMutedClass}`}>
-                No se crean cobros nuevos. Los que ya existen se quedan.
+                No se crean cobros nuevos ni se bloquea el sistema.
               </p>
             </div>
             <PanelSwitch label="Pausar los cobros" checked={paused} disabled={pending} onToggle={() => setPaused((on) => !on)} />

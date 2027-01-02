@@ -74,7 +74,7 @@ export default async function AdminCuentaDetallePage({
       overdue.length > 0
         ? `Debe ${formatCop(overdue.reduce((sum, charge) => sum + charge.amountCents, 0))}`
         : account.plan
-          ? `${charges.some((charge) => charge.status === "pending") ? "Por cobrar" : "Al día"} · ${formatCop(account.plan.amountCents)} al mes`
+          ? `${charges.some((charge) => charge.status === "review") ? "Por confirmar" : charges.some((charge) => charge.status === "pending") ? "Por cobrar" : "Al día"} · ${formatCop(account.plan.amountCents)} al mes`
           : "Sin mensualidad",
       `/admin/cuentas/pagos/${id}`,
     ],

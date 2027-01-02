@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import { accountIsBlocked, loadAccountDebts } from "@/lib/account-billing";
 import { loadBranchContext } from "@/lib/branch-server";
 import type { BranchContext } from "@/lib/branch-context";
 import { withTimeout } from "@/lib/async-timeout";
@@ -23,6 +24,8 @@ import {
 
 /** Pantalla para quien tiene sesión pero ya no tiene acceso. */
 const ADMIN_NO_ACCESS_PATH = "/admin/sin-acceso";
+/** Pantalla de la cuenta bloqueada por falta de pago. */
+const ADMIN_BLOCKED_PATH = "/admin/bloqueado";
 
 const ADMIN_AUTH_TIMEOUT_MS = 12_000;
 
@@ -145,7 +148,11 @@ async function loadAdminPermissionsUncached(): Promise<AdminSession | null> {
         brand: homeTenant?.brand,
       });
   const tenantName = chrome.name;
-  const branchContext = await loadBranchContext(tenantId);
+  const [branchContext, debts] = await Promise.all([
+    loadBranchContext(tenantId),
+    isPlatformOperator ? [] : loadAccountDebts(),
+  ]);
+  if (accountIsBlocked(debts)) redirect(ADMIN_BLOCKED_PATH);
   if (!branchContext) {
     // Operador en el picker: home es el tenant platform, sin sucursales.
     if (!(isPlatformOperator && !acting)) {

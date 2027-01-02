@@ -3,6 +3,7 @@ import {
   prettyYearMonthLabel,
 } from "@/lib/admin-report-range";
 import { formatCop } from "@/lib/money";
+import { PLATFORM_PRODUCT_HOST } from "@/lib/tenancy";
 
 /** Mensualidades que las cuentas le pagan a Berea. Sin acceso a datos: sirve en cliente y servidor. */
 
@@ -10,6 +11,19 @@ import { formatCop } from "@/lib/money";
 export const CHARGE_LEAD_DAYS = 5;
 /** Días después del vencimiento en que se envía el aviso de mora. */
 export const OVERDUE_REMINDER_DAYS = 3;
+
+/** Días de plazo que se pueden elegir antes de bloquear una cuenta que no paga. */
+export const BLOCK_AFTER_OPTIONS = [1, 3, 5, 8, 15, 30];
+
+/** A dónde le pagan las cuentas a Berea. */
+export const BEREA_PAYMENT = { key: "1102867002", bank: "Nu", account: "10889876" } as const;
+
+/** Página donde el cliente ve cómo pagar y sube el comprobante. */
+export const ACCOUNT_PAY_PATH = "/admin/pagar";
+
+export const ACCOUNT_PAY_URL = `https://${PLATFORM_PRODUCT_HOST}${ACCOUNT_PAY_PATH}`;
+
+export type ReceiptStatus = "pending" | "approved" | "rejected";
 
 export type ChargeMethod = "transfer" | "cash" | "other";
 
@@ -19,7 +33,7 @@ export const CHARGE_METHODS: { id: ChargeMethod; label: string }[] = [
   { id: "other", label: "Otro" },
 ];
 
-export type ChargeStatus = "paid" | "voided" | "overdue" | "pending";
+export type ChargeStatus = "paid" | "voided" | "review" | "overdue" | "pending";
 export type ReminderStage = "before" | "due" | "overdue";
 
 export type PlatformPlan = {
@@ -29,6 +43,8 @@ export type PlatformPlan = {
   firstMonth: string;
   autoReminders: boolean;
   paused: boolean;
+  /** Días después del vencimiento en que se bloquea. Nulo: nunca. */
+  blockAfterDays: number | null;
 };
 
 export type PlatformCharge = {
@@ -43,6 +59,13 @@ export type PlatformCharge = {
   method: ChargeMethod | null;
   note: string | null;
   voidReason: string | null;
+  /** Último comprobante que subió el cliente. */
+  receipt: {
+    id: string;
+    status: ReceiptStatus;
+    createdAt: string;
+    rejectReason: string | null;
+  } | null;
   lastReminder: { channel: "email" | "whatsapp"; at: string } | null;
 };
 
@@ -65,9 +88,11 @@ export function daysBetween(from: string, to: string): number {
 export function chargeStatus(
   row: { paid_on: string | null; voided_at: string | null; due_date: string },
   today: string,
+  receipt: ReceiptStatus | null = null,
 ): ChargeStatus {
   if (row.voided_at) return "voided";
   if (row.paid_on) return "paid";
+  if (receipt === "pending") return "review";
   return row.due_date < today ? "overdue" : "pending";
 }
 
@@ -114,9 +139,9 @@ export function reminderText(
       : `${days > 0 ? "vence" : "venció"} el ${prettyReportDayLabel(charge.dueDate)}`;
   const close =
     days < 0
-      ? "Si ya pagaste, envíanos el comprobante por aquí."
-      : "Cuando pagues, envíanos el comprobante por aquí.";
-  return `${hello} Te escribimos de Berea. La mensualidad de ${contact.tradeName} de ${prettyYearMonthLabel(charge.month)}, por ${formatCop(charge.amountCents).replace(/\u00a0/g, "")}, ${when}. ${close}`;
+      ? "Para seguir usando el sistema, paga y sube el comprobante aquí:"
+      : "Puedes pagar y subir el comprobante aquí:";
+  return `${hello} Te escribimos de Berea. La mensualidad de ${contact.tradeName} de ${prettyYearMonthLabel(charge.month)}, por ${formatCop(charge.amountCents).replace(/\u00a0/g, "")}, ${when}. ${close} ${ACCOUNT_PAY_URL}`;
 }
 
 /** Número para wa.me. Un celular colombiano sin indicativo recibe el 57. */

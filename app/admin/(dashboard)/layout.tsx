@@ -131,7 +131,7 @@ export default async function AdminDashboardLayout({
       branchContext={perm.branchContext}
       storefrontOrigin={await requestStorefrontOrigin(perm.tenantId)}
     >
-      {perm.jobRole === "owner" && !perm.isPlatformOperator ? (
+      {(perm.jobRole === "owner" || perm.jobRole === "admin") && !perm.isPlatformOperator ? (
         <Suspense fallback={null}>
           <AccountPaymentNotice />
         </Suspense>

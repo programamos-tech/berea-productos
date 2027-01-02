@@ -5,10 +5,12 @@ import {
   isValidYearMonth,
   isValidYmd,
   prettyYearMonthLabel,
+  reportCalendarDayKeyFromIso,
   todayYmdInReportStore,
 } from "@/lib/admin-report-range";
 import { formatCop } from "@/lib/money";
-import { CHARGE_METHODS } from "@/lib/platform-billing";
+import { BLOCK_AFTER_OPTIONS, CHARGE_METHODS } from "@/lib/platform-billing";
+import { ACCOUNT_RECEIPTS_BUCKET } from "@/lib/account-billing";
 import { ensurePlatformCharges } from "@/lib/platform-data";
 import { isActingTenantId as isUuid } from "@/lib/platform-operator";
 import { logPlatformEvent, requirePlatformOperator } from "@/lib/platform-operator-actions";
@@ -40,7 +42,10 @@ export async function savePlatformPlanAction(
   const firstMonth = String(formData.get("first_month") ?? "");
   const paused = formData.get("paused") === "1";
   const autoReminders = formData.get("auto_reminders") === "1";
+  const blockRaw = String(formData.get("block_after_days") ?? "");
+  const blockAfterDays = blockRaw === "" ? null : Number(blockRaw);
   if (!isUuid(tenantId)) return fail(RETRY);
+  if (blockAfterDays !== null && !BLOCK_AFTER_OPTIONS.includes(blockAfterDays)) return fail(RETRY);
   if (!(amount > 0)) return fail("Escribe cuánto paga al mes.");
   if (!(billingDay >= 1 && billingDay <= 31)) return fail("El día de pago va del 1 al 31.");
   if (!isValidYearMonth(firstMonth)) return fail("Elige desde qué mes se cobra.");
@@ -52,6 +57,7 @@ export async function savePlatformPlanAction(
     first_period: `${firstMonth}-01`,
     auto_reminders: autoReminders,
     paused,
+    block_after_days: blockAfterDays,
     updated_at: new Date().toISOString(),
   });
   if (error) {
@@ -192,4 +198,93 @@ export async function logWhatsappReminderAction(chargeId: string): Promise<void>
   });
   if (error) console.error("[plataforma] aviso:", error.message);
   refresh();
+}
+
+/** Enlace temporal para ver un comprobante. */
+export async function platformReceiptUrlAction(
+  receiptId: string,
+): Promise<{ url: string; isPdf: boolean } | null> {
+  const { service } = await requirePlatformOperator();
+  if (!isUuid(receiptId)) return null;
+  const { data } = await service
+    .from("platform_receipts")
+    .select("storage_path")
+    .eq("id", receiptId)
+    .maybeSingle();
+  if (!data) return null;
+  const path = String(data.storage_path);
+  const signed = await service.storage.from(ACCOUNT_RECEIPTS_BUCKET).createSignedUrl(path, 3600);
+  if (signed.error) {
+    console.error("[plataforma] comprobante:", signed.error.message);
+    return null;
+  }
+  return { url: signed.data.signedUrl, isPdf: path.endsWith(".pdf") };
+}
+
+/** Confirma el comprobante: todos los meses que cubre quedan pagados. */
+export async function approvePlatformReceiptAction(receiptId: string): Promise<{ ok: boolean }> {
+  const { session, service } = await requirePlatformOperator();
+  if (!isUuid(receiptId)) return { ok: false };
+  const { data: receipt } = await service
+    .from("platform_receipts")
+    .select("id, tenant_id, created_at")
+    .eq("id", receiptId)
+    .eq("status", "pending")
+    .maybeSingle();
+  if (!receipt) return { ok: false };
+
+  // Primero los cobros: si algo falla después, el comprobante se puede confirmar otra vez.
+  const { data: paid, error } = await service
+    .from("platform_charges")
+    .update({
+      paid_on: reportCalendarDayKeyFromIso(String(receipt.created_at)),
+      payment_method: "transfer",
+      payment_note: "Con comprobante",
+    })
+    .eq("receipt_id", receiptId)
+    .is("paid_on", null)
+    .is("voided_at", null)
+    .select("amount_cents");
+  if (error) {
+    console.error("[plataforma] confirmar:", error.message);
+    return { ok: false };
+  }
+  const { error: receiptError } = await service
+    .from("platform_receipts")
+    .update({ status: "approved", reviewed_at: new Date().toISOString() })
+    .eq("id", receiptId);
+  if (receiptError) console.error("[plataforma] comprobante:", receiptError.message);
+  const total = (paid ?? []).reduce((sum, row) => sum + Number(row.amount_cents), 0);
+  await logPlatformEvent(service, {
+    tenantId: receipt.tenant_id,
+    actorId: session.userId,
+    summary: `Confirmó el comprobante de ${formatCop(total)}`,
+  });
+  refresh();
+  return { ok: true };
+}
+
+/** Rechaza el comprobante: la cuenta vuelve a deber y, si ya pasó el plazo, se bloquea. */
+export async function rejectPlatformReceiptAction(
+  receiptId: string,
+  reason: string,
+): Promise<{ ok: boolean }> {
+  const { session, service } = await requirePlatformOperator();
+  const why = reason.trim().slice(0, 200);
+  if (!isUuid(receiptId) || !why) return { ok: false };
+  const { data, error } = await service
+    .from("platform_receipts")
+    .update({ status: "rejected", reject_reason: why, reviewed_at: new Date().toISOString() })
+    .eq("id", receiptId)
+    .eq("status", "pending")
+    .select("tenant_id")
+    .maybeSingle();
+  if (error || !data) return { ok: false };
+  await logPlatformEvent(service, {
+    tenantId: data.tenant_id,
+    actorId: session.userId,
+    summary: `Rechazó un comprobante: ${why}`,
+  });
+  refresh();
+  return { ok: true };
 }

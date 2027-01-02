@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { accountIsBlocked, loadAccountDebts } from "@/lib/account-billing";
 import { withTimeout } from "@/lib/async-timeout";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -33,10 +34,22 @@ export async function requireAdminApiSession(): Promise<
     };
   }
 
-  const profileResult = await withTimeout(
-    supabase.from("profiles").select("id").eq("id", user.id).maybeSingle(),
-    5_000,
-  );
+  const [profileResult, debts] = await Promise.all([
+    withTimeout(
+      supabase.from("profiles").select("id").eq("id", user.id).maybeSingle(),
+      5_000,
+    ),
+    loadAccountDebts(),
+  ]);
+  if (accountIsBlocked(debts)) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: "El soporte del servidor está pendiente de pago" },
+        { status: 402 },
+      ),
+    };
+  }
   if (!profileResult) {
     return {
       ok: false,

@@ -1,47 +1,38 @@
-import { adminSupportWhatsAppUrl } from "@/lib/brand";
+import Link from "next/link";
+import { STATUS_DOT_CLASS } from "@/components/admin/StatusDot";
+import { loadAccountDebts } from "@/lib/account-billing";
 import { prettyReportDayLabel, todayYmdInReportStore } from "@/lib/admin-report-range";
-import { formatCop } from "@/lib/money";
-import { panelLinkClass } from "@/lib/panel-styles";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { panelLinkClass, panelMutedClass } from "@/lib/panel-styles";
+import { ACCOUNT_PAY_PATH } from "@/lib/platform-billing";
 
-/**
- * Aviso de la mensualidad de Berea en el panel del cliente. La base decide si se
- * muestra: solo al propietario y solo desde 5 días antes del vencimiento.
- */
+/** Aviso de una línea para quien administra la cuenta, desde 5 días antes del vencimiento. */
 export async function AccountPaymentNotice() {
+  const debt = (await loadAccountDebts()).find((item) => !item.inReview);
+  if (!debt) return null;
   const today = todayYmdInReportStore();
-  const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.rpc("account_payment_notice", { p_today: today });
-  if (error) {
-    console.error("[panel] aviso de pago:", error.message);
-    return null;
-  }
-  const notice = (data as { amount_cents: number; due_date: string }[] | null)?.[0];
-  if (!notice) return null;
-
-  const overdue = notice.due_date < today;
+  const overdue = debt.dueDate < today;
   const when =
-    notice.due_date === today
+    debt.dueDate === today
       ? "vence hoy"
-      : `${overdue ? "venció" : "vence"} el ${prettyReportDayLabel(notice.due_date)}`;
+      : `${overdue ? "venció" : "vence"} el ${prettyReportDayLabel(debt.dueDate)}`;
   return (
     <p
       role="status"
-      className={`mb-5 rounded-lg px-4 py-3 text-body text-zinc-900 print:hidden dark:text-zinc-100 ${
-        overdue
-          ? "bg-[#fbeeee] dark:bg-[#b3434a]/20"
-          : "bg-[var(--admin-coral-mist)] dark:bg-zinc-900"
-      }`}
+      className={`mb-4 flex items-baseline gap-2 text-caption print:hidden ${panelMutedClass}`}
     >
-      Tu mensualidad de Berea, por {formatCop(Number(notice.amount_cents))}, {when}.{" "}
-      <a
-        href={`${adminSupportWhatsAppUrl}?text=${encodeURIComponent("Hola, les envío el comprobante de la mensualidad.")}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={`font-medium ${panelLinkClass}`}
-      >
-        Enviar comprobante
-      </a>
+      <span
+        className={`size-[7px] shrink-0 -translate-y-px rounded-full ${STATUS_DOT_CLASS[overdue ? "red" : "amber"]}`}
+        aria-hidden
+      />
+      <span>
+        El soporte del servidor {when}.
+        {overdue && debt.blocksOn
+          ? ` Sin el pago, el sistema se bloquea el ${prettyReportDayLabel(debt.blocksOn)}.`
+          : ""}{" "}
+        <Link href={ACCOUNT_PAY_PATH} className={`font-medium ${panelLinkClass}`}>
+          Pagar
+        </Link>
+      </span>
     </p>
   );
 }

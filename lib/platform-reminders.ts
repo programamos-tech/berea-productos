@@ -1,8 +1,8 @@
 import { addCalendarDaysReport, todayYmdInReportStore } from "@/lib/admin-report-range";
-import { adminSupportWhatsAppUrl } from "@/lib/brand";
 import { sendHtmlEmail } from "@/lib/email/send";
 import { formatCop } from "@/lib/money";
 import {
+  ACCOUNT_PAY_URL,
   CHARGE_LEAD_DAYS,
   monthTitle,
   reminderStageFor,
@@ -45,7 +45,7 @@ function reminderHtml(text: string, title: string, amount: string): string {
 <tr><td style="padding:20px 28px 0;font-size:15px;color:#71717a">${escapeHtml(title)}</td></tr>
 <tr><td style="padding:2px 28px 0;font-size:28px;font-weight:700">${escapeHtml(amount)}</td></tr>
 <tr><td style="padding:16px 28px 0;font-size:16px;line-height:1.5">${escapeHtml(text)}</td></tr>
-<tr><td style="padding:24px 28px 28px"><a href="${escapeHtml(adminSupportWhatsAppUrl)}" style="display:inline-block;background:#7a4fe0;color:#ffffff;text-decoration:none;font-size:16px;font-weight:700;padding:12px 20px;border-radius:8px">Enviar comprobante</a></td></tr>
+<tr><td style="padding:24px 28px 28px"><a href="${escapeHtml(ACCOUNT_PAY_URL)}" style="display:inline-block;background:#7a4fe0;color:#ffffff;text-decoration:none;font-size:16px;font-weight:700;padding:12px 20px;border-radius:8px">Ver cómo pagar</a></td></tr>
 </table></td></tr></table></body></html>`;
 }
 
@@ -93,7 +93,7 @@ export async function runDailyBilling(
     }
 
     const title = `Mensualidad de ${account.tradeName} · ${monthTitle(charge.month)}`;
-    const text = reminderText(account.contact, charge, today).replace(/ por aquí\.$/, " por WhatsApp.");
+    const text = reminderText(account.contact, charge, today);
     const result = await sendHtmlEmail({
       to: account.contact.email,
       from,

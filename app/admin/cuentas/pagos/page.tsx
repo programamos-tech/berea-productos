@@ -37,6 +37,7 @@ export const dynamic = "force-dynamic";
 
 const FILTERS = [
   { value: "all", label: "Todas" },
+  { value: "review", label: "Por confirmar" },
   { value: "overdue", label: "Vencidas" },
   { value: "pending", label: "Por cobrar" },
   { value: "paid", label: "Al día" },
@@ -45,12 +46,13 @@ const FILTERS = [
 type AccountBilling = Exclude<(typeof FILTERS)[number]["value"], "all">;
 
 const STATUS: Record<AccountBilling, { tone: StatusDotTone; label: string }> = {
+  review: { tone: "amber", label: "Por confirmar" },
   overdue: { tone: "red", label: "Vencida" },
   pending: { tone: "amber", label: "Por cobrar" },
   paid: { tone: "green", label: "Al día" },
   none: { tone: "gray", label: "Sin mensualidad" },
 };
-const ORDER: AccountBilling[] = ["overdue", "pending", "paid", "none"];
+const ORDER: AccountBilling[] = ["review", "overdue", "pending", "paid", "none"];
 
 type Row = {
   account: PlatformAccount;
@@ -62,14 +64,18 @@ type Row = {
 
 function toRow(account: PlatformAccount, charges: PlatformCharge[]): Row {
   const owed = charges
-    .filter((charge) => charge.status === "overdue" || charge.status === "pending")
+    .filter((charge) => charge.status !== "paid" && charge.status !== "voided")
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
   const lastPaid =
     charges
       .filter((charge) => charge.status === "paid")
       .sort((a, b) => b.month.localeCompare(a.month))[0] ?? null;
-  const billing =
-    owed[0]?.status === "overdue"
+  const review = owed.find((charge) => charge.status === "review");
+  // El comprobante por confirmar va primero, aunque haya otro mes sin pagar.
+  if (review) owed.unshift(...owed.splice(owed.indexOf(review), 1));
+  const billing = review
+    ? "review"
+    : owed[0]?.status === "overdue"
       ? "overdue"
       : owed.length > 0
         ? "pending"
@@ -116,7 +122,7 @@ export default async function AdminPagosPage({
     items.reduce((total, charge) => total + charge.amountCents, 0);
   const figures: [string, number][] = [
     ["Vencido", sum(charges.filter((charge) => charge.status === "overdue"))],
-    ["Por cobrar", sum(charges.filter((charge) => charge.status === "pending"))],
+    ["Por cobrar", sum(charges.filter((charge) => charge.status === "pending" || charge.status === "review"))],
     [
       "Recaudado este mes",
       sum(
@@ -200,13 +206,15 @@ export default async function AdminPagosPage({
                     <td className={`${platformCellClass} max-md:col-span-2`}>
                       <span className={`block text-body ${panelStrongClass}`}>
                         <StatusDot tone={tone}>
-                          {owed.length > 1 ? `Debe ${owed.length} meses` : label}
+                          {owed.length > 1 && billing !== "review" ? `Debe ${owed.length} meses` : label}
                         </StatusDot>
                       </span>
                       {next ? (
                         <span className={`block text-caption ${panelMutedClass}`}>
-                          {dueLabel(next.dueDate, today)}
-                          {reminded ? ` · avisado ${reminded.ago.toLowerCase()}` : ""}
+                          {next.status === "review"
+                            ? "Subió el comprobante"
+                            : dueLabel(next.dueDate, today)}
+                          {next.status !== "review" && reminded ? ` · avisado ${reminded.ago.toLowerCase()}` : ""}
                         </span>
                       ) : null}
                     </td>

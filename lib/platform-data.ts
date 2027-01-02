@@ -11,6 +11,7 @@ import {
   type ChargeMethod,
   type PlatformCharge,
   type PlatformPlan,
+  type ReceiptStatus,
 } from "@/lib/platform-billing";
 import type { PlatformService } from "@/lib/platform-operator-actions";
 import { parseTenantBrand } from "@/lib/tenant-brand";
@@ -73,6 +74,7 @@ type PlanRow = {
   first_period: string;
   auto_reminders: boolean;
   paused: boolean;
+  block_after_days: number | null;
 };
 
 function toPlan(row: PlanRow): PlatformPlan {
@@ -82,6 +84,7 @@ function toPlan(row: PlanRow): PlatformPlan {
     firstMonth: String(row.first_period).slice(0, 7),
     autoReminders: row.auto_reminders,
     paused: row.paused,
+    blockAfterDays: row.block_after_days,
   };
 }
 
@@ -166,7 +169,7 @@ export async function fetchPlatformCharges(
   let query = service
     .from("platform_charges")
     .select(
-      "id, tenant_id, period, amount_cents, due_date, paid_on, payment_method, payment_note, voided_at, void_reason, platform_reminders(channel, created_at)",
+      "id, tenant_id, period, amount_cents, due_date, paid_on, payment_method, payment_note, voided_at, void_reason, platform_reminders(channel, created_at), platform_receipts(id, status, created_at, reject_reason)",
     )
     .order("due_date", { ascending: false })
     .limit(1000);
@@ -183,6 +186,12 @@ export async function fetchPlatformCharges(
       (latest, item) => (!latest || item.created_at > latest.created_at ? item : latest),
       null,
     );
+    const receipt = row.platform_receipts as unknown as {
+      id: string;
+      status: ReceiptStatus;
+      created_at: string;
+      reject_reason: string | null;
+    } | null;
     return {
       id: String(row.id),
       tenantId: String(row.tenant_id),
@@ -196,11 +205,20 @@ export async function fetchPlatformCharges(
           due_date: String(row.due_date),
         },
         today,
+        receipt?.status ?? null,
       ),
       paidOn: (row.paid_on as string | null) ?? null,
       method: (row.payment_method as ChargeMethod | null) ?? null,
       note: (row.payment_note as string | null) ?? null,
       voidReason: (row.void_reason as string | null) ?? null,
+      receipt: receipt
+        ? {
+            id: receipt.id,
+            status: receipt.status,
+            createdAt: receipt.created_at,
+            rejectReason: receipt.reject_reason,
+          }
+        : null,
       lastReminder: last ? { channel: last.channel, at: last.created_at } : null,
     };
   });
@@ -309,22 +327,28 @@ export async function fetchPlatformEvents(service: PlatformService): Promise<Pla
   }));
 }
 
-/** Números del menú: pagos vencidos y soportes sin resolver. */
+/** Números del menú: pagos vencidos, comprobantes por confirmar y soportes sin resolver. */
 export async function fetchPlatformCounts(
   service: PlatformService,
   today: string,
-): Promise<{ overdue: number; tickets: number }> {
-  const [overdue, tickets] = await Promise.all([
+): Promise<{ payments: number; tickets: number }> {
+  const [unpaid, tickets] = await Promise.all([
     service
       .from("platform_charges")
-      .select("id", { count: "exact", head: true })
+      .select("due_date, platform_receipts(status)")
       .is("paid_on", null)
       .is("voided_at", null)
-      .lt("due_date", today),
+      .limit(1000),
     service
       .from("support_tickets")
       .select("id", { count: "exact", head: true })
       .neq("status", "done"),
   ]);
-  return { overdue: overdue.count ?? 0, tickets: tickets.count ?? 0 };
+  // Un pago por atender: está vencido o ya trae comprobante por confirmar.
+  const payments = (unpaid.data ?? []).filter(
+    (row) =>
+      String(row.due_date) < today ||
+      (row.platform_receipts as unknown as { status: string } | null)?.status === "pending",
+  ).length;
+  return { payments, tickets: tickets.count ?? 0 };
 }
