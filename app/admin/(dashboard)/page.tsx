@@ -120,6 +120,7 @@ export default async function AdminHomePage({ searchParams }: PageProps) {
                 vista={vista}
                 periodLabel={periodLabel}
                 isCurrentTiendaMonth={isCurrentTiendaMonth}
+                isSingleDay={rangeFrom === rangeTo}
               />
             }
             actionsClassName="relative flex w-full min-w-0 flex-wrap items-center gap-2 xl:w-auto xl:flex-none xl:justify-end"

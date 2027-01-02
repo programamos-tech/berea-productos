@@ -21,8 +21,8 @@ const options: Array<{
   },
   {
     id: "dia",
-    label: "Por periodo",
-    hint: "Ventas y cobros del día, semana, mes u otro rango",
+    label: "Caja del día",
+    hint: "Ventas y cobros de hoy, de otro día o de varios días",
   },
 ];
 
@@ -55,9 +55,9 @@ export function ReportsVistaFilter({
   allowTiendaVista = true,
 }: {
   vista: ReportVista;
-  /** YYYY-MM-DD en zona de la tienda; acelera el salto a “Por periodo”. */
+  /** YYYY-MM-DD en zona de la tienda; acelera el salto a «Caja del día». */
   todayKey?: string;
-  /** Propietario: ambas vistas. Administrador: solo periodo. */
+  /** Propietario: ambas vistas. Administrador: solo caja del día. */
   allowTiendaVista?: boolean;
 }) {
   const router = useRouter();
@@ -98,7 +98,7 @@ export function ReportsVistaFilter({
     >
       {options.map((opt) => {
         const active = optimisticVista === opt.id;
-        const shortLabel = opt.id === "tienda" ? "Tienda" : "Periodo";
+        const shortLabel = opt.id === "tienda" ? "Tienda" : "Caja del día";
         return (
           <button
             key={opt.id}

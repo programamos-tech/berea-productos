@@ -45,11 +45,14 @@ export function ReportsHeaderMeta({
   vista,
   periodLabel,
   isCurrentTiendaMonth = true,
+  isSingleDay = true,
 }: {
   vista: ReportVista;
   monthLabel?: string;
   periodLabel: string;
   isCurrentTiendaMonth?: boolean;
+  /** Las fechas elegidas son un solo día. */
+  isSingleDay?: boolean;
 }) {
   const [now, setNow] = useState<Date | null>(null);
 
@@ -67,7 +70,7 @@ export function ReportsHeaderMeta({
           ? `Así va la tienda · a corte de ${formatCorteDate(now)}`
           : "Así va la tienda"
         : `Así le fue a la tienda · ${sentenceCase(periodLabel)}`
-      : `Por periodo · ${periodLabel}`;
+      : `${isSingleDay ? "Caja del día" : "Caja de varios días"} · ${periodLabel}`;
 
   return (
     <p className={`hidden sm:block ${adminPageSubtitleClass}`} title={lead}>

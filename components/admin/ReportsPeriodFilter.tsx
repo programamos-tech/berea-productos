@@ -54,7 +54,7 @@ function mobilePeriodLabel(from: string, to: string, todayKey: string): string {
     const month = MONTHS_SHORT[Number(match[2]) - 1];
     return month ? `${Number(match[3])} ${month}` : "Día";
   }
-  return "Rango";
+  return "Varios días";
 }
 
 export function ReportsPeriodFilter({
@@ -149,7 +149,7 @@ export function ReportsPeriodFilter({
       </button>
 
       {open ? (
-        <div className={panelClass} role="dialog" aria-label="Filtro de periodo">
+        <div className={panelClass} role="dialog" aria-label="Elegir fechas">
           <button
             type="button"
             onClick={applyToday}
@@ -180,7 +180,7 @@ export function ReportsPeriodFilter({
               }`}
               onClick={() => setTab("range")}
             >
-              Rango
+              Varios días
             </button>
           </div>
 
@@ -221,7 +221,7 @@ export function ReportsPeriodFilter({
                 disabled={busy}
                 className={outlineBtn}
               >
-                {busy ? "Cargando…" : "Aplicar rango"}
+                {busy ? "Cargando…" : "Aplicar"}
               </button>
             </div>
           )}
