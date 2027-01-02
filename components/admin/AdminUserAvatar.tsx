@@ -19,6 +19,8 @@ type Props = {
   seed?: string;
   size?: number;
   className?: string;
+  /** Solo el dibujo, sin círculo ni fondo. */
+  bare?: boolean;
 };
 
 /**
@@ -29,6 +31,7 @@ export function AdminUserAvatar({
   seed,
   size = 40,
   className = "",
+  bare = false,
 }: Props) {
   const safe =
     seed?.trim() ||
@@ -38,13 +41,16 @@ export function AdminUserAvatar({
   const svg = createAvatar(adventurer, {
     seed: safe,
     size,
-    backgroundColor: ["f6f3fe"],
-    radius: 50,
+    ...(bare ? {} : { backgroundColor: ["f6f3fe"], radius: 50 }),
   }).toString();
 
   return (
     <span
-      className={`pointer-events-none inline-flex shrink-0 select-none overflow-hidden rounded-full shadow-[0_0_0_1px_color-mix(in_srgb,#7a4fe0_28%,transparent)] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.12)] [&_svg]:pointer-events-none [&_svg]:block [&_svg]:size-full [&_svg]:select-none ${className}`}
+      className={`pointer-events-none inline-flex shrink-0 select-none ${
+        bare
+          ? ""
+          : "overflow-hidden rounded-full shadow-[0_0_0_1px_color-mix(in_srgb,#7a4fe0_28%,transparent)] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.12)]"
+      } [&_svg]:pointer-events-none [&_svg]:block [&_svg]:size-full [&_svg]:select-none ${className}`}
       style={{ width: size, height: size }}
       dangerouslySetInnerHTML={{ __html: svg }}
       role="img"

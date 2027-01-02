@@ -12,8 +12,9 @@ export function AdminSessionAvatar({
     <AdminUserAvatar
       displayName={displayName}
       seed={(email || displayName).toLowerCase()}
-      size={44}
-      className="max-lg:!size-9"
+      size={48}
+      bare
+      className="max-lg:!size-11"
     />
   );
 }
