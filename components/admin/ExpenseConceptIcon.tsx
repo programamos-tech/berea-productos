@@ -1,4 +1,3 @@
-import { createElement } from "react";
 import {
   Banknote,
   Bike,
@@ -19,6 +18,7 @@ import {
   Wrench,
   type LucideIcon,
 } from "lucide-react";
+import { IconTile } from "@/components/admin/IconTile";
 import type { ExpenseKind } from "@/lib/expenses-constants";
 
 /**
@@ -64,11 +64,6 @@ export const expenseKindTextClass: Record<ExpenseKind, string> = {
   egreso: "text-[var(--admin-coral-deep)] dark:text-[#ddd1fc]",
 };
 
-const tileClass: Record<ExpenseKind, string> = {
-  gasto: "bg-[var(--admin-coral-mist)] dark:bg-[#b79cf6]/10",
-  egreso: "bg-[#e5defc] dark:bg-[#b79cf6]/25",
-};
-
 export function ExpenseConceptIcon({
   concept,
   kind,
@@ -80,18 +75,9 @@ export function ExpenseConceptIcon({
   muted?: boolean;
 }) {
   return (
-    <span
-      className={`flex size-10 shrink-0 items-center justify-center rounded-lg ${
-        muted
-          ? "bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400"
-          : `${tileClass[kind]} ${expenseKindTextClass[kind]}`
-      }`}
-      aria-hidden
-    >
-      {createElement(iconForConcept(concept), {
-        className: "size-5",
-        strokeWidth: 1.75,
-      })}
-    </span>
+    <IconTile
+      icon={iconForConcept(concept)}
+      tone={muted ? "muted" : kind === "egreso" ? "deep" : "soft"}
+    />
   );
 }

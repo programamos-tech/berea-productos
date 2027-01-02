@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { STATUS_DOT_CLASS, type StatusDotTone } from "@/components/admin/StatusDot";
+import { ActivityTile } from "@/components/admin/IconTile";
 import { useEffect, useRef, useState } from "react";
-import { actionTypeLabel, type AdminActivityAction } from "@/lib/admin-activity-log";
+import { actionTypeLabel } from "@/lib/admin-activity-log";
 import type { ActivityFeedItem } from "@/lib/admin-activity-feed";
 import { REPORT_STORE_TIME_ZONE } from "@/lib/admin-report-range";
 import {
@@ -39,22 +39,6 @@ function formatRelativeWhen(iso: string, nowMs: number): string {
     }).format(new Date(iso));
   } catch {
     return iso;
-  }
-}
-
-function activityTone(action: AdminActivityAction): StatusDotTone {
-  switch (action) {
-    case "sale_created":
-    case "credit_payment":
-      return "green";
-    case "sale_cancelled":
-    case "credit_payment_cancelled":
-      return "red";
-    case "stock_adjusted":
-    case "stock_transferred":
-      return "amber";
-    default:
-      return "gray";
   }
 }
 
@@ -182,10 +166,7 @@ export function ReportActivityFeedLive({
           {items.slice(0, VISIBLE_ITEMS).map((row) => {
             const body = (
               <>
-                <span
-                  className={`size-[7px] shrink-0 rounded-full max-sm:mt-2 ${STATUS_DOT_CLASS[activityTone(row.action_type)]}`}
-                  aria-hidden
-                />
+                <ActivityTile action={row.action_type} />
                 <span className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
                   <span className={`truncate text-body ${panelStrongClass}`}>
                     <span className="sr-only">{actionTypeLabel(row.action_type)}: </span>
@@ -208,12 +189,12 @@ export function ReportActivityFeedLive({
                 {row.href ? (
                   <Link
                     href={row.href}
-                    className="flex gap-3 py-2.5 sm:items-center transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-900/60"
+                    className="flex items-center gap-3 py-2.5 transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-900/60"
                   >
                     {body}
                   </Link>
                 ) : (
-                  <div className="flex gap-3 py-2.5 sm:items-center">{body}</div>
+                  <div className="flex items-center gap-3 py-2.5">{body}</div>
                 )}
               </li>
             );

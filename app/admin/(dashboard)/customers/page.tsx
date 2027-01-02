@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight, RefreshCw } from "lucide-react";
+import { ChevronRight, RefreshCw, Store, User } from "lucide-react";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import {
@@ -7,6 +7,7 @@ import {
   type CustomerActivityFilter,
   type CustomerKindFilter,
 } from "@/components/admin/CustomersSearchBar";
+import { IconTile } from "@/components/admin/IconTile";
 import { AdminModuleHeader } from "@/components/admin/AdminModuleHeader";
 import { CustomerKindLabel } from "@/components/admin/CustomerKindLabel";
 import { CustomerRowActions } from "@/components/admin/CustomerRowActions";
@@ -57,6 +58,15 @@ function lastPurchaseLabel(iso: string | null) {
     month: "short",
     year: "numeric",
   });
+}
+
+/** Sin el año, para que quepa en un renglón del celular. El año está en la ficha. */
+function shortDate(label: string): string {
+  return label.replace(` de ${new Date().getFullYear()}`, "").replace(/ de /g, " ");
+}
+
+function CustomerTile({ wholesale }: { wholesale: boolean }) {
+  return <IconTile icon={wholesale ? Store : User} tone={wholesale ? "deep" : "soft"} />;
 }
 
 export default async function AdminCustomersPage({
@@ -137,6 +147,7 @@ export default async function AdminCustomersPage({
   return (
     <div className="w-full min-w-0 pb-8">
       <AdminModuleHeader
+        compactOnPhone
         title="Clientes"
         branchName={authPerm?.branchContext?.active.name}
         subtitle="Contactos, tipo de cliente y actividad de compra"
@@ -157,7 +168,7 @@ export default async function AdminCustomersPage({
             {canCreateCustomer ? (
               <Link
                 href="/admin/customers/new"
-                className={`${secondaryBtnClass} px-4`}
+                className={`${secondaryBtnClass} px-4 max-sm:hidden`}
               >
                 Nuevo cliente
               </Link>
@@ -225,6 +236,7 @@ export default async function AdminCustomersPage({
                     prefetch={false}
                     className="flex items-center gap-3 py-3.5"
                   >
+                    <CustomerTile wholesale={r.customerKind === "wholesale"} />
                     <span className="min-w-0 flex-1">
                       <span className={`block text-[15px] font-medium ${strongClass}`}>
                         {r.name}
@@ -238,7 +250,7 @@ export default async function AdminCustomersPage({
                       </span>
                       <span className={`mt-0.5 block text-sm ${mutedClass}`}>
                         {r.purchases > 0
-                          ? `${r.purchases} ${r.purchases === 1 ? "compra" : "compras"} · ${lastPurchaseLabel(r.lastPurchaseAt)}`
+                          ? `${r.purchases} ${r.purchases === 1 ? "compra" : "compras"} · ${shortDate(lastPurchaseLabel(r.lastPurchaseAt))}`
                           : "Sin compras"}
                       </span>
                     </span>
@@ -292,6 +304,10 @@ export default async function AdminCustomersPage({
                       className="border-t border-zinc-200 dark:border-zinc-800"
                     >
                       <td className={tdClass}>
+                        <span className="flex items-center gap-3.5">
+                        <span className="hidden xl:block">
+                          <CustomerTile wholesale={r.customerKind === "wholesale"} />
+                        </span>
                         <Link
                           href={`/admin/customers/${r.id}`}
                           prefetch={false}
@@ -299,6 +315,7 @@ export default async function AdminCustomersPage({
                         >
                           {r.name}
                         </Link>
+                        </span>
                       </td>
                       <td className={`${tdClass} whitespace-nowrap ${mutedClass}`}>
                         {r.documentId?.trim() || "—"}

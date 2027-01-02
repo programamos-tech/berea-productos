@@ -3,6 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Search } from "lucide-react";
+import { ListFilters } from "@/components/admin/ListFilters";
 import { AdminPeriodFilter } from "@/components/admin/AdminPeriodFilter";
 import { expenseConceptFilterOptions } from "@/lib/expense-concepts";
 import { panelInputClass, panelMutedClass } from "@/lib/panel-styles";
@@ -81,24 +82,32 @@ export function ExpensesFiltersBar({
     concept && CONCEPT_OPTIONS.includes(concept) ? concept : "all";
 
   return (
-    <div className="grid grid-cols-2 gap-2 lg:flex lg:flex-wrap">
-      <div className="relative col-span-2 min-w-0 lg:flex-1">
-        <Search
-          className={`pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 ${panelMutedClass}`}
-          strokeWidth={1.75}
-          aria-hidden
-        />
-        <input
-          name="q"
-          type="search"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Concepto o nota"
-          className={`${panelInputClass} !pl-10`}
-          autoComplete="off"
-          aria-label="Buscar gastos por concepto o nota"
-        />
-      </div>
+    <ListFilters
+      className="sm:grid-cols-2 sm:gap-2 lg:flex lg:flex-wrap"
+      activeCount={Number(Boolean(from || to)) + Number(conceptValue !== "all")}
+      clearHref={
+        initialQ ? `${pathname}?q=${encodeURIComponent(initialQ)}` : pathname
+      }
+      search={
+        <div className="relative min-w-0 sm:col-span-2 lg:flex-1">
+          <Search
+            className={`pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 ${panelMutedClass}`}
+            strokeWidth={1.75}
+            aria-hidden
+          />
+          <input
+            name="q"
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Concepto o nota"
+            className={`${panelInputClass} !pl-10`}
+            autoComplete="off"
+            aria-label="Buscar gastos por concepto o nota"
+          />
+        </div>
+      }
+    >
       <select
         value={conceptValue}
         onChange={(e) => pushQuery({ concept: e.target.value })}
@@ -123,6 +132,6 @@ export function ExpensesFiltersBar({
           pushQuery(next);
         }}
       />
-    </div>
+    </ListFilters>
   );
 }

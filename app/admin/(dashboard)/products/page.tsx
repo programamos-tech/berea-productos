@@ -52,6 +52,8 @@ function shortSku(id: string) {
   return id.replace(/-/g, "").slice(0, 8).toUpperCase();
 }
 
+type RawCategory = { name?: string | null; icon_key?: string | null };
+
 type RawAdminProductRow = {
   id: string;
   name: string;
@@ -64,7 +66,7 @@ type RawAdminProductRow = {
   stock_quantity: number;
   stock_warehouse?: number;
   stock_local?: number;
-  categories?: { name?: string | null } | { name?: string | null }[] | null;
+  categories?: RawCategory | RawCategory[] | null;
 };
 
 function normalizeAdminProductRow(row: unknown): ProductsTableRow {
@@ -84,6 +86,7 @@ function normalizeAdminProductRow(row: unknown): ProductsTableRow {
     code:
       (raw.reference && String(raw.reference).trim()) || shortSku(raw.id),
     categoryName: category?.name?.trim() || null,
+    categoryIcon: category?.icon_key ?? null,
     publicPriceCents,
     stock: stockLocal,
   };
@@ -237,6 +240,7 @@ export default async function AdminProductsPage({
     <>
       <div className="flex w-full min-w-0 max-w-none flex-col gap-4">
         <AdminModuleHeader
+          compactOnPhone
           icon="inventario"
           title="Inventario"
           branchName={authPerm?.branchContext?.active.name}
@@ -267,7 +271,7 @@ export default async function AdminProductsPage({
               {canCreateProduct ? (
                 <Link
                   href="/admin/products/new"
-                  className={`${adminToolbarBtnBaseClass} ${adminToolbarBtnIdleClass}`}
+                  className={`${adminToolbarBtnBaseClass} ${adminToolbarBtnIdleClass} max-sm:hidden`}
                 >
                   + Nuevo producto
                 </Link>

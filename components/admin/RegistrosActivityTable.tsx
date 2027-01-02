@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Eye } from "lucide-react";
+import { ActivityTile } from "@/components/admin/IconTile";
 import type { AdminActivityLogRow } from "@/lib/admin-activity-log";
 import { actionTypeLabel } from "@/lib/admin-activity-log";
 import { getActivityDetailRows } from "@/lib/activity-log-details";
@@ -59,6 +60,7 @@ export function RegistrosActivityTable({ rows }: { rows: RegistrosTableRow[] }) 
 
           const body = (
             <>
+              <ActivityTile action={row.action_type} />
               <div className="min-w-0 flex-1">
                 <p className="text-zinc-500 text-sm">
                   {actionTypeLabel(row.action_type)}
@@ -138,7 +140,8 @@ export function RegistrosActivityTable({ rows }: { rows: RegistrosTableRow[] }) 
                     {whenLabel}
                   </td>
                   <td className="py-2.5 pr-4">
-                    <span className="text-xs font-medium text-zinc-800 dark:text-zinc-200">
+                    <span className="flex items-center gap-3 text-sm font-medium text-zinc-800 dark:text-zinc-200">
+                      <ActivityTile action={row.action_type} />
                       {actionTypeLabel(row.action_type)}
                     </span>
                   </td>

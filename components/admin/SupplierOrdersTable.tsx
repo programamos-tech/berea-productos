@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Package } from "lucide-react";
 import { ClickableTableRow } from "@/components/admin/ClickableTableRow";
 import { CreditProgress } from "@/components/admin/CreditStatus";
+import { IconTile } from "@/components/admin/IconTile";
 import { SupplierReceiptStatus } from "@/components/admin/SupplierReceiptStatus";
 import { formatCop } from "@/lib/money";
 import {
@@ -35,7 +36,17 @@ export function SupplierOrdersTable({
   const href = (row: SupplierOrderRow) =>
     `/admin/proveedores/${supplierId}/facturas/${row.id}`;
   const pending = (row: SupplierOrderRow) =>
-    row.cancelled ? "—" : row.pendingCents > 0 ? formatCop(row.pendingCents) : "Pagada";
+    row.cancelled
+      ? "—"
+      : row.pendingCents > 0
+        ? formatCop(row.pendingCents)
+        : "Pagada";
+  const tile = (row: SupplierOrderRow) => (
+    <IconTile
+      icon={Package}
+      tone={row.cancelled ? "muted" : row.pendingCents > 0 ? "deep" : "soft"}
+    />
+  );
   const pendingClass = (row: SupplierOrderRow) =>
     !row.cancelled && row.pendingCents > 0
       ? `font-medium ${panelStrongClass}`
@@ -46,25 +57,47 @@ export function SupplierOrdersTable({
       <ul role="list" className="md:hidden">
         {rows.map((row) => (
           <li key={row.id} className={`first:border-t-0 ${panelRowClass}`}>
-            <Link href={href(row)} prefetch={false} className="block py-4">
-              <span className="flex items-start justify-between gap-3">
-                <span className={`text-body font-medium ${panelStrongClass}`}>{row.day}</span>
-                <span className={`shrink-0 text-body tabular-nums ${pendingClass(row)}`}>
-                  {pending(row)}
+            <Link
+              href={href(row)}
+              prefetch={false}
+              className="flex items-start gap-3 py-4"
+            >
+              {tile(row)}
+              <span className="min-w-0 flex-1">
+                <span className="flex items-start justify-between gap-3">
+                  <span className={`text-body font-medium ${panelStrongClass}`}>
+                    {row.day}
+                  </span>
+                  <span
+                    className={`shrink-0 text-body tabular-nums ${pendingClass(row)}`}
+                  >
+                    {pending(row)}
+                  </span>
                 </span>
-              </span>
-              <span className={`mt-0.5 block text-caption ${panelMutedClass}`}>{row.folio}</span>
-              <span className="mt-2.5 block">
-                <CreditProgress paidCents={row.paidCents} totalCents={row.totalCents} />
-              </span>
-              <span
-                className={`mt-1.5 flex flex-wrap justify-between gap-x-3 text-caption ${panelMutedClass}`}
-              >
-                <span className="tabular-nums">
-                  Abonaste {formatCop(row.paidCents)} de {formatCop(row.totalCents)}
+                <span
+                  className={`mt-0.5 block text-caption ${panelMutedClass}`}
+                >
+                  {row.folio}
                 </span>
-                <span className={panelStrongClass}>
-                  <SupplierReceiptStatus status={row.receiptStatus} cancelled={row.cancelled} />
+                <span className="mt-2.5 block">
+                  <CreditProgress
+                    paidCents={row.paidCents}
+                    totalCents={row.totalCents}
+                  />
+                </span>
+                <span
+                  className={`mt-1.5 flex flex-wrap justify-between gap-x-3 text-caption ${panelMutedClass}`}
+                >
+                  <span className="tabular-nums">
+                    Abonaste {formatCop(row.paidCents)} de{" "}
+                    {formatCop(row.totalCents)}
+                  </span>
+                  <span className={panelStrongClass}>
+                    <SupplierReceiptStatus
+                      status={row.receiptStatus}
+                      cancelled={row.cancelled}
+                    />
+                  </span>
                 </span>
               </span>
             </Link>
@@ -101,21 +134,44 @@ export function SupplierOrdersTable({
               className={panelRowClass}
             >
               <td className={tdClass}>
-                <span className={`block whitespace-nowrap text-body font-medium ${panelStrongClass}`}>{row.day}</span>
-                <span className={`mt-0.5 block whitespace-nowrap text-caption ${panelMutedClass}`}>{row.folio}</span>
+                <span className="flex items-center gap-3.5">
+                  <span className="hidden xl:block">{tile(row)}</span>
+                  <span>
+                    <span
+                      className={`block whitespace-nowrap text-body font-medium ${panelStrongClass}`}
+                    >
+                      {row.day}
+                    </span>
+                    <span
+                      className={`mt-0.5 block whitespace-nowrap text-caption ${panelMutedClass}`}
+                    >
+                      {row.folio}
+                    </span>
+                  </span>
+                </span>
               </td>
               <td className={`${tdClass} text-body ${panelStrongClass}`}>
-                <SupplierReceiptStatus status={row.receiptStatus} cancelled={row.cancelled} />
+                <SupplierReceiptStatus
+                  status={row.receiptStatus}
+                  cancelled={row.cancelled}
+                />
               </td>
               <td className={tdClass}>
-                <span className={`block text-body tabular-nums ${panelStrongClass}`}>
+                <span
+                  className={`block text-body tabular-nums ${panelStrongClass}`}
+                >
                   {formatCop(row.paidCents)}{" "}
-                  <span className={`whitespace-nowrap text-caption ${panelMutedClass}`}>
+                  <span
+                    className={`whitespace-nowrap text-caption ${panelMutedClass}`}
+                  >
                     de {formatCop(row.totalCents)}
                   </span>
                 </span>
                 <span className="mt-2 block">
-                  <CreditProgress paidCents={row.paidCents} totalCents={row.totalCents} />
+                  <CreditProgress
+                    paidCents={row.paidCents}
+                    totalCents={row.totalCents}
+                  />
                 </span>
               </td>
               <td

@@ -215,6 +215,7 @@ export default async function AdminEgresosPage({
       ) : null}
 
       <AdminModuleHeader
+        compactOnPhone
         icon="gastos"
         title="Gastos"
         branchName={perm?.branchContext?.active.name}
@@ -235,7 +236,7 @@ export default async function AdminEgresosPage({
           {canCreate ? (
             <Link
               href={nuevoHref}
-              className={`${adminToolbarBtnBaseClass} ${adminToolbarBtnIdleClass}`}
+              className={`${adminToolbarBtnBaseClass} ${adminToolbarBtnIdleClass} max-sm:hidden`}
             >
               + Nuevo
             </Link>

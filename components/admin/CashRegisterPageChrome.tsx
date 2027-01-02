@@ -67,6 +67,7 @@ export function CashRegisterPageChrome({
   return (
     <>
       <AdminModuleHeader
+        compactOnPhone
         icon="caja"
         title="Caja"
         branchName={branchName}

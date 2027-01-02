@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, ChevronRight } from "lucide-react";
+import { ArrowLeftRight, ArrowRight, ChevronRight } from "lucide-react";
 import { ClickableTableRow } from "@/components/admin/ClickableTableRow";
+import { IconTile } from "@/components/admin/IconTile";
 import { StockTransferStatus } from "@/components/admin/StockTransferStatus";
 import {
   panelMutedClass,
@@ -46,6 +47,15 @@ export function TransferRoute({ from, to }: { from: string; to: string }) {
   );
 }
 
+function TransferTile({ status }: { status: Status }) {
+  return (
+    <IconTile
+      icon={ArrowLeftRight}
+      tone={status === "cancelled" ? "muted" : status === "in_transit" ? "deep" : "soft"}
+    />
+  );
+}
+
 function missingLabel(row: StockTransferTableRow): string | null {
   if (row.received === null || row.received >= row.units) return null;
   const missing = row.units - row.received;
@@ -65,6 +75,7 @@ export function StockTransfersTable({ rows }: { rows: StockTransferTableRow[] })
                 prefetch={false}
                 className="flex items-center gap-3 py-4"
               >
+                <TransferTile status={row.status} />
                 <span className="min-w-0 flex-1">
                   <span
                     className={`block text-body font-medium ${panelStrongClass}`}
@@ -72,12 +83,13 @@ export function StockTransfersTable({ rows }: { rows: StockTransferTableRow[] })
                     <TransferRoute from={row.from} to={row.to} />
                   </span>
                   <span className={captionClass}>
-                    {row.day} · {row.time} · {row.units} und.
+                    {row.day} · {row.time}
                   </span>
                   <span
                     className={`mt-1.5 flex flex-wrap gap-x-3 text-body ${panelStrongClass}`}
                   >
                     <StockTransferStatus status={row.status} />
+                    <span className={panelMutedClass}>{row.units} und.</span>
                     {missing ? (
                       <span className={panelMutedClass}>{missing}</span>
                     ) : null}
@@ -131,12 +143,15 @@ export function StockTransfersTable({ rows }: { rows: StockTransferTableRow[] })
                 className={panelRowClass}
               >
                 <td className={tdClass}>
-                  <span
-                    className={`block text-body font-medium ${panelStrongClass}`}
-                  >
-                    <TransferRoute from={row.from} to={row.to} />
+                  <span className="flex items-center gap-3.5">
+                    <TransferTile status={row.status} />
+                    <span className="min-w-0">
+                      <span className={`block text-body font-medium ${panelStrongClass}`}>
+                        <TransferRoute from={row.from} to={row.to} />
+                      </span>
+                      <span className={captionClass}>{row.code}</span>
+                    </span>
                   </span>
-                  <span className={captionClass}>{row.code}</span>
                 </td>
                 <td className={`${tdClass} whitespace-nowrap`}>
                   <span

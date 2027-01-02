@@ -94,6 +94,7 @@ export default async function AdminTrasladosPage({
   return (
     <div className="flex w-full min-w-0 max-w-none flex-col gap-4">
       <AdminModuleHeader
+        compactOnPhone
         icon="traslados"
         title="Traslados"
         branchName={perm.branchContext.active.name}
@@ -111,7 +112,7 @@ export default async function AdminTrasladosPage({
             {canCreate ? (
               <Link
                 href="/admin/traslados/nuevo"
-                className={`${adminToolbarBtnBaseClass} ${adminToolbarBtnIdleClass}`}
+                className={`${adminToolbarBtnBaseClass} ${adminToolbarBtnIdleClass} max-sm:hidden`}
               >
                 + Nuevo traslado
               </Link>

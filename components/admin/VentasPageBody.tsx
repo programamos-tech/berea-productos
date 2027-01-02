@@ -196,6 +196,7 @@ export async function VentasPageShell({
   return (
     <div className="flex w-full min-w-0 flex-col gap-3 pb-8">
       <AdminModuleHeader
+        compactOnPhone
         icon="ventas"
         title="Ventas"
         branchName={perm?.branchContext?.active.name}

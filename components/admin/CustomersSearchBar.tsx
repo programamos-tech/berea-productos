@@ -3,6 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Search } from "lucide-react";
+import { ListFilters } from "@/components/admin/ListFilters";
 
 const fieldClass =
   "h-11 w-full min-w-0 rounded-lg border border-zinc-300 bg-white text-base text-zinc-900 transition-colors placeholder:text-zinc-500 focus:border-[var(--admin-coral)] focus:outline-none focus:ring-1 focus:ring-[var(--admin-coral)] sm:text-[15px] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-400";
@@ -90,24 +91,32 @@ export function CustomersSearchBar({
   }, [q, pushQuery, searchParams]);
 
   return (
-    <div className="grid grid-cols-2 gap-2 lg:flex">
-      <div className="relative col-span-2 min-w-0 lg:flex-1">
-        <Search
-          className="pointer-events-none absolute left-3.5 top-1/2 size-[18px] -translate-y-1/2 text-zinc-500 dark:text-zinc-400"
-          strokeWidth={1.65}
-          aria-hidden
-        />
-        <input
-          name="q"
-          type="search"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Nombre, documento, correo o teléfono"
-          className={`${fieldClass} pl-10 pr-3`}
-          autoComplete="off"
-          aria-label="Buscar clientes"
-        />
-      </div>
+    <ListFilters
+      className="sm:grid-cols-2 sm:gap-2 lg:flex"
+      activeCount={Number(kind !== "all") + Number(activity !== "all")}
+      clearHref={
+        initialQ ? `${pathname}?q=${encodeURIComponent(initialQ)}` : pathname
+      }
+      search={
+        <div className="relative min-w-0 sm:col-span-2 lg:flex-1">
+          <Search
+            className="pointer-events-none absolute left-3.5 top-1/2 size-[18px] -translate-y-1/2 text-zinc-500 dark:text-zinc-400"
+            strokeWidth={1.65}
+            aria-hidden
+          />
+          <input
+            name="q"
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Nombre, documento, correo o teléfono"
+            className={`${fieldClass} pl-10 pr-3`}
+            autoComplete="off"
+            aria-label="Buscar clientes"
+          />
+        </div>
+      }
+    >
       <select
         name="kind"
         value={kind}
@@ -139,6 +148,6 @@ export function CustomersSearchBar({
         <option value="inactive">Inactivos</option>
         <option value="never">Sin compras</option>
       </select>
-    </div>
+    </ListFilters>
   );
 }

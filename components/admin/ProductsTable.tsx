@@ -1,8 +1,16 @@
 import Link from "next/link";
 import { ClickableTableRow } from "@/components/admin/ClickableTableRow";
+import { IconTile } from "@/components/admin/IconTile";
 import { ProductStockStatus } from "@/components/admin/ProductStockStatus";
 import { ProductTableActions } from "@/components/admin/ProductTableActions";
-import { StaticCopCents, StaticInteger } from "@/components/admin/ReportsAnimatedFigures";
+import {
+  StaticCopCents,
+  StaticInteger,
+} from "@/components/admin/ReportsAnimatedFigures";
+import {
+  getCategoryIconComponent,
+  resolveCategoryIconKey,
+} from "@/lib/category-icons";
 import {
   panelMutedClass,
   panelRowClass,
@@ -15,6 +23,7 @@ export type ProductsTableRow = {
   name: string;
   code: string;
   categoryName: string | null;
+  categoryIcon: string | null;
   publicPriceCents: number;
   /** Stock en la sucursal activa. */
   stock: number;
@@ -50,6 +59,11 @@ export function ProductsTable({
       />
     </div>
   );
+  const tile = (p: ProductsTableRow) => (
+    <IconTile
+      icon={getCategoryIconComponent(resolveCategoryIconKey(p.categoryIcon))}
+    />
+  );
   const nameClass = `line-clamp-2 break-words text-body font-medium ${panelStrongClass}`;
   const secondLine = (p: ProductsTableRow) => (
     <span className={`mt-0.5 block text-caption ${panelMutedClass}`}>
@@ -63,36 +77,41 @@ export function ProductsTable({
         {rows.map((p) => (
           <li
             key={p.id}
-            className={`relative py-4 first:border-t-0 ${panelRowClass}`}
+            className={`relative flex gap-3 py-4 first:border-t-0 ${panelRowClass}`}
           >
-            <div className="flex items-start justify-between gap-4">
-              <div className="min-w-0 flex-1">
-                <Link
-                  href={`/admin/products/${p.id}`}
-                  prefetch={false}
-                  className={`${nameClass} ${rowLinkClass}`}
+            {tile(p)}
+            <div className="min-w-0 flex-1">
+              <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0 flex-1">
+                  <Link
+                    href={`/admin/products/${p.id}`}
+                    prefetch={false}
+                    className={`${nameClass} ${rowLinkClass}`}
+                  >
+                    {p.name}
+                  </Link>
+                  {secondLine(p)}
+                </div>
+                <span
+                  className={`shrink-0 text-body font-medium tabular-nums ${panelStrongClass}`}
                 >
-                  {p.name}
-                </Link>
-                {secondLine(p)}
-              </div>
-              <span
-                className={`shrink-0 text-body font-medium tabular-nums ${panelStrongClass}`}
-              >
-                <StaticCopCents cents={p.publicPriceCents} />
-              </span>
-            </div>
-            <div className="mt-1 flex min-h-11 items-center justify-between gap-3">
-              <span className={`flex items-baseline gap-3 text-body ${panelStrongClass}`}>
-                <span>
-                  <span className="font-medium tabular-nums">
-                    <StaticInteger value={p.stock} />
-                  </span>{" "}
-                  <span className={panelMutedClass}>und.</span>
+                  <StaticCopCents cents={p.publicPriceCents} />
                 </span>
-                <ProductStockStatus stock={p.stock} />
-              </span>
-              {hasActions ? <div className="-mr-3">{actions(p)}</div> : null}
+              </div>
+              <div className="mt-1 flex min-h-11 items-center justify-between gap-3">
+                <span
+                  className={`flex items-baseline gap-3 text-body ${panelStrongClass}`}
+                >
+                  <span>
+                    <span className="font-medium tabular-nums">
+                      <StaticInteger value={p.stock} />
+                    </span>{" "}
+                    <span className={panelMutedClass}>und.</span>
+                  </span>
+                  <ProductStockStatus stock={p.stock} />
+                </span>
+                {hasActions ? <div className="-mr-3">{actions(p)}</div> : null}
+              </div>
             </div>
           </li>
         ))}
@@ -129,8 +148,13 @@ export function ProductsTable({
               className={panelRowClass}
             >
               <td className={tdClass}>
-                <span className={nameClass}>{p.name}</span>
-                {secondLine(p)}
+                <span className="flex items-center gap-3.5">
+                  {tile(p)}
+                  <span className="min-w-0">
+                    <span className={nameClass}>{p.name}</span>
+                    {secondLine(p)}
+                  </span>
+                </span>
               </td>
               <td
                 className={`${tdClass} text-right text-heading font-medium tabular-nums ${panelStrongClass}`}

@@ -59,6 +59,7 @@ export default async function AdminKitsPage({
   return (
     <div className="flex w-full min-w-0 max-w-none flex-col gap-4">
       <AdminModuleHeader
+        compactOnPhone
         icon="kits"
         title="Kits"
         branchName={perm?.branchContext?.active.name}
@@ -80,7 +81,7 @@ export default async function AdminKitsPage({
             {canEdit ? (
               <Link
                 href="/admin/kits/nuevo"
-                className={`${adminToolbarBtnBaseClass} ${adminToolbarBtnIdleClass}`}
+                className={`${adminToolbarBtnBaseClass} ${adminToolbarBtnIdleClass} max-sm:hidden`}
               >
                 + Nuevo kit
               </Link>

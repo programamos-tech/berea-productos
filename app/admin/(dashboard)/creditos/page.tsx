@@ -57,6 +57,7 @@ export default async function AdminCreditosPage({ searchParams }: Props) {
   return (
     <div className="flex w-full min-w-0 max-w-none flex-col gap-4">
       <AdminModuleHeader
+        compactOnPhone
         icon="creditos"
         title="Créditos"
         branchName={perm?.branchContext?.active.name}

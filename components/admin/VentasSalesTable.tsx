@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { StaticCopCents } from "@/components/admin/ReportsAnimatedFigures";
+import { PaymentTile } from "@/components/admin/IconTile";
 import { StatusDot, type StatusDotTone } from "@/components/admin/StatusDot";
 import {
   formatVentaFecha,
@@ -38,7 +39,7 @@ const statusTone: Record<string, StatusDotTone> = {
   quotation: "gray",
 };
 
-const tdClass = "py-4 pr-4 align-middle";
+const tdClass = "py-3 pr-4 align-middle";
 
 export function VentasSalesTable({
   rows,
@@ -58,36 +59,42 @@ export function VentasSalesTable({
     );
   }
 
-  const items = rows.map((row) => ({
-    id: row.id,
-    href: orderListReturnHref
-      ? `/admin/orders/${row.id}?returnTo=${encodeURIComponent(orderListReturnHref)}`
-      : `/admin/orders/${row.id}`,
-    number: ventaNumeroReferencia(row.id, row.wompi_transaction_id ?? null),
-    customer: row.customer_name,
-    payment: isPosQuotation(row.wompi_reference)
+  const items = rows.map((row) => {
+    const payment = isPosQuotation(row.wompi_reference)
       ? "Sin pago"
       : ventaFormaPagoLabel(row.wompi_reference, {
           checkoutPaymentMethod: row.checkout_payment_method,
-        }),
-    status: (
-      <StatusDot tone={statusTone[row.status] ?? "gray"}>
-        {ventaEstadoBadge(row.status).label}
-      </StatusDot>
-    ),
-    date: formatVentaFecha(row.created_at),
-    total: (
-      <span
-        className={
-          row.status === "cancelled"
-            ? `line-through ${panelMutedClass}`
-            : `font-medium ${panelStrongClass}`
-        }
-      >
-        <StaticCopCents cents={Number(row.total_cents ?? 0)} />
-      </span>
-    ),
-  }));
+        });
+    return {
+      id: row.id,
+      href: orderListReturnHref
+        ? `/admin/orders/${row.id}?returnTo=${encodeURIComponent(orderListReturnHref)}`
+        : `/admin/orders/${row.id}`,
+      number: ventaNumeroReferencia(row.id, row.wompi_transaction_id ?? null),
+      customer: row.customer_name,
+      payment,
+      tile: (
+        <PaymentTile payment={payment} cancelled={row.status === "cancelled"} />
+      ),
+      status: (
+        <StatusDot tone={statusTone[row.status] ?? "gray"}>
+          {ventaEstadoBadge(row.status).label}
+        </StatusDot>
+      ),
+      date: formatVentaFecha(row.created_at),
+      total: (
+        <span
+          className={
+            row.status === "cancelled"
+              ? `line-through ${panelMutedClass}`
+              : `font-medium ${panelStrongClass}`
+          }
+        >
+          <StaticCopCents cents={Number(row.total_cents ?? 0)} />
+        </span>
+      ),
+    };
+  });
 
   return (
     <>
@@ -97,11 +104,14 @@ export function VentasSalesTable({
             <Link
               href={v.href}
               prefetch={false}
-              className="flex items-start justify-between gap-3 py-3.5"
+              className="flex items-center gap-3 py-3.5"
               aria-label={`Ver factura ${v.number}, ${v.customer}`}
             >
-              <span className="min-w-0">
-                <span className={`block truncate text-[15px] ${panelStrongClass}`}>
+              {v.tile}
+              <span className="min-w-0 flex-1">
+                <span
+                  className={`block truncate text-[15px] font-medium ${panelStrongClass}`}
+                >
                   {v.customer}
                 </span>
                 <span className={`mt-0.5 block text-sm ${panelMutedClass}`}>
@@ -141,25 +151,36 @@ export function VentasSalesTable({
                 className={`cursor-pointer transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-900/60 ${panelRowClass}`}
                 onClick={() => router.push(v.href)}
               >
-                <td className={`${tdClass} whitespace-nowrap ${panelMutedClass}`}>
-                  <Link
-                    href={v.href}
-                    prefetch={false}
-                    onClick={(e) => e.stopPropagation()}
-                    className="underline-offset-2 hover:underline"
-                    aria-label={`Ver factura ${v.number}, ${v.customer}`}
-                  >
-                    {v.number}
-                  </Link>
+                <td
+                  className={`${tdClass} whitespace-nowrap ${panelMutedClass}`}
+                >
+                  <span className="flex items-center gap-3.5">
+                    {v.tile}
+                    <Link
+                      href={v.href}
+                      prefetch={false}
+                      onClick={(e) => e.stopPropagation()}
+                      className="underline-offset-2 hover:underline"
+                      aria-label={`Ver factura ${v.number}, ${v.customer}`}
+                    >
+                      {v.number}
+                    </Link>
+                  </span>
                 </td>
-                <td className={`${tdClass} max-w-[16rem] truncate ${panelStrongClass}`}>
+                <td
+                  className={`${tdClass} max-w-[16rem] truncate ${panelStrongClass}`}
+                >
                   {v.customer}
                 </td>
-                <td className={`${tdClass} whitespace-nowrap ${panelMutedClass}`}>
+                <td
+                  className={`${tdClass} whitespace-nowrap ${panelMutedClass}`}
+                >
                   {v.payment}
                 </td>
                 <td className={`${tdClass} ${panelStrongClass}`}>{v.status}</td>
-                <td className={`${tdClass} whitespace-nowrap ${panelMutedClass}`}>
+                <td
+                  className={`${tdClass} whitespace-nowrap ${panelMutedClass}`}
+                >
                   {v.date}
                 </td>
                 <td className={`${tdClass} whitespace-nowrap !pr-0 text-right`}>

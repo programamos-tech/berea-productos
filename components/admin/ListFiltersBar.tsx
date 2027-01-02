@@ -63,12 +63,12 @@ export function ListFiltersBar({
     <div
       className={
         options
-          ? "grid grid-cols-[minmax(0,1fr)_9.5rem] gap-3 md:grid-cols-[minmax(0,1fr)_14rem]"
+          ? "grid grid-cols-[minmax(0,1fr)_9.5rem] gap-2 sm:gap-3 md:grid-cols-[minmax(0,1fr)_14rem]"
           : undefined
       }
     >
       <label className="min-w-0">
-        <span className={panelLabelClass}>Buscar</span>
+        <span className={`${panelLabelClass} max-sm:sr-only`}>Buscar</span>
         <input
           type="search"
           value={q}
@@ -80,7 +80,7 @@ export function ListFiltersBar({
       </label>
       {options ? (
         <label className="min-w-0">
-          <span className={panelLabelClass}>Estado</span>
+          <span className={`${panelLabelClass} max-sm:sr-only`}>Estado</span>
           <select
             value={estado}
             onChange={(e) =>

@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Truck } from "lucide-react";
 import { ClickableTableRow } from "@/components/admin/ClickableTableRow";
+import { IconTile } from "@/components/admin/IconTile";
 import { formatCop } from "@/lib/money";
 import {
   panelMutedClass,
@@ -28,6 +29,9 @@ function ordersLabel(count: number): string {
 export function SuppliersTable({ rows }: { rows: SupplierTableRow[] }) {
   const owes = (row: SupplierTableRow) =>
     row.pendingCents > 0 ? formatCop(row.pendingCents) : "Al día";
+  const tile = (row: SupplierTableRow) => (
+    <IconTile icon={Truck} tone={row.pendingCents > 0 ? "deep" : "soft"} />
+  );
   const owesClass = (row: SupplierTableRow) =>
     row.pendingCents > 0 ? `font-medium ${panelStrongClass}` : panelMutedClass;
 
@@ -36,19 +40,32 @@ export function SuppliersTable({ rows }: { rows: SupplierTableRow[] }) {
       <ul role="list" className="md:hidden">
         {rows.map((row) => (
           <li key={row.id} className={`first:border-t-0 ${panelRowClass}`}>
-            <Link href={`/admin/proveedores/${row.id}`} prefetch={false} className="block py-4">
-              <span className="flex items-start justify-between gap-3">
+            <Link
+              href={`/admin/proveedores/${row.id}`}
+              prefetch={false}
+              className="flex items-center gap-3 py-4"
+            >
+              {tile(row)}
+              <span className="min-w-0 flex-1">
+                <span className="flex items-start justify-between gap-3">
+                  <span
+                    className={`min-w-0 break-words text-body font-medium ${panelStrongClass}`}
+                  >
+                    {row.name}
+                  </span>
+                  <span
+                    className={`shrink-0 text-body tabular-nums ${owesClass(row)}`}
+                  >
+                    {owes(row)}
+                  </span>
+                </span>
                 <span
-                  className={`min-w-0 break-words text-body font-medium ${panelStrongClass}`}
+                  className={`mt-0.5 block text-caption ${panelMutedClass}`}
                 >
-                  {row.name}
+                  {[row.contact, ordersLabel(row.orderCount)]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </span>
-                <span className={`shrink-0 text-body tabular-nums ${owesClass(row)}`}>
-                  {owes(row)}
-                </span>
-              </span>
-              <span className={`mt-0.5 block text-caption ${panelMutedClass}`}>
-                {[row.contact, ordersLabel(row.orderCount)].filter(Boolean).join(" · ")}
               </span>
             </Link>
           </li>
@@ -81,13 +98,20 @@ export function SuppliersTable({ rows }: { rows: SupplierTableRow[] }) {
               className={panelRowClass}
             >
               <td className={tdClass}>
-                <span
-                  className={`line-clamp-2 break-words text-body font-medium ${panelStrongClass}`}
-                >
-                  {row.name}
-                </span>
-                <span className={`mt-0.5 block text-caption ${panelMutedClass}`}>
-                  {row.contact || "Sin datos de contacto"}
+                <span className="flex items-center gap-3.5">
+                  {tile(row)}
+                  <span className="min-w-0">
+                    <span
+                      className={`line-clamp-2 break-words text-body font-medium ${panelStrongClass}`}
+                    >
+                      {row.name}
+                    </span>
+                    <span
+                      className={`mt-0.5 block text-caption ${panelMutedClass}`}
+                    >
+                      {row.contact || "Sin datos de contacto"}
+                    </span>
+                  </span>
                 </span>
               </td>
               <td

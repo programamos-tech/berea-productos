@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Lock, LockOpen } from "lucide-react";
 import { Suspense } from "react";
 import { unstable_noStore as noStore } from "next/cache";
 import { CashRegisterFiltersBar } from "@/components/admin/CashRegisterFiltersBar";
 import { CashRegisterPageChrome } from "@/components/admin/CashRegisterPageChrome";
 import { CashDifference } from "@/components/admin/CashRegisterForms";
 import { ClickableTableRow } from "@/components/admin/ClickableTableRow";
+import { IconTile } from "@/components/admin/IconTile";
 import { AdminPagination } from "@/components/admin/AdminPagination";
 import { StaticCopCents } from "@/components/admin/ReportsAnimatedFigures";
 import { StatusDot } from "@/components/admin/StatusDot";
@@ -63,6 +64,11 @@ function errorMessage(code: string | undefined): string | null {
     default:
       return null;
   }
+}
+
+/** Candado cerrado para los cierres y abierto para la caja de hoy. */
+function CashDayTile({ open }: { open: boolean }) {
+  return <IconTile icon={open ? LockOpen : Lock} tone={open ? "deep" : "soft"} />;
 }
 
 function MoneyCell({ cents }: { cents: number | null | undefined }) {
@@ -294,14 +300,16 @@ export default async function AdminCajaPage({
           <ul role="list" className="md:hidden">
             {recent.map((s) => {
               const day = prettyReportDayLabel(s.business_day);
+              const tile = <CashDayTile open={s.status === "open"} />;
               const body = (
                 <>
+                  {tile}
                   <span className="min-w-0 flex-1">
                     <span className={`block text-body font-medium ${panelStrongClass}`}>
                       {day}
                     </span>
                     <span className={`mt-0.5 block truncate text-caption ${panelMutedClass}`}>
-                      {prettyReportWeekdayLabel(s.business_day, today)} ·{" "}
+                      {prettyReportWeekdayLabel(s.business_day, today).split(",")[0]} ·{" "}
                       {s.status === "open"
                         ? "Abierta"
                         : ((s.closed_by && profileLabel.get(s.closed_by)) ??
@@ -316,16 +324,16 @@ export default async function AdminCajaPage({
                     ) : null}
                   </span>
                   <span className="shrink-0 text-right">
-                    <span className={`block text-body font-medium ${panelStrongClass}`}>
-                      {s.counted_cash_cents != null ? (
-                        <StaticCopCents cents={s.counted_cash_cents} />
-                      ) : (
-                        "—"
-                      )}
-                    </span>
-                    <span className={`mt-0.5 block text-caption ${panelMutedClass}`}>
-                      efectivo contado
-                    </span>
+                    {s.counted_cash_cents != null ? (
+                      <>
+                        <span className={`block text-body font-medium ${panelStrongClass}`}>
+                          <StaticCopCents cents={s.counted_cash_cents} />
+                        </span>
+                        <span className={`mt-0.5 block text-caption ${panelMutedClass}`}>
+                          contado
+                        </span>
+                      </>
+                    ) : null}
                     {s.cash_difference_cents != null ? (
                       <span className={`mt-0.5 block text-body ${panelStrongClass}`}>
                         <CashDifference diff={s.cash_difference_cents} />
@@ -378,11 +386,16 @@ export default async function AdminCajaPage({
                   const cells = (
                     <>
                       <td className="whitespace-nowrap py-3 pr-5">
-                        <span className={`block font-medium ${panelStrongClass}`}>
-                          {day}
-                        </span>
-                        <span className={`block text-caption ${panelMutedClass}`}>
-                          {prettyReportWeekdayLabel(s.business_day, today)}
+                        <span className="flex items-center gap-3.5">
+                          <CashDayTile open={s.status === "open"} />
+                          <span>
+                            <span className={`block font-medium ${panelStrongClass}`}>
+                              {day}
+                            </span>
+                            <span className={`block text-caption ${panelMutedClass}`}>
+                              {prettyReportWeekdayLabel(s.business_day, today)}
+                            </span>
+                          </span>
                         </span>
                       </td>
                       <td className="w-full max-w-0 py-3 pr-4">

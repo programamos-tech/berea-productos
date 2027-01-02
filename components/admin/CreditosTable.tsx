@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, HandCoins } from "lucide-react";
 import { ClickableTableRow } from "@/components/admin/ClickableTableRow";
 import { CreditProgress, CreditStatus } from "@/components/admin/CreditStatus";
+import { IconTile } from "@/components/admin/IconTile";
 import { StaticCopCents } from "@/components/admin/ReportsAnimatedFigures";
 import type { CreditListRow } from "@/lib/admin-order-credits";
 import { dayAndAge } from "@/lib/day-age";
@@ -39,43 +40,72 @@ export function CreditosTable({
     };
   });
 
+  const tile = (row: CreditListRow) => (
+    <IconTile
+      icon={HandCoins}
+      tone={
+        row.uiStatus === "cancelled"
+          ? "muted"
+          : row.pendingCents > 0
+            ? "deep"
+            : "soft"
+      }
+    />
+  );
+
   return (
     <>
       <ul role="list" className="md:hidden">
         {list.map((row) => (
           <li key={row.id} className={`first:border-t-0 ${panelRowClass}`}>
-            <Link href={hrefFor(row)} prefetch={false} className="block py-4">
-              <span className="flex items-start justify-between gap-3">
-                <span
-                  className={`min-w-0 break-words text-body font-medium ${panelStrongClass}`}
-                >
-                  {row.customerName}
-                </span>
-                <span
-                  className={`shrink-0 text-body font-medium tabular-nums ${panelStrongClass}`}
-                >
-                  {row.uiStatus === "cancelled" ? "—" : <StaticCopCents cents={row.pendingCents} />}
-                </span>
-              </span>
-              <span className={`mt-0.5 ${captionClass}`}>
-                Factura {row.reference}
-                {row.sold ? ` · ${row.sold.day}` : ""}
-              </span>
-              <span className="mt-2.5 block">
-                <CreditProgress paidCents={row.paidCents} totalCents={row.totalCents} />
-              </span>
-              <span className={`mt-1.5 flex flex-wrap justify-between gap-x-3 text-caption ${panelMutedClass}`}>
-                <span>
-                  Abonó <StaticCopCents cents={row.paidCents} /> de{" "}
-                  <StaticCopCents cents={row.totalCents} />
-                </span>
-                {showStatus ? (
-                  <span className={panelStrongClass}>
-                    <CreditStatus status={row.uiStatus} />
+            <Link
+              href={hrefFor(row)}
+              prefetch={false}
+              className="flex items-start gap-3 py-4"
+            >
+              {tile(row)}
+              <span className="min-w-0 flex-1">
+                <span className="flex items-start justify-between gap-3">
+                  <span
+                    className={`min-w-0 break-words text-body font-medium ${panelStrongClass}`}
+                  >
+                    {row.customerName}
                   </span>
-                ) : (
-                  <span>{row.last ? row.last.ago : "Sin abonos"}</span>
-                )}
+                  <span
+                    className={`shrink-0 text-body font-medium tabular-nums ${panelStrongClass}`}
+                  >
+                    {row.uiStatus === "cancelled" ? (
+                      "—"
+                    ) : (
+                      <StaticCopCents cents={row.pendingCents} />
+                    )}
+                  </span>
+                </span>
+                <span className={`mt-0.5 ${captionClass}`}>
+                  Factura {row.reference}
+                  {row.sold ? ` · ${row.sold.day}` : ""}
+                </span>
+                <span className="mt-2.5 block">
+                  <CreditProgress
+                    paidCents={row.paidCents}
+                    totalCents={row.totalCents}
+                  />
+                </span>
+                <span
+                  className={`mt-1.5 flex flex-wrap justify-between gap-x-3 text-caption ${panelMutedClass}`}
+                >
+                  <span>
+                    Abonó <StaticCopCents cents={row.paidCents} /> de{" "}
+                    <StaticCopCents cents={row.totalCents} />
+                  </span>
+                  {showStatus ? (
+                    <span className={panelStrongClass}>
+                      <CreditStatus status={row.uiStatus} />
+                    </span>
+                  ) : (
+                    <span>{row.last ? row.last.ago : "Sin abonos"}</span>
+                  )}
+                </span>
               </span>
             </Link>
           </li>
@@ -116,18 +146,25 @@ export function CreditosTable({
               className={panelRowClass}
             >
               <td className={tdClass}>
-                <span
-                  className={`line-clamp-2 break-words text-body font-medium ${panelStrongClass}`}
-                >
-                  {row.customerName}
-                </span>
-                <span className={`mt-0.5 ${captionClass}`}>
-                  Factura {row.reference}
-                  {row.sold ? ` · ${row.sold.day}` : ""}
+                <span className="flex items-center gap-3.5">
+                  {tile(row)}
+                  <span className="min-w-0">
+                    <span
+                      className={`line-clamp-2 break-words text-body font-medium ${panelStrongClass}`}
+                    >
+                      {row.customerName}
+                    </span>
+                    <span className={`mt-0.5 ${captionClass}`}>
+                      Factura {row.reference}
+                      {row.sold ? ` · ${row.sold.day}` : ""}
+                    </span>
+                  </span>
                 </span>
               </td>
               <td className={tdClass}>
-                <span className={`block whitespace-nowrap text-body ${panelStrongClass}`}>
+                <span
+                  className={`block whitespace-nowrap text-body ${panelStrongClass}`}
+                >
                   {row.last ? row.last.ago : "Sin abonos"}
                 </span>
                 <span className={`mt-0.5 ${captionClass}`}>
@@ -139,9 +176,13 @@ export function CreditosTable({
                 </span>
               </td>
               <td className={tdClass}>
-                <span className={`block text-body tabular-nums ${panelStrongClass}`}>
+                <span
+                  className={`block text-body tabular-nums ${panelStrongClass}`}
+                >
                   <StaticCopCents cents={row.paidCents} />{" "}
-                  <span className={`whitespace-nowrap text-caption ${panelMutedClass}`}>
+                  <span
+                    className={`whitespace-nowrap text-caption ${panelMutedClass}`}
+                  >
                     de <StaticCopCents cents={row.totalCents} />
                   </span>
                 </span>
@@ -160,7 +201,11 @@ export function CreditosTable({
               <td
                 className={`${tdClass} whitespace-nowrap text-right text-heading font-medium tabular-nums ${panelStrongClass}`}
               >
-                {row.uiStatus === "cancelled" ? "—" : <StaticCopCents cents={row.pendingCents} />}
+                {row.uiStatus === "cancelled" ? (
+                  "—"
+                ) : (
+                  <StaticCopCents cents={row.pendingCents} />
+                )}
               </td>
               <td className="py-3.5 align-middle">
                 <ChevronRight

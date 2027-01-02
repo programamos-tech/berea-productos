@@ -3,6 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Search } from "lucide-react";
+import { ListFilters } from "@/components/admin/ListFilters";
 import { AdminPeriodFilter } from "@/components/admin/AdminPeriodFilter";
 import { panelInputClass, panelMutedClass } from "@/lib/panel-styles";
 
@@ -54,7 +55,8 @@ export function CashRegisterFiltersBar({
   const [q, setQ] = useState(initialQ);
   const [from, setFrom] = useState(initialFrom);
   const [to, setTo] = useState(initialTo);
-  const status = (searchParams.get("status") ?? initialStatus) as CajaStatusFilter;
+  const status = (searchParams.get("status") ??
+    initialStatus) as CajaStatusFilter;
 
   useEffect(() => {
     setQ(searchParams.get("q") ?? "");
@@ -87,24 +89,32 @@ export function CashRegisterFiltersBar({
     status === "open" || status === "closed" ? status : "all";
 
   return (
-    <div className="grid grid-cols-2 gap-2 lg:flex lg:flex-wrap">
-      <div className="relative col-span-2 min-w-0 lg:flex-1">
-        <Search
-          className={`pointer-events-none absolute left-3.5 top-1/2 size-[18px] -translate-y-1/2 ${panelMutedClass}`}
-          strokeWidth={1.65}
-          aria-hidden
-        />
-        <input
-          name="q"
-          type="search"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Nota o día (AAAA-MM-DD)"
-          className={`${panelInputClass} !pl-10`}
-          autoComplete="off"
-          aria-label="Buscar cierres por día o nota"
-        />
-      </div>
+    <ListFilters
+      className="sm:grid-cols-2 sm:gap-2 lg:flex lg:flex-wrap"
+      activeCount={Number(Boolean(from || to)) + Number(statusValue !== "all")}
+      clearHref={
+        initialQ ? `${pathname}?q=${encodeURIComponent(initialQ)}` : pathname
+      }
+      search={
+        <div className="relative min-w-0 sm:col-span-2 lg:flex-1">
+          <Search
+            className={`pointer-events-none absolute left-3.5 top-1/2 size-[18px] -translate-y-1/2 ${panelMutedClass}`}
+            strokeWidth={1.65}
+            aria-hidden
+          />
+          <input
+            name="q"
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Nota o día"
+            className={`${panelInputClass} !pl-10`}
+            autoComplete="off"
+            aria-label="Buscar cierres por día o nota"
+          />
+        </div>
+      }
+    >
       <AdminPeriodFilter
         today={today}
         from={from}
@@ -128,6 +138,6 @@ export function CashRegisterFiltersBar({
         <option value="open">Abierta</option>
         <option value="closed">Cerrada</option>
       </select>
-    </div>
+    </ListFilters>
   );
 }

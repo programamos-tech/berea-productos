@@ -120,6 +120,7 @@ export default async function AdminProveedoresPage({ searchParams }: Props) {
   return (
     <div className="flex w-full min-w-0 max-w-none flex-col gap-4">
       <AdminModuleHeader
+        compactOnPhone
         icon="proveedores"
         title="Proveedores"
         branchName={perm?.branchContext?.active.name}
@@ -132,7 +133,7 @@ export default async function AdminProveedoresPage({ searchParams }: Props) {
               </Link>
               <Link
                 href="/admin/proveedores/nueva-orden"
-                className={`${panelPrimaryBtnClass} h-11`}
+                className={`${panelPrimaryBtnClass} h-11 max-sm:hidden`}
               >
                 Nueva orden
               </Link>

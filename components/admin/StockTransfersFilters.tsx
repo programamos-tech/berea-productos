@@ -11,10 +11,10 @@ export function StockTransfersFilters({ q, status }: Props) {
   return (
     <form
       action="/admin/traslados"
-      className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_13rem]"
+      className="grid grid-cols-[minmax(0,1fr)_9.5rem] gap-2 sm:grid-cols-[minmax(0,1fr)_13rem] sm:gap-3"
     >
       <div className="min-w-0">
-        <label htmlFor="traslados-q" className={adminFilterLabelClass}>
+        <label htmlFor="traslados-q" className={`${adminFilterLabelClass} max-sm:sr-only`}>
           Buscar
         </label>
         <input
@@ -29,7 +29,7 @@ export function StockTransfersFilters({ q, status }: Props) {
         />
       </div>
       <div className="min-w-0">
-        <label htmlFor="traslados-status" className={adminFilterLabelClass}>
+        <label htmlFor="traslados-status" className={`${adminFilterLabelClass} max-sm:sr-only`}>
           Estado
         </label>
         <select

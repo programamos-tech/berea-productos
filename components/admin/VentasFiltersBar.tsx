@@ -3,6 +3,7 @@
 import { RefreshCw, Search } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { ListFilters } from "@/components/admin/ListFilters";
 import { AdminPeriodFilter } from "@/components/admin/AdminPeriodFilter";
 import {
   panelInputClass,
@@ -114,23 +115,35 @@ export function VentasFiltersBar({
   }, [q, pushQuery, searchParams]);
 
   return (
-    <div className="grid grid-cols-2 gap-2 lg:flex lg:flex-wrap">
-      <div className="relative col-span-2 min-w-0 lg:flex-1">
-        <Search
-          className={`pointer-events-none absolute left-3.5 top-1/2 size-[18px] -translate-y-1/2 ${panelMutedClass}`}
-          strokeWidth={1.65}
-          aria-hidden
-        />
-        <input
-          type="search"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Factura o cliente"
-          className={`${panelInputClass} !pl-10`}
-          autoComplete="off"
-          aria-label="Buscar por factura o cliente"
-        />
-      </div>
+    <ListFilters
+      className="sm:grid-cols-2 sm:gap-2 lg:flex lg:flex-wrap"
+      activeCount={
+        Number(Boolean(from || to)) +
+        Number(status !== "all") +
+        Number(payment !== "all")
+      }
+      clearHref={
+        initialQ ? `${pathname}?q=${encodeURIComponent(initialQ)}` : pathname
+      }
+      search={
+        <div className="relative min-w-0 sm:col-span-2 lg:flex-1">
+          <Search
+            className={`pointer-events-none absolute left-3.5 top-1/2 size-[18px] -translate-y-1/2 ${panelMutedClass}`}
+            strokeWidth={1.65}
+            aria-hidden
+          />
+          <input
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Factura o cliente"
+            className={`${panelInputClass} !pl-10`}
+            autoComplete="off"
+            aria-label="Buscar por factura o cliente"
+          />
+        </div>
+      }
+    >
       <AdminPeriodFilter
         today={today}
         from={from}
@@ -173,7 +186,7 @@ export function VentasFiltersBar({
         <option value="credit">Crédito</option>
         <option value="online">En línea</option>
       </select>
-    </div>
+    </ListFilters>
   );
 }
 
@@ -187,7 +200,11 @@ export function VentasRefreshButton() {
       aria-label="Actualizar ventas"
       title="Actualizar"
     >
-      <RefreshCw className="size-[18px] shrink-0" strokeWidth={1.65} aria-hidden />
+      <RefreshCw
+        className="size-[18px] shrink-0"
+        strokeWidth={1.65}
+        aria-hidden
+      />
     </button>
   );
 }

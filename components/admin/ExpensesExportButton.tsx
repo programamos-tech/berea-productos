@@ -67,13 +67,14 @@ export function ExpensesExportButton({
         type="button"
         onClick={() => setOpen((v) => !v)}
         disabled={busy}
-        className="inline-flex h-11 max-w-full items-center gap-2 rounded-lg border border-zinc-300 bg-white px-3.5 text-body font-medium text-zinc-900 transition hover:border-zinc-400 hover:bg-zinc-50 disabled:cursor-wait disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:hover:border-zinc-600 dark:hover:bg-zinc-800"
+        className="inline-flex h-11 max-w-full items-center gap-2 rounded-lg border border-zinc-300 bg-white px-3.5 text-body font-medium text-zinc-900 transition max-sm:w-11 max-sm:justify-center max-sm:px-0 hover:border-zinc-400 hover:bg-zinc-50 disabled:cursor-wait disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:hover:border-zinc-600 dark:hover:bg-zinc-800"
         aria-expanded={open}
         aria-haspopup="dialog"
+        aria-label="Exportar CSV"
       >
         <svg
           viewBox="0 0 24 24"
-          className="size-4 shrink-0 text-zinc-500 dark:text-zinc-400"
+          className="size-5 shrink-0 text-zinc-500 sm:size-4 dark:text-zinc-400"
           fill="none"
           stroke="currentColor"
           strokeWidth={1.75}
@@ -85,7 +86,7 @@ export function ExpensesExportButton({
             strokeLinejoin="round"
           />
         </svg>
-        Exportar CSV
+        <span className="max-sm:hidden">Exportar CSV</span>
       </button>
 
       {open ? (

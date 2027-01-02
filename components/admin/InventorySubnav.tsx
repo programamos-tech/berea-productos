@@ -35,7 +35,7 @@ export function InventorySubnav({
 
   return (
     <div
-      className="flex flex-wrap items-center gap-1.5"
+      className="flex items-center gap-1 rounded-lg bg-zinc-100 p-1 sm:flex-wrap sm:gap-1.5 sm:bg-transparent sm:p-0 dark:bg-zinc-800/80 sm:dark:bg-transparent"
       role="tablist"
       aria-label="Sección de inventario"
     >
@@ -45,10 +45,10 @@ export function InventorySubnav({
           href={tab.href}
           role="tab"
           aria-selected={active === tab.id}
-          className={`${adminToolbarBtnBaseClass} ${
+          className={`${adminToolbarBtnBaseClass} max-sm:h-10 max-sm:flex-1 max-sm:!px-2 ${
             active === tab.id
-              ? adminToolbarBtnActiveClass
-              : adminToolbarBtnIdleClass
+              ? `${adminToolbarBtnActiveClass} max-sm:bg-white max-sm:dark:bg-zinc-950`
+              : `${adminToolbarBtnIdleClass} max-sm:border-transparent max-sm:bg-transparent max-sm:text-zinc-500 max-sm:dark:text-zinc-400`
           }`}
         >
           {tab.label}
