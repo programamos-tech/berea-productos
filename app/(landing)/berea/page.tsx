@@ -23,6 +23,14 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: "https://bereahouse.com/" },
+  // El mismo ícono del panel: la <b> sobre morado en la pestaña y el logo completo en la app.
+  icons: {
+    icon: [
+      { url: "/berea/app-favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/berea/app-favicon-96.png", sizes: "96x96", type: "image/png" },
+    ],
+    apple: [{ url: "/berea/app-apple-180.png", sizes: "180x180", type: "image/png" }],
+  },
   openGraph: {
     type: "website",
     locale: "es_CO",
@@ -34,7 +42,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#ffffff",
+  themeColor: "#171719",
 };
 
 const IMG = "/landing/web";
@@ -114,17 +122,19 @@ export default function BereaLandingPage() {
         Saltar al contenido
       </a>
 
-      <header className="wrap cabecera">
-        <a href="#inicio">
-          <img className="logo" src={`${IMG}/berea-fondo-claro.svg`} alt="Berea, sistemas comerciales" width={149} height={54} />
-        </a>
-        <nav aria-label="Principal">
-          <a className="enlace" href="#tuyo">Arma el tuyo</a>
-          <a className="enlace sobra" href="#trabajo">Cómo trabajamos</a>
-          <a className="enlace sobra" href="#soporte">Soporte</a>
-          <a className="enlace" href={LOGIN_URL}>Entrar a mi sistema</a>
-          <WhatsAppLink className="escribenos">Escríbenos</WhatsAppLink>
-        </nav>
+      <header className="cabecera">
+        <div className="wrap">
+          <a href="#inicio">
+            <img className="logo" src={`${IMG}/berea-fondo-oscuro.svg`} alt="Berea, sistemas comerciales" width={149} height={54} />
+          </a>
+          <nav aria-label="Principal">
+            <a className="enlace" href="#tuyo">Arma el tuyo</a>
+            <a className="enlace sobra" href="#trabajo">Cómo trabajamos</a>
+            <a className="enlace sobra" href="#soporte">Soporte</a>
+            <a className="enlace" href={LOGIN_URL}>Entrar a mi sistema</a>
+            <WhatsAppLink className="escribenos">Escríbenos</WhatsAppLink>
+          </nav>
+        </div>
       </header>
 
       <main id="contenido">

@@ -128,6 +128,11 @@ html:has(.bl) {
 
 /* Cabecera */
 .bl .cabecera {
+  background: var(--negro);
+  color: #fff;
+}
+
+.bl .cabecera .wrap {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -150,7 +155,7 @@ html:has(.bl) {
 }
 
 .bl .enlace:hover {
-  color: #6a3fd1;
+  color: #b79cf6;
 }
 
 .bl .escribenos {
@@ -159,9 +164,14 @@ html:has(.bl) {
   min-height: 46px;
   padding: 0 20px;
   border-radius: 8px;
-  background: var(--negro);
+  background: var(--morado);
   color: #fff;
   font-weight: 600;
+  transition: background 0.15s;
+}
+
+.bl .escribenos:hover {
+  background: #6a3fd1;
 }
 
 /* Inicio */
