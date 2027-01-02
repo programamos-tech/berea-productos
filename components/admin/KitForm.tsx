@@ -144,6 +144,9 @@ export function KitForm({ kit }: { kit?: ProductKitRow }) {
   return (
     <form
       className={`grid pt-6 lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-start lg:gap-10 xl:grid-cols-[minmax(0,1fr)_20rem] xl:gap-14 ${panelRowClass}`}
+      // Si se envía antes de que cargue el JavaScript, React lo retoma por aquí; ya
+      // cargado, onSubmit evita el reinicio de los campos cuando hay un error.
+      action={dispatch}
       onSubmit={(event) => {
         event.preventDefault();
         if (!canSubmit || pending) return;
