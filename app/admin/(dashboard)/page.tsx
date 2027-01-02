@@ -16,6 +16,10 @@ import {
   ReportActivityFeed,
   ReportActivityFeedSkeleton,
 } from "@/components/admin/ReportActivityFeed";
+import {
+  ReportExtrasSection,
+  ReportExtrasSkeleton,
+} from "@/components/admin/ReportExtrasSection";
 import { ReportMonthlyChartsSection } from "@/components/admin/ReportMonthlyChartsSection";
 import {
   currentYearMonthInReportStore,
@@ -180,6 +184,15 @@ export default async function AdminHomePage({ searchParams }: PageProps) {
                   <ReportActivityFeed />
                 </Suspense>
               </section>
+            </div>
+
+            <div className="mt-9 border-t border-zinc-200 pt-8 dark:border-zinc-800">
+              <Suspense
+                key={`extras-${rangeFrom}-${rangeTo}`}
+                fallback={<ReportExtrasSkeleton />}
+              >
+                <ReportExtrasSection from={rangeFrom} to={rangeTo} />
+              </Suspense>
             </div>
           </div>
         </div>
