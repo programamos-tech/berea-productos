@@ -72,7 +72,7 @@ export function AdminMobileBottomNav({
           />
           <div
             id={panelId}
-            className="admin-panel-scroll fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom,0px))] z-[50] max-h-[70dvh] overflow-y-auto rounded-t-2xl border-t border-zinc-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-950"
+            className="admin-panel-scroll fixed inset-x-0 bottom-[calc(3.8125rem+max(0.5rem,env(safe-area-inset-bottom,0px)-0.75rem))] z-[50] max-h-[70dvh] overflow-y-auto rounded-t-2xl border-t border-zinc-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-950"
           >
             <ul aria-label="Más opciones">
               {rest.map((item) => {
@@ -124,10 +124,10 @@ export function AdminMobileBottomNav({
         </>
       ) : null}
       <nav
-        className="fixed inset-x-0 bottom-0 z-[50] border-t border-zinc-200 bg-white pb-[env(safe-area-inset-bottom)] dark:border-zinc-800 dark:bg-zinc-950"
+        className="fixed inset-x-0 bottom-0 z-[50] border-t border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950"
         aria-label="Navegación principal"
       >
-        <div className="flex gap-0.5 p-2">
+        <div className="flex gap-0.5 px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom,0px)-0.75rem)]">
           {tabs.map((item) => {
             const active = adminNavItemActive(pathname, item.href, item);
             return (

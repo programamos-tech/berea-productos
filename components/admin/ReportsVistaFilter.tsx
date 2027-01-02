@@ -91,7 +91,7 @@ export function ReportsVistaFilter({
 
   return (
     <div
-      className={`inline-flex shrink-0 flex-nowrap items-center gap-1 ${busy ? "opacity-90" : ""}`}
+      className={`flex w-full shrink-0 flex-nowrap items-center gap-1 rounded-lg bg-zinc-100 p-1 sm:inline-flex sm:w-auto sm:bg-transparent sm:p-0 dark:bg-zinc-800/80 sm:dark:bg-transparent ${busy ? "opacity-90" : ""}`}
       role="group"
       aria-label="Tipo de reporte"
       aria-busy={busy}
@@ -117,7 +117,7 @@ export function ReportsVistaFilter({
             aria-pressed={active}
             aria-label={opt.label}
             title={opt.hint}
-            className={`${adminToolbarBtnBaseClass} shrink-0 ${active ? adminToolbarBtnActiveClass : "border-transparent text-zinc-500 hover:bg-zinc-50 dark:text-zinc-400 dark:hover:bg-zinc-800"} disabled:cursor-wait`}
+            className={`${adminToolbarBtnBaseClass} max-sm:h-10 max-sm:flex-1 sm:shrink-0 ${active ? `${adminToolbarBtnActiveClass} max-sm:bg-white max-sm:dark:bg-zinc-950` : "border-transparent text-zinc-500 sm:hover:bg-zinc-50 dark:text-zinc-400 dark:hover:bg-zinc-800"} disabled:cursor-wait`}
           >
             <span className="xl:hidden">{shortLabel}</span>
             <span className="hidden xl:inline">{opt.label}</span>

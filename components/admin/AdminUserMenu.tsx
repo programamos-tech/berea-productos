@@ -1,6 +1,7 @@
 "use client";
 
 import { signOutAdmin } from "@/app/actions/admin/auth";
+import { AdminThemeToggle } from "@/components/admin/AdminThemeToggle";
 import { LeaveAccountButton } from "@/components/admin/LeaveAccountButton";
 import { startInstallApp, useInstallApp } from "@/lib/install-app";
 import Link from "next/link";
@@ -74,6 +75,10 @@ export function AdminUserMenu({
             {email ? (
               <p className="truncate text-sm text-zinc-500 dark:text-zinc-400">{email}</p>
             ) : null}
+          </div>
+          <div className="mb-2 flex items-center justify-between rounded-lg border border-zinc-300 py-0.5 pl-3.5 pr-1.5 text-sm font-medium text-zinc-900 sm:hidden dark:border-zinc-600 dark:bg-zinc-800/80 dark:text-zinc-100">
+            Modo claro u oscuro
+            <AdminThemeToggle />
           </div>
           {canInstall ? (
             <button

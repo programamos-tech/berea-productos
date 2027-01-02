@@ -306,7 +306,7 @@ export function AdminGlobalSearch() {
           onFocus={() => setPanelOpen(true)}
           autoComplete="off"
           placeholder="Buscar producto, cliente o factura"
-          className="box-border h-11 w-full min-w-0 border-0 border-b border-transparent bg-transparent pl-8 pr-10 text-field text-zinc-900 transition-colors placeholder:text-zinc-500 focus:border-[var(--admin-coral)] focus:outline-none dark:text-zinc-100 dark:placeholder:text-zinc-400"
+          className={`box-border h-11 w-full min-w-0 text-ellipsis border-0 border-b border-transparent bg-transparent pl-8 ${q.trim() ? "pr-10" : "pr-0"} text-field text-zinc-900 transition-colors placeholder:text-zinc-500 focus:border-[var(--admin-coral)] focus:outline-none dark:text-zinc-100 dark:placeholder:text-zinc-400`}
         />
         {q.trim() ? (
           <button

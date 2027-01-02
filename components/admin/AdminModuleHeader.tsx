@@ -46,10 +46,11 @@ export function AdminModuleHeader({
         </h1>
         {subtitle || branch ? (
           <div className="mt-1.5 text-[15px] text-zinc-500 dark:text-zinc-400 [&_p]:mt-0 [&_p:not(.hidden)]:inline sm:[&_p]:inline">
-            {branch ? <span>{branch}</span> : null}
+            {/* En celular la sucursal ya está arriba, junto al logo. */}
+            {branch ? <span className="max-sm:hidden">{branch}</span> : null}
             {branch && subtitle ? (
               <span
-                className="mx-2 max-sm:[&:has(+*>.hidden)]:hidden"
+                className="mx-2 max-sm:hidden"
                 aria-hidden
               >
                 ·

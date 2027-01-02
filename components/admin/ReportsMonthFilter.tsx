@@ -18,29 +18,6 @@ import { useDismiss } from "@/lib/use-dismiss";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 
-const MONTHS_SHORT = [
-  "ene",
-  "feb",
-  "mar",
-  "abr",
-  "may",
-  "jun",
-  "jul",
-  "ago",
-  "sep",
-  "oct",
-  "nov",
-  "dic",
-] as const;
-
-function mobileMonthLabel(ym: string): string {
-  const match = /^(\d{4})-(\d{2})$/.exec(ym.trim());
-  if (!match) return ym;
-  const month = MONTHS_SHORT[Number(match[2]) - 1];
-  if (!month) return ym;
-  return `${month} ${match[1].slice(2)}`;
-}
-
 export function ReportsMonthFilter({
   selectedYm,
   currentYm,
@@ -102,24 +79,22 @@ export function ReportsMonthFilter({
       ? `${sentenceCase(prettyYearMonthLabel(selectedYm))} · hasta hoy`
       : sentenceCase(prettyYearMonthLabel(selectedYm));
   const summaryShort = sentenceCase(prettyYearMonthLabel(selectedYm));
-  const summaryMobile = mobileMonthLabel(selectedYm);
 
   return (
     <div
       ref={wrapRef}
-      className={`shrink-0 sm:relative transition-opacity ${busy ? "opacity-70" : ""}`}
+      className={`min-w-0 flex-1 sm:relative sm:flex-none sm:shrink-0 transition-opacity ${busy ? "opacity-70" : ""}`}
       aria-busy={busy}
     >
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className={`${adminToolbarBtnBaseClass} ${adminToolbarBtnIdleClass}`}
+        className={`${adminToolbarBtnBaseClass} w-full max-sm:justify-between sm:w-auto ${adminToolbarBtnIdleClass}`}
         aria-expanded={open}
         aria-label={summaryFull}
         title={summaryFull}
       >
-        <span className="min-w-0 truncate sm:hidden">{summaryMobile}</span>
-        <span className="hidden min-w-0 truncate sm:inline">{summaryShort}</span>
+        <span className="min-w-0 truncate">{summaryShort}</span>
         <svg
           viewBox="0 0 24 24"
           className={`size-4 shrink-0 opacity-70 transition ${open ? "rotate-180" : ""}`}

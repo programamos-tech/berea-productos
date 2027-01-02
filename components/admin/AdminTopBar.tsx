@@ -73,12 +73,11 @@ export function AdminTopBar({
         <BranchSwitcher
           active={branchContext.active}
           branches={branchContext.available}
-          align="right"
-          className="ml-auto text-zinc-500 lg:hidden dark:text-zinc-400"
+          className="ml-3 mr-auto text-zinc-500 sm:ml-auto sm:mr-0 lg:hidden dark:text-zinc-400"
         />
 
         <div className="flex shrink-0 items-center lg:order-2 lg:gap-1">
-          <AdminThemeToggle />
+          <AdminThemeToggle className="max-sm:hidden" />
           {showNotifications ? <AdminNotificationBell /> : null}
           <AdminUserMenu
             displayName={displayName}

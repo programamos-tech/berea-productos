@@ -71,12 +71,13 @@ export function AdminCreateMenu({
         onClick={() => setOpen((current) => !current)}
         aria-expanded={open}
         aria-controls={panelId}
-        className={buttonClass}
+        aria-label="Crear"
+        className={`${buttonClass} max-sm:w-11 max-sm:justify-center max-sm:!px-0`}
       >
-        <Plus className="size-4" strokeWidth={1.75} aria-hidden />
-        Crear
+        <Plus className="size-5 sm:size-4" strokeWidth={1.75} aria-hidden />
+        <span className="max-sm:hidden">Crear</span>
         <ChevronDown
-          className={`size-4 transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
+          className={`size-4 max-sm:hidden transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
           strokeWidth={1.75}
           aria-hidden
         />

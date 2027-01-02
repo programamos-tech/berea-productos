@@ -43,7 +43,14 @@ function Metric({
   main?: boolean;
 }) {
   return (
-    <div className="min-w-0">
+    // En celular cada dato es un renglón: nombre a la izquierda y valor a la derecha.
+    <div
+      className={
+        main
+          ? "min-w-0"
+          : "min-w-0 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-center max-sm:gap-x-4 max-sm:border-t max-sm:border-zinc-200 max-sm:py-3 max-sm:dark:border-zinc-800"
+      }
+    >
       <div className={`flex items-center gap-1.5 text-[15px] ${panelMutedClass}`}>
         <p>{label}</p>
         {labelExtra}
@@ -52,13 +59,13 @@ function Metric({
         className={`whitespace-nowrap font-medium ${panelStrongClass} ${
           main
             ? "mt-1 text-[42px] leading-none tracking-[-0.02em] sm:text-[56px]"
-            : "mt-0.5 text-xl leading-tight sm:text-[22px]"
+            : "text-lg leading-tight sm:mt-0.5 sm:text-[22px]"
         }`}
       >
         {children}
       </div>
       {hint ? (
-        <div className={`text-sm ${main ? "mt-3" : "mt-1"} ${panelMutedClass}`}>
+        <div className={`text-sm ${main ? "mt-3" : "mt-0.5 max-sm:col-span-2 sm:mt-1"} ${panelMutedClass}`}>
           {hint}
         </div>
       ) : null}
@@ -83,7 +90,7 @@ function EgresosMixHint({
   const cashPct = (cash / total) * 100;
   const transferPct = (transfer / total) * 100;
   return (
-    <div className="w-full min-w-0 max-w-none sm:max-w-[14rem]">
+    <div className="w-full min-w-0 max-w-none max-sm:mt-1.5 sm:max-w-[14rem]">
       <div
         className="flex h-1.5 w-full overflow-hidden rounded-full bg-zinc-200/80 dark:bg-zinc-700/50"
         aria-hidden
@@ -257,7 +264,7 @@ export async function ReportsDashboardBody({
         </div>
       ) : null}
 
-      <div className="grid gap-x-12 gap-y-7 xl:grid-cols-[auto_minmax(0,1fr)] xl:items-end">
+      <div className="grid gap-x-12 gap-y-6 sm:gap-y-7 xl:grid-cols-[auto_minmax(0,1fr)] xl:items-end">
           <Metric
             main
             label="Total ingresos"
@@ -278,7 +285,7 @@ export async function ReportsDashboardBody({
             <StaticCopCents cents={ingresosConIvaPeriod} />
           </Metric>
 
-          <div className="grid grid-cols-2 items-start gap-x-8 gap-y-5 sm:grid-cols-3">
+          <div className="grid items-start sm:grid-cols-3 sm:gap-x-8 sm:gap-y-5">
 
           {isTienda ? (
             <Metric label="En caja">

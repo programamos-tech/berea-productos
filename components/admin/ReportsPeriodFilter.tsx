@@ -12,7 +12,6 @@ import {
 import { reportsPanelClass } from "@/components/admin/ReportsMonthList";
 import { useReportsNavPending } from "@/components/admin/ReportsNavPending";
 import { useDismiss } from "@/lib/use-dismiss";
-import { Calendar } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 
@@ -30,32 +29,6 @@ const primaryBtn =
 
 const labelClass =
   "text-zinc-500 dark:text-zinc-500 text-body";
-
-const MONTHS_SHORT = [
-  "ene",
-  "feb",
-  "mar",
-  "abr",
-  "may",
-  "jun",
-  "jul",
-  "ago",
-  "sep",
-  "oct",
-  "nov",
-  "dic",
-] as const;
-
-function mobilePeriodLabel(from: string, to: string, todayKey: string): string {
-  if (from === to) {
-    if (from === todayKey) return "Hoy";
-    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(from);
-    if (!match) return "Día";
-    const month = MONTHS_SHORT[Number(match[2]) - 1];
-    return month ? `${Number(match[3])} ${month}` : "Día";
-  }
-  return "Varios días";
-}
 
 export function ReportsPeriodFilter({
   rangeFrom,
@@ -117,21 +90,19 @@ export function ReportsPeriodFilter({
   return (
     <div
       ref={wrapRef}
-      className={`shrink-0 sm:relative transition-opacity ${busy ? "opacity-70" : ""}`}
+      className={`min-w-0 flex-1 sm:relative sm:flex-none sm:shrink-0 transition-opacity ${busy ? "opacity-70" : ""}`}
       aria-busy={busy}
     >
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className={`${adminToolbarBtnBaseClass} max-w-[17rem] ${adminToolbarBtnIdleClass}`}
+        className={`${adminToolbarBtnBaseClass} w-full max-sm:justify-between sm:w-auto sm:max-w-[17rem] ${adminToolbarBtnIdleClass}`}
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label={summary}
         title={summary}
       >
-        <Calendar className="size-4 shrink-0 sm:hidden" strokeWidth={1.75} aria-hidden />
-        <span className="min-w-0 truncate sm:hidden">{mobilePeriodLabel(rangeFrom, rangeTo, todayKey)}</span>
-        <span className="hidden min-w-0 truncate sm:inline">{summary}</span>
+        <span className="min-w-0 truncate">{summary}</span>
         {busy ? (
           <span className="text-body font-medium opacity-60">…</span>
         ) : (

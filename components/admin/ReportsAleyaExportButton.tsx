@@ -72,7 +72,7 @@ export function ReportsAleyaExportButton({
         type="button"
         onClick={() => setOpen((v) => !v)}
         disabled={busy}
-        className={`${adminToolbarBtnBaseClass} ${adminToolbarBtnIdleClass} disabled:cursor-wait disabled:opacity-60`}
+        className={`${adminToolbarBtnBaseClass} ${adminToolbarBtnIdleClass} max-sm:w-11 max-sm:px-0 disabled:cursor-wait disabled:opacity-60`}
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label="Exportar CSV"
@@ -80,7 +80,7 @@ export function ReportsAleyaExportButton({
       >
         <svg
           viewBox="0 0 24 24"
-          className="size-4 shrink-0 opacity-70"
+          className="size-5 shrink-0 opacity-70 sm:size-4"
           fill="none"
           stroke="currentColor"
           strokeWidth={1.75}
@@ -92,7 +92,7 @@ export function ReportsAleyaExportButton({
             strokeLinejoin="round"
           />
         </svg>
-        Exportar
+        <span className="max-sm:hidden">Exportar</span>
       </button>
 
       {open ? (
