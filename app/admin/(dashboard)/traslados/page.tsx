@@ -1,47 +1,28 @@
-import { StatusDot } from "@/components/admin/StatusDot";
 import Link from "next/link";
 import { RefreshCw } from "lucide-react";
-import { StockTransferRowActions } from "@/components/admin/StockTransferRowActions";
+import { InventorySubnav } from "@/components/admin/InventorySubnav";
+import { StockTransfersTable } from "@/components/admin/StockTransfersTable";
 import { StockTransfersFilters } from "@/components/admin/StockTransfersFilters";
 import {
   requireAccountModule,
   requireAdminAnyPermission,
 } from "@/lib/require-admin-permission";
 import {
-  formatTransferWhen,
   isStockTransferStatus,
   stockTransferCode,
-  type StockTransferStatus,
+  stockTransferWhen,
 } from "@/lib/stock-transfers";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { AdminModuleHeader } from "@/components/admin/AdminModuleHeader";
 import {
-  adminTableWrapClass,
   adminToolbarBtnBaseClass,
   adminToolbarBtnIdleClass,
+  adminToolbarIconBtnClass,
 } from "@/lib/admin-ui";
-
-const thClass =
-  "pr-4 pb-3 pt-4 text-left text-zinc-500 text-sm font-normal";
-const tdClass = "py-3 pr-4 align-middle";
+import { todayYmdInReportStore } from "@/lib/admin-report-range";
+import { panelErrorTextClass, panelMutedClass } from "@/lib/panel-styles";
 
 export const dynamic = "force-dynamic";
-
-function StatusPill({ status }: { status: StockTransferStatus }) {
-  if (status === "in_transit") {
-    return (
-      <StatusDot tone="amber">En camino</StatusDot>
-    );
-  }
-  if (status === "received") {
-    return (
-      <StatusDot tone="green">Recibido</StatusDot>
-    );
-  }
-  return (
-    <StatusDot tone="gray">Anulado</StatusDot>
-  );
-}
 
 export default async function AdminTrasladosPage({
   searchParams,
@@ -61,12 +42,14 @@ export default async function AdminTrasladosPage({
   let query = supabase
     .from("stock_transfers")
     .select(
-      "id,from_branch_id,to_branch_id,from_branch_name,to_branch_name,status,sent_at,stock_transfer_items(quantity)",
+      "id,from_branch_id,to_branch_id,from_branch_name,to_branch_name,status,sent_at,stock_transfer_items(quantity,received_quantity)",
     )
     .order("sent_at", { ascending: false })
     .limit(200);
   if (status) query = query.eq("status", status);
-  const { data } = await query;
+  const { data, error } = await query;
+  const today = todayYmdInReportStore();
+  const accessible = new Set(perm.branchContext.available.map((branch) => branch.id));
   const rows = (data ?? [])
     .map((row) => {
       const rowStatus = isStockTransferStatus(row.status) ? row.status : "in_transit";
@@ -75,24 +58,28 @@ export default async function AdminTrasladosPage({
         (sum, item) => sum + Math.max(0, Number(item.quantity) || 0),
         0,
       );
-      const code = stockTransferCode(String(row.id), String(row.sent_at));
+      const received = items.reduce(
+        (sum, item) => sum + Math.max(0, Number(item.received_quantity) || 0),
+        0,
+      );
       return {
         id: String(row.id),
-        code,
-        fromId: String(row.from_branch_id),
-        toId: String(row.to_branch_id),
+        code: stockTransferCode(String(row.id), String(row.sent_at)),
         from: String(row.from_branch_name),
         to: String(row.to_branch_name),
         status: rowStatus,
-        sentAt: String(row.sent_at),
+        ...stockTransferWhen(String(row.sent_at), today),
+        products: items.length,
         units,
+        received: rowStatus === "received" ? received : null,
+        canReceive:
+          rowStatus === "in_transit" && accessible.has(String(row.to_branch_id)),
       };
     })
     .filter((row) => {
       if (!needle) return true;
       return [row.code, row.from, row.to, row.id].join(" ").toLowerCase().includes(needle);
     });
-  const accessible = new Set(perm.branchContext.available.map((branch) => branch.id));
   const canCreate =
     Boolean(perm.permissions.stock_transferir) &&
     perm.branchContext.available.length >= 2;
@@ -107,17 +94,18 @@ export default async function AdminTrasladosPage({
     <div className="flex w-full min-w-0 max-w-none flex-col gap-4">
       <AdminModuleHeader
         icon="traslados"
-        title="Traslados de inventario"
+        title="Traslados"
         branchName={perm.branchContext.active.name}
-        subtitle="Gestiona los traslados de productos entre sucursales"
+        subtitle="Productos entre sucursales"
         actions={
           <>
             <Link
               href={refreshHref}
-              className={`${adminToolbarBtnBaseClass} ${adminToolbarBtnIdleClass}`}
+              className={adminToolbarIconBtnClass}
+              title="Actualizar"
+              aria-label="Actualizar"
             >
-              <RefreshCw className="size-3.5" strokeWidth={2.25} aria-hidden />
-              Actualizar
+              <RefreshCw className="size-4" strokeWidth={2.25} aria-hidden />
             </Link>
             {canCreate ? (
               <Link
@@ -131,66 +119,30 @@ export default async function AdminTrasladosPage({
         }
       />
 
+      <InventorySubnav
+        active="transfers"
+        showProducts={Boolean(perm.permissions.inventario_ver)}
+        showKits={Boolean(perm.permissions.kits_ver)}
+        showTransfers
+      />
+
       <StockTransfersFilters q={q} status={status ?? "all"} />
 
-      <div className={adminTableWrapClass}>
-        {rows.length === 0 ? (
-          <p className="py-10 text-sm text-zinc-500">
-            No hay traslados en esta vista.
+      <section className="mt-2">
+        {error ? (
+          <p role="alert" className={`py-10 text-body ${panelErrorTextClass}`}>
+            No se pudieron cargar los traslados. Actualiza la página.
+          </p>
+        ) : rows.length === 0 ? (
+          <p className={`py-16 text-center text-body ${panelMutedClass}`}>
+            {status || q
+              ? "No hay traslados con esos filtros."
+              : "Todavía no hay traslados."}
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-left text-xs">
-              <thead>
-                <tr className="border-b border-zinc-200/70 dark:border-zinc-800">
-                  <th className={thClass}>Traslado</th>
-                  <th className={thClass}>Ruta</th>
-                  <th className={`${thClass} text-right`}>Cantidad</th>
-                  <th className={thClass}>Estado</th>
-                  <th className={thClass}>Fecha</th>
-                  <th className={`${thClass} text-right`}>Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => {
-                  const open = row.status === "in_transit";
-                  return (
-                    <tr
-                      key={row.id}
-                      className="border-b border-zinc-100/80 last:border-0 dark:border-zinc-800/80"
-                    >
-                      <td className={`${tdClass} whitespace-nowrap tabular-nums text-zinc-600 dark:text-zinc-400`}>
-                        {row.code}
-                      </td>
-                      <td className={`${tdClass} font-medium text-zinc-900 dark:text-zinc-100`}>
-                        {row.from} → {row.to}
-                      </td>
-                      <td className={`${tdClass} text-right tabular-nums text-zinc-700 dark:text-zinc-300`}>
-                        {row.units}
-                      </td>
-                      <td className={tdClass}>
-                        <StatusPill status={row.status} />
-                      </td>
-                      <td className={`${tdClass} whitespace-nowrap text-zinc-500`}>
-                        {formatTransferWhen(row.sentAt)}
-                      </td>
-                      <td className={`${tdClass} text-right`}>
-                        <div className="flex justify-end">
-                          <StockTransferRowActions
-                            transferId={row.id}
-                            canReceive={open && accessible.has(row.toId)}
-                            canCancel={open && (accessible.has(row.fromId) || accessible.has(row.toId))}
-                          />
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <StockTransfersTable rows={rows} />
         )}
-      </div>
+      </section>
     </div>
   );
 }

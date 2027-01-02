@@ -1,3 +1,12 @@
+import {
+  prettyReportDayLabel,
+  reportCalendarDayKeyFromIso,
+} from "@/lib/admin-report-range";
+import { formatStoreDateTime } from "@/lib/store-datetime-format";
+
+/** Productos distintos que admite un traslado (también lo exige la base). */
+export const STOCK_TRANSFER_MAX_LINES = 40;
+
 export const STOCK_TRANSFER_STATUSES = [
   "in_transit",
   "received",
@@ -36,33 +45,21 @@ export function stockTransferCode(id: string, sentAt: string): string {
   return `TRF-${year}${month}${day}-${serial}`;
 }
 
-export function transferDateParts(iso: string): { date: string; time: string } {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return { date: "", time: "" };
+/** «2 de enero» (con el año si no es el de `today`) y, aparte, la hora. */
+export function stockTransferWhen(
+  iso: string,
+  today: string,
+): { day: string; time: string } {
+  const ymd = reportCalendarDayKeyFromIso(iso);
+  const year = ymd.slice(0, 4);
   return {
-    date: new Intl.DateTimeFormat("es-CO", {
-      timeZone: "America/Bogota",
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    }).format(date),
-    time: new Intl.DateTimeFormat("es-CO", {
-      timeZone: "America/Bogota",
-      hour: "2-digit",
+    day: `${prettyReportDayLabel(ymd)}${year === today.slice(0, 4) ? "" : ` de ${year}`}`,
+    time: formatStoreDateTime(iso, {
+      hour: "numeric",
       minute: "2-digit",
-      hour12: false,
-    }).format(date),
+      hour12: true,
+    }),
   };
-}
-
-export function formatTransferWhen(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat("es-CO", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "America/Bogota",
-  }).format(date);
 }
 
 export function stockTransferErrorMessage(raw: string | null | undefined): string {

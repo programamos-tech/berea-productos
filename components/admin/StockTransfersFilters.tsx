@@ -1,7 +1,6 @@
 "use client";
 
-import { Search } from "lucide-react";
-import { adminFilterInputClass } from "@/lib/admin-ui";
+import { adminFilterInputClass, adminFilterLabelClass } from "@/lib/admin-ui";
 
 type Props = {
   q: string;
@@ -10,33 +9,42 @@ type Props = {
 
 export function StockTransfersFilters({ q, status }: Props) {
   return (
-    <form action="/admin/traslados" className="flex flex-col gap-3 sm:flex-row sm:items-center">
-      <label className="relative min-w-0 flex-1">
-        <span className="sr-only">Buscar traslados</span>
-        <Search
-          className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-zinc-500"
-          strokeWidth={2}
-          aria-hidden
-        />
+    <form
+      action="/admin/traslados"
+      className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_13rem]"
+    >
+      <div className="min-w-0">
+        <label htmlFor="traslados-q" className={adminFilterLabelClass}>
+          Buscar
+        </label>
         <input
+          id="traslados-q"
           name="q"
+          type="search"
           defaultValue={q}
-          placeholder="Buscar por código o sucursal..."
-          className={`${adminFilterInputClass} pl-9`}
+          placeholder="Sucursal o código"
+          enterKeyHint="search"
+          autoComplete="off"
+          className={adminFilterInputClass}
         />
-      </label>
-      <select
-        name="status"
-        defaultValue={status}
-        aria-label="Estado"
-        onChange={(event) => event.currentTarget.form?.requestSubmit()}
-        className={`${adminFilterInputClass} sm:w-52`}
-      >
-        <option value="all">Todos los estados</option>
-        <option value="in_transit">En camino</option>
-        <option value="received">Recibido</option>
-        <option value="cancelled">Anulado</option>
-      </select>
+      </div>
+      <div className="min-w-0">
+        <label htmlFor="traslados-status" className={adminFilterLabelClass}>
+          Estado
+        </label>
+        <select
+          id="traslados-status"
+          name="status"
+          defaultValue={status}
+          onChange={(event) => event.currentTarget.form?.requestSubmit()}
+          className={adminFilterInputClass}
+        >
+          <option value="all">Todos</option>
+          <option value="in_transit">En camino</option>
+          <option value="received">Recibidos</option>
+          <option value="cancelled">Anulados</option>
+        </select>
+      </div>
     </form>
   );
 }

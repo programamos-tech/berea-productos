@@ -12,7 +12,10 @@ import {
   requireAdminAnyPermission,
   requireAdminPermission,
 } from "@/lib/require-admin-permission";
-import { stockTransferErrorMessage } from "@/lib/stock-transfers";
+import {
+  STOCK_TRANSFER_MAX_LINES,
+  stockTransferErrorMessage,
+} from "@/lib/stock-transfers";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const LIST_PATH = "/admin/traslados";
@@ -33,7 +36,13 @@ function parseItems(
   } catch {
     return null;
   }
-  if (!Array.isArray(parsed) || parsed.length < 1) return null;
+  if (
+    !Array.isArray(parsed) ||
+    parsed.length < 1 ||
+    parsed.length > STOCK_TRANSFER_MAX_LINES
+  ) {
+    return null;
+  }
   const seen = new Set<string>();
   const items: { product_id: string; quantity: number }[] = [];
   for (const row of parsed) {
@@ -52,10 +61,21 @@ function parseItems(
     seen.add(productId);
     items.push({ product_id: productId, quantity });
   }
-  return items.slice(0, 40);
+  return items;
 }
 
-export async function sendStockTransfer(formData: FormData) {
+/** Error del último intento; `attempt` sube en cada uno para renovar el envío. */
+export type SendStockTransferState = { error: string | null; attempt: number };
+
+/** Si falla devuelve el error, para que el formulario conserve los productos. */
+export async function sendStockTransfer(
+  previous: SendStockTransferState,
+  formData: FormData,
+): Promise<SendStockTransferState> {
+  const fail = (raw?: string): SendStockTransferState => ({
+    error: stockTransferErrorMessage(raw),
+    attempt: previous.attempt + 1,
+  });
   await requireAccountModule("traslados");
   const perm = await requireAdminPermission("stock_transferir");
   const supabase = await createSupabaseServerClient();
@@ -63,7 +83,6 @@ export async function sendStockTransfer(formData: FormData) {
   const toId = String(formData.get("to_branch_id") ?? "").trim();
   const notes = String(formData.get("notes") ?? "").trim().slice(0, 500);
   const items = parseItems(String(formData.get("items_json") ?? ""), 1);
-  const back = `${LIST_PATH}/nuevo`;
 
   const claim = await claimAdminFormToken(
     supabase,
@@ -72,12 +91,12 @@ export async function sendStockTransfer(formData: FormData) {
   );
   if (claim === "duplicate") redirect(LIST_PATH);
   if (claim === "error" || !items || fromId === toId) {
-    redirect(`${back}?error=invalid`);
+    return fail("invalid_transfer");
   }
 
   const accessible = new Set(perm.branchContext.available.map((branch) => branch.id));
   if (!accessible.has(fromId) || !accessible.has(toId)) {
-    redirect(`${back}?error=invalid`);
+    return fail("invalid_transfer");
   }
 
   const { data: transferId, error } = await supabase.rpc("send_stock_transfer", {
@@ -89,8 +108,7 @@ export async function sendStockTransfer(formData: FormData) {
 
   if (error || !transferId) {
     console.error("send_stock_transfer", error);
-    const message = stockTransferErrorMessage(error?.message);
-    redirect(`${back}?error=send&message=${encodeURIComponent(message)}`);
+    return fail(error?.message);
   }
 
   const fromName =
