@@ -28,10 +28,12 @@ function navClass(active: boolean) {
 export function OperatorBackofficeShell({
   displayName,
   email,
+  avatar,
   children,
 }: {
   displayName: string;
   email: string;
+  avatar: React.ReactNode;
   children: React.ReactNode;
 }) {
   const pathname = usePathname() || "/admin/cuentas";
@@ -101,6 +103,7 @@ export function OperatorBackofficeShell({
             <AdminUserMenu
               displayName={displayName}
               email={email}
+              avatar={avatar}
               isPlatformOperator
             />
           </div>

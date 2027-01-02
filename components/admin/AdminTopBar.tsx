@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AccountMark, type AccountBrand } from "@/components/admin/AccountMark";
@@ -20,6 +21,7 @@ const HAS_OWN_PRIMARY =
 type AdminTopBarProps = {
   displayName: string;
   email: string;
+  avatar: ReactNode;
   isPlatformOperator?: boolean;
   actingAccount?: {
     holderName: string;
@@ -35,6 +37,7 @@ type AdminTopBarProps = {
 export function AdminTopBar({
   displayName,
   email,
+  avatar,
   isPlatformOperator = false,
   actingAccount = null,
   accountBrand,
@@ -78,6 +81,7 @@ export function AdminTopBar({
           <AdminUserMenu
             displayName={displayName}
             email={email}
+            avatar={avatar}
             isPlatformOperator={isPlatformOperator}
           />
         </div>

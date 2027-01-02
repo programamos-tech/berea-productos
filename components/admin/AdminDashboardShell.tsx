@@ -51,10 +51,11 @@ export function AdminDashboardShell({
     displayName: string | null;
     suggestedOpeningFloatCents?: number;
   } | null;
-  /** Usuario autenticado para el menú superior (nombre + email). */
+  /** Usuario autenticado para el menú superior. */
   sessionUser: {
     displayName: string;
     email: string;
+    avatar: React.ReactNode;
     isPlatformOperator?: boolean;
   };
   actingAccount?: {
@@ -107,6 +108,7 @@ export function AdminDashboardShell({
           <AdminTopBar
             displayName={sessionUser.displayName}
             email={sessionUser.email}
+            avatar={sessionUser.avatar}
             isPlatformOperator={sessionUser.isPlatformOperator}
             actingAccount={actingAccount}
             accountBrand={accountBrand}

@@ -1,3 +1,4 @@
+import { AdminSessionAvatar } from "@/components/admin/AdminSessionAvatar";
 import { AdminDashboardShell } from "@/components/admin/AdminDashboardShell";
 import {
   adminNavAllowedHrefList,
@@ -112,6 +113,9 @@ export default async function AdminDashboardLayout({
       sessionUser={{
         displayName: perm.displayName,
         email: perm.email,
+        avatar: (
+          <AdminSessionAvatar displayName={perm.displayName} email={perm.email} />
+        ),
         isPlatformOperator: perm.isPlatformOperator,
       }}
       actingAccount={perm.actingAccount}

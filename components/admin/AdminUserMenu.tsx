@@ -3,17 +3,20 @@
 import { signOutAdmin } from "@/app/actions/admin/auth";
 import { LeaveAccountButton } from "@/components/admin/LeaveAccountButton";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 type Props = {
   displayName: string;
   email: string;
+  /** Se dibuja en el servidor para no cargar el generador de avatares aquí. */
+  avatar: ReactNode;
   isPlatformOperator?: boolean;
 };
 
 export function AdminUserMenu({
   displayName,
   email,
+  avatar,
   isPlatformOperator = false,
 }: Props) {
   const [open, setOpen] = useState(false);
@@ -48,12 +51,7 @@ export function AdminUserMenu({
         aria-haspopup="dialog"
         aria-expanded={open}
       >
-        <span
-          className="flex size-9 select-none items-center justify-center rounded-full bg-[var(--admin-coral-mist)] text-[15px] font-medium text-[var(--admin-coral-hover)] lg:size-11 dark:bg-white/[0.08] dark:text-[var(--admin-coral-soft)]"
-          aria-hidden
-        >
-          {displayName.trim().charAt(0).toUpperCase() || "B"}
-        </span>
+        {avatar}
       </button>
 
       {open ? (
