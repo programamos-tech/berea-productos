@@ -101,7 +101,7 @@ export function ProductsTable({
       <table className="hidden w-full text-left md:table">
         <thead>
           <tr>
-            <th scope="col" className={`${panelThClass} w-full`}>
+            <th scope="col" className={`${panelThClass} w-[42%]`}>
               Producto
             </th>
             <th scope="col" className={`${panelThClass} text-right`}>

@@ -103,16 +103,16 @@ export function StockTransfersTable({ rows }: { rows: StockTransferTableRow[] })
       <table className="hidden w-full text-left md:table">
         <thead>
           <tr>
-            <th scope="col" className={`${panelThClass} w-full`}>
+            <th scope="col" className={`${panelThClass} w-[34%]`}>
               Ruta
             </th>
-            <th scope="col" className={`${panelThClass} text-right`}>
+            <th scope="col" className={`${panelThClass} w-[17%]`}>
               Unidades
             </th>
-            <th scope="col" className={panelThClass}>
+            <th scope="col" className={`${panelThClass} w-[17%]`}>
               Estado
             </th>
-            <th scope="col" className={panelThClass}>
+            <th scope="col" className={`${panelThClass} w-[20%]`}>
               Enviado
             </th>
             <th scope="col" className={panelThClass}>
@@ -138,7 +138,7 @@ export function StockTransfersTable({ rows }: { rows: StockTransferTableRow[] })
                   </span>
                   <span className={captionClass}>{row.code}</span>
                 </td>
-                <td className={`${tdClass} whitespace-nowrap text-right`}>
+                <td className={`${tdClass} whitespace-nowrap`}>
                   <span
                     className={`block text-body font-medium tabular-nums ${panelStrongClass}`}
                   >

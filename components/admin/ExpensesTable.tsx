@@ -207,7 +207,7 @@ export function ExpensesTable({
                 ariaLabel={`Ver gasto ${e.number}, ${e.concept}`}
                 className={panelRowClass}
               >
-                <td className={`w-full max-w-0 ${tdClass}`}>
+                <td className={`w-[42%] max-w-0 ${tdClass}`}>
                   <div className="flex items-start gap-3.5">
                     <ExpenseConceptIcon
                       concept={e.concept}
