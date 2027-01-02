@@ -125,7 +125,7 @@ export default function BereaLandingPage() {
       <header className="cabecera">
         <div className="wrap">
           <a href="#inicio">
-            <img className="logo" src={`${IMG}/berea-fondo-oscuro.svg`} alt="Berea, sistemas comerciales" width={149} height={54} />
+            <img className="logo" src={`${IMG}/berea-blanco.svg`} alt="Berea, sistemas comerciales" width={149} height={54} />
           </a>
           <nav aria-label="Principal">
             <a className="enlace" href="#tuyo">Arma el tuyo</a>
@@ -344,7 +344,7 @@ export default function BereaLandingPage() {
 
       <footer className="pie">
         <div className="wrap">
-          <img className="logo" src={`${IMG}/berea-fondo-oscuro.svg`} alt="Berea, sistemas comerciales" width={149} height={54} />
+          <img className="logo" src={`${IMG}/berea-blanco.svg`} alt="Berea, sistemas comerciales" width={149} height={54} />
           <span>Sincelejo, Sucre, Colombia</span>
           <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">@bereasistemas</a>
           <a href={LOGIN_URL}>Entrar a mi sistema</a>
