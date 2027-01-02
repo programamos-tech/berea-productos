@@ -1,9 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { isValidYearMonth, isValidYmd, todayYmdInReportStore } from "@/lib/admin-report-range";
+import {
+  isValidYearMonth,
+  isValidYmd,
+  prettyYearMonthLabel,
+  todayYmdInReportStore,
+} from "@/lib/admin-report-range";
 import { formatCop } from "@/lib/money";
-import { CHARGE_METHODS, monthTitle } from "@/lib/platform-billing";
+import { CHARGE_METHODS } from "@/lib/platform-billing";
 import { ensurePlatformCharges } from "@/lib/platform-data";
 import { isActingTenantId as isUuid } from "@/lib/platform-operator";
 import { logPlatformEvent, requirePlatformOperator } from "@/lib/platform-operator-actions";
@@ -122,7 +127,7 @@ export async function payPlatformChargeAction(
   await logPlatformEvent(service, {
     tenantId: data.tenant_id,
     actorId: session.userId,
-    summary: `Registró el pago de ${monthTitle(String(data.period).slice(0, 7))}: ${formatCop(Number(data.amount_cents))}`,
+    summary: `Registró el pago de ${prettyYearMonthLabel(String(data.period).slice(0, 7))}: ${formatCop(Number(data.amount_cents))}`,
   });
   refresh();
   return { error: null, saved: prev.saved + 1 };
@@ -143,7 +148,7 @@ export async function undoPlatformPaymentAction(chargeId: string): Promise<{ ok:
   await logPlatformEvent(service, {
     tenantId: data.tenant_id,
     actorId: session.userId,
-    summary: `Deshizo el pago de ${monthTitle(String(data.period).slice(0, 7))}`,
+    summary: `Deshizo el pago de ${prettyYearMonthLabel(String(data.period).slice(0, 7))}`,
   });
   refresh();
   return { ok: true };
@@ -169,7 +174,7 @@ export async function voidPlatformChargeAction(
   await logPlatformEvent(service, {
     tenantId: data.tenant_id,
     actorId: session.userId,
-    summary: `Anuló el cobro de ${monthTitle(String(data.period).slice(0, 7))}: ${why}`,
+    summary: `Anuló el cobro de ${prettyYearMonthLabel(String(data.period).slice(0, 7))}: ${why}`,
   });
   refresh();
   return { ok: true };

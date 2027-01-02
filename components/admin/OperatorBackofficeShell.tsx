@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LifeBuoy, Store, Wallet } from "lucide-react";
+import { Blocks, History, LifeBuoy, Store, Users, Wallet } from "lucide-react";
 import { AdminThemeToggle } from "@/components/admin/AdminThemeToggle";
 import { AdminUserMenu } from "@/components/admin/AdminUserMenu";
 import { BereaLogo } from "@/components/brand/BereaLogo";
@@ -11,6 +11,9 @@ const NAV = [
   { href: "/admin/cuentas", label: "Cuentas", icon: Store },
   { href: "/admin/cuentas/pagos", label: "Pagos", icon: Wallet },
   { href: "/admin/cuentas/soportes", label: "Soportes", icon: LifeBuoy },
+  { href: "/admin/cuentas/usuarios", label: "Usuarios", icon: Users },
+  { href: "/admin/cuentas/modulos", label: "Módulos", icon: Blocks },
+  { href: "/admin/cuentas/historial", label: "Historial", icon: History },
 ] as const;
 
 const focusRing =
@@ -21,16 +24,24 @@ export function OperatorBackofficeShell({
   displayName,
   email,
   avatar,
+  counts,
   children,
 }: {
   displayName: string;
   email: string;
   avatar: React.ReactNode;
+  /** Pagos vencidos y soportes sin resolver, al lado de su sección. */
+  counts: { overdue: number; tickets: number };
   children: React.ReactNode;
 }) {
   const pathname = usePathname() || "/admin/cuentas";
   const current =
     NAV.slice(1).find((item) => pathname.startsWith(item.href))?.href ?? NAV[0].href;
+
+  const pending: Record<string, { count: number; label: string }> = {
+    "/admin/cuentas/pagos": { count: counts.overdue, label: "vencidos" },
+    "/admin/cuentas/soportes": { count: counts.tickets, label: "sin resolver" },
+  };
 
   return (
     <div className="isolate flex min-h-dvh max-w-full items-stretch antialiased">
@@ -66,6 +77,12 @@ export function OperatorBackofficeShell({
                       aria-hidden
                     />
                     {label}
+                    {pending[href]?.count ? (
+                      <span className="ml-auto min-w-6 rounded-full bg-[var(--admin-coral)] px-1.5 py-0.5 text-center text-xs font-medium tabular-nums text-white">
+                        {pending[href].count}
+                        <span className="sr-only"> {pending[href].label}</span>
+                      </span>
+                    ) : null}
                   </Link>
                 </li>
               );
@@ -105,13 +122,22 @@ export function OperatorBackofficeShell({
               key={href}
               href={href}
               aria-current={href === current ? "page" : undefined}
-              className={`flex min-h-[52px] flex-1 flex-col items-center justify-center gap-1 rounded-lg text-xs ${focusRing} ${
+              className={`flex min-h-[52px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg text-[11px] ${focusRing} ${
                 href === current
                   ? "text-[var(--admin-coral-hover)] dark:text-[var(--admin-coral-soft)]"
                   : "text-zinc-500 dark:text-zinc-400"
               }`}
             >
-              <Icon className="size-[21px]" strokeWidth={1.6} aria-hidden />
+              <span className="relative">
+                <Icon className="size-[21px]" strokeWidth={1.6} aria-hidden />
+                {pending[href]?.count ? (
+                  <span className="absolute -right-1.5 -top-1 size-2 rounded-full bg-[var(--admin-coral)]">
+                    <span className="sr-only">
+                      {pending[href].count} {pending[href].label}
+                    </span>
+                  </span>
+                ) : null}
+              </span>
               {label}
             </Link>
           ))}

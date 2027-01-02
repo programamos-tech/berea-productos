@@ -1,10 +1,11 @@
 import { AdminModuleHeader } from "@/components/admin/AdminModuleHeader";
 import { ListFiltersBar } from "@/components/admin/ListFiltersBar";
-import { NewSupportButton, SupportTicketList } from "@/components/admin/SupportTickets";
+import { NewSupportButton, SupportTicketTable } from "@/components/admin/SupportTickets";
 import { todayYmdInReportStore } from "@/lib/admin-report-range";
 import { panelMutedClass } from "@/lib/panel-styles";
 import { fetchPlatformAccounts, fetchSupportTickets } from "@/lib/platform-data";
 import { requirePlatformOperator } from "@/lib/platform-operator-actions";
+import { searchable } from "@/lib/platform-table";
 
 export const dynamic = "force-dynamic";
 
@@ -38,14 +39,12 @@ export default async function AdminSoportesPage({
   const nameById = new Map(accounts.map((account) => [account.id, account.name]));
   const filter = FILTERS.some((option) => option.value === sp.estado) ? sp.estado! : "open";
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
-  const plain = (text: string) =>
-    text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
   const rows = tickets
     .filter((ticket) => {
       if (filter === "open" && ticket.status === "done") return false;
       if (filter === "done" && ticket.status !== "done") return false;
       const text = `${ticket.title} ${nameById.get(ticket.tenantId)} ${ticket.contactName ?? ""}`;
-      return !q || plain(text).includes(plain(q));
+      return !q || searchable(text).includes(searchable(q));
     })
     // Lo urgente primero; el resto queda del más nuevo al más viejo.
     .sort((a, b) =>
@@ -56,7 +55,7 @@ export default async function AdminSoportesPage({
     <div className="flex w-full min-w-0 flex-col gap-4">
       <AdminModuleHeader
         title="Soportes"
-        subtitle="Lo que piden las cuentas y cómo va"
+        subtitle="Las cuentas que pidieron ayuda y cómo va cada una"
         actions={<NewSupportButton accounts={accounts} />}
       />
       <ListFiltersBar
@@ -71,7 +70,7 @@ export default async function AdminSoportesPage({
             {q ? `No hay soportes que coincidan con «${q}».` : EMPTY[filter]}
           </p>
         ) : (
-          <SupportTicketList tickets={rows} accounts={accounts} today={today} showAccount />
+          <SupportTicketTable tickets={rows} accounts={accounts} today={today} />
         )}
       </section>
     </div>

@@ -19,8 +19,15 @@ import {
   panelSecondaryBtnClass,
   panelStrongClass,
   panelTextareaClass,
+  panelThClass,
 } from "@/lib/panel-styles";
 import type { SupportStatus, SupportTicket } from "@/lib/platform-data";
+import {
+  platformCellClass,
+  platformRowClass,
+  platformTableClass,
+  platformTheadClass,
+} from "@/lib/platform-table";
 
 export type SupportAccount = { id: string; name: string };
 
@@ -37,7 +44,7 @@ function NewTicketModal({
   accounts: SupportAccount[];
   onClose: () => void;
 }) {
-  const [tenantId, setTenantId] = useState(accounts.length === 1 ? accounts[0].id : "");
+  const [tenantId, setTenantId] = useState("");
   const [title, setTitle] = useState("");
   const [high, setHigh] = useState(false);
   const [state, dispatch, pending] = useActionState(createSupportTicketAction, {
@@ -61,26 +68,22 @@ function NewTicketModal({
         }}
       >
         <input type="hidden" name="priority" value={high ? "high" : "normal"} />
-        {accounts.length === 1 ? (
-          <input type="hidden" name="tenant_id" value={accounts[0].id} />
-        ) : (
-          <label className="mb-4 block">
-            <span className={panelLabelClass}>Cuenta</span>
-            <select
-              name="tenant_id"
-              value={tenantId}
-              onChange={(event) => setTenantId(event.target.value)}
-              className={panelInputClass}
-            >
-              {tenantId ? null : <option value="">Elige la cuenta</option>}
-              {accounts.map((account) => (
-                <option key={account.id} value={account.id}>
-                  {account.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
+        <label className="mb-4 block">
+          <span className={panelLabelClass}>Cuenta</span>
+          <select
+            name="tenant_id"
+            value={tenantId}
+            onChange={(event) => setTenantId(event.target.value)}
+            className={panelInputClass}
+          >
+            {tenantId ? null : <option value="">Elige la cuenta</option>}
+            {accounts.map((account) => (
+              <option key={account.id} value={account.id}>
+                {account.name}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="block">
           <span className={panelLabelClass}>¿Qué necesitan?</span>
           <input
@@ -239,13 +242,7 @@ function TicketModal({
   );
 }
 
-export function NewSupportButton({
-  accounts,
-  secondary = false,
-}: {
-  accounts: SupportAccount[];
-  secondary?: boolean;
-}) {
+export function NewSupportButton({ accounts }: { accounts: SupportAccount[] }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -253,7 +250,7 @@ export function NewSupportButton({
         type="button"
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
-        className={secondary ? `${panelSecondaryBtnClass} px-4` : `${panelPrimaryBtnClass} h-11`}
+        className={`${panelPrimaryBtnClass} h-11`}
       >
         Nuevo soporte
       </button>
@@ -262,17 +259,15 @@ export function NewSupportButton({
   );
 }
 
-/** Casos de soporte. Al tocar uno se ven sus notas y se cambia su estado. */
-export function SupportTicketList({
+/** Soportes de todas las cuentas. Al tocar uno se ven sus notas y se cambia su estado. */
+export function SupportTicketTable({
   tickets,
   accounts,
   today,
-  showAccount = false,
 }: {
   tickets: SupportTicket[];
   accounts: SupportAccount[];
   today: string;
-  showAccount?: boolean;
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const nameById = new Map(accounts.map((account) => [account.id, account.name]));
@@ -280,47 +275,64 @@ export function SupportTicketList({
 
   return (
     <>
-      <ul role="list">
-        {tickets.map((ticket) => {
-          const { tone, label } = STATUS[ticket.status];
-          const urgent = ticket.priority === "high" && ticket.status !== "done";
-          const last = ticket.notes.at(-1);
-          return (
-            <li key={ticket.id} className={`first:border-t-0 ${panelRowClass}`}>
-              <button
-                type="button"
-                aria-haspopup="dialog"
+      <table className={platformTableClass}>
+        <thead className={platformTheadClass}>
+          <tr>
+            <th scope="col" className={`${panelThClass} w-[24%]`}>Cuenta</th>
+            <th scope="col" className={`${panelThClass} w-[42%]`}>Qué necesita</th>
+            <th scope="col" className={panelThClass}>Desde</th>
+            <th scope="col" className={panelThClass}>Estado</th>
+            <th scope="col" className={panelThClass}>
+              <span className="sr-only">Abrir</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody className="max-md:block">
+          {tickets.map((ticket) => {
+            const { tone, label } = STATUS[ticket.status];
+            const urgent = ticket.priority === "high" && ticket.status !== "done";
+            return (
+              <tr
+                key={ticket.id}
                 onClick={() => setOpenId(ticket.id)}
-                className="flex w-full items-center gap-5 py-4 text-left outline-none transition-colors hover:bg-zinc-50/80 focus-visible:ring-2 focus-visible:ring-[var(--admin-coral)]/50 dark:hover:bg-zinc-900/60"
+                className={`cursor-pointer transition-colors hover:bg-zinc-50/80 dark:hover:bg-zinc-900/60 ${platformRowClass}`}
               >
-                <span className="min-w-0 flex-1">
-                  <span className={`block break-words text-body font-medium ${panelStrongClass}`}>
-                    {ticket.title}
-                  </span>
-                  <span className={`mt-0.5 block text-caption ${panelMutedClass}`}>
-                    {[
-                      showAccount ? nameById.get(ticket.tenantId) : null,
-                      ticket.contactName,
-                      dayAndAge(ticket.createdAt, today)?.ago,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </span>
-                  {last ? (
-                    <span className={`mt-1 line-clamp-1 text-caption ${panelMutedClass}`}>
-                      {last.author}: {last.body}
+                <td className={`${platformCellClass} text-body font-medium ${panelStrongClass}`}>
+                  {nameById.get(ticket.tenantId)}
+                  {ticket.contactName ? (
+                    <span className={`block text-caption font-normal ${panelMutedClass}`}>
+                      {ticket.contactName}
                     </span>
                   ) : null}
-                </span>
-                <span className={`shrink-0 text-body ${panelStrongClass}`}>
+                </td>
+                <td className={`${platformCellClass} max-md:order-3 max-md:col-span-2`}>
+                  <button
+                    type="button"
+                    aria-haspopup="dialog"
+                    className={`rounded text-left text-body outline-none focus-visible:ring-2 focus-visible:ring-[var(--admin-coral)]/50 ${panelStrongClass}`}
+                  >
+                    {ticket.title}
+                  </button>
+                  {ticket.notes.length > 0 ? (
+                    <span className={`line-clamp-1 text-caption ${panelMutedClass}`}>
+                      {ticket.notes.at(-1)?.body}
+                    </span>
+                  ) : null}
+                </td>
+                <td className={`${platformCellClass} whitespace-nowrap text-body max-md:hidden ${panelMutedClass}`}>
+                  {dayAndAge(ticket.createdAt, today)?.ago}
+                </td>
+                <td className={`${platformCellClass} text-body ${panelStrongClass}`}>
                   <StatusDot tone={urgent ? "red" : tone}>{urgent ? "Urgente" : label}</StatusDot>
-                </span>
-                <ChevronRight className="size-4 shrink-0 text-zinc-400" strokeWidth={1.75} aria-hidden />
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+                </td>
+                <td className="align-middle max-md:hidden">
+                  <ChevronRight className="ml-auto size-4 text-zinc-400" strokeWidth={1.75} aria-hidden />
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
       {current ? (
         <TicketModal
           ticket={current}

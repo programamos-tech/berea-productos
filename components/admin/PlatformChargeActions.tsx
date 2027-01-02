@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { startTransition, useActionState, useEffect, useState } from "react";
+import { startTransition, useActionState, useCallback, useEffect, useState } from "react";
 import {
   logWhatsappReminderAction,
   payPlatformChargeAction,
@@ -11,10 +11,7 @@ import {
 } from "@/app/actions/admin/platform-billing";
 import { PanelModal } from "@/components/admin/PanelModal";
 import { AdminDateInput } from "@/components/admin/product-form-primitives";
-import { StatusDot, type StatusDotTone } from "@/components/admin/StatusDot";
 import { WhatsAppIcon } from "@/components/brand/WhatsAppIcon";
-import { prettyReportDayLabel } from "@/lib/admin-report-range";
-import { dayAndAge } from "@/lib/day-age";
 import { formatCop } from "@/lib/money";
 import {
   panelErrorTextClass,
@@ -23,29 +20,18 @@ import {
   panelLinkClass,
   panelMutedClass,
   panelPrimaryBtnClass,
-  panelRowClass,
   panelSecondaryBtnClass,
   panelStrongClass,
 } from "@/lib/panel-styles";
 import {
   CHARGE_METHODS,
-  chargeMethodLabel,
-  dueLabel,
   monthTitle,
   reminderText,
   whatsappDigits,
   type BillingContact,
   type ChargeMethod,
-  type ChargeStatus,
   type PlatformCharge,
 } from "@/lib/platform-billing";
-
-const STATUS: Record<ChargeStatus, { tone: StatusDotTone; label: string }> = {
-  overdue: { tone: "red", label: "Vencido" },
-  pending: { tone: "amber", label: "Por cobrar" },
-  paid: { tone: "green", label: "Pagado" },
-  voided: { tone: "gray", label: "Anulado" },
-};
 
 type Dialog = { kind: "pay" | "void" | "undo"; charge: PlatformCharge };
 
@@ -242,139 +228,72 @@ function ConfirmModal({ dialog, onClose }: { dialog: Dialog; onClose: () => void
   );
 }
 
-/** Cobros con sus acciones. Con `showAccount`, cada fila dice de qué cuenta es. */
-export function PlatformChargeList({
-  charges,
-  contacts,
+/** Lo que se puede hacer con un cobro: recordarlo, registrar el pago, anularlo o deshacerlo. */
+export function PlatformChargeActions({
+  charge,
+  contact,
   today,
-  showAccount = false,
+  canVoid = false,
 }: {
-  charges: PlatformCharge[];
-  contacts: BillingContact[];
+  charge: PlatformCharge;
+  contact: BillingContact;
   today: string;
-  showAccount?: boolean;
+  /** Muestra «Anular». */
+  canVoid?: boolean;
 }) {
   const [dialog, setDialog] = useState<Dialog | null>(null);
-  const contactById = new Map(contacts.map((contact) => [contact.tenantId, contact]));
-  const dialogContact = dialog ? contactById.get(dialog.charge.tenantId) : undefined;
+  const close = useCallback(() => setDialog(null), []);
+  const owes = charge.status === "overdue" || charge.status === "pending";
+  const number = whatsappDigits(contact.phone);
   const textBtn = `min-h-11 px-1 text-body transition-colors hover:text-zinc-900 dark:hover:text-zinc-100 ${panelMutedClass}`;
 
   return (
-    <>
-      <ul role="list">
-        {charges.map((charge) => {
-          const contact = contactById.get(charge.tenantId);
-          if (!contact) return null;
-          const owes = charge.status === "overdue" || charge.status === "pending";
-          const { tone, label } = STATUS[charge.status];
-          const number = whatsappDigits(contact.phone);
-          const reminded = dayAndAge(charge.lastReminder?.at ?? null, today);
-          const detail = owes
-            ? [
-                `${dueLabel(charge.dueDate, today)}`,
-                reminded
-                  ? `Aviso por ${charge.lastReminder?.channel === "email" ? "correo" : "WhatsApp"} ${reminded.ago.toLowerCase()}`
-                  : null,
-              ]
-            : charge.status === "paid"
-              ? [
-                  charge.paidOn ? `Pagó el ${prettyReportDayLabel(charge.paidOn)}` : null,
-                  chargeMethodLabel(charge.method),
-                  charge.note,
-                ]
-              : [charge.voidReason];
-          return (
-            <li
-              key={charge.id}
-              className={`flex flex-wrap items-center gap-x-6 gap-y-2 py-4 first:border-t-0 ${panelRowClass}`}
+    <div className="flex items-center gap-2 md:justify-end">
+      {owes ? (
+        <>
+          {canVoid ? (
+            <button type="button" onClick={() => setDialog({ kind: "void", charge })} className={textBtn}>
+              Anular
+            </button>
+          ) : null}
+          {number ? (
+            <a
+              href={`https://wa.me/${number}?text=${encodeURIComponent(reminderText(contact, charge, today))}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => void logWhatsappReminderAction(charge.id)}
+              className={`${panelSecondaryBtnClass} gap-2 px-3.5 max-md:flex-1`}
             >
-              <div className="min-w-0 flex-1 basis-60">
-                <p className={`break-words text-body font-medium ${panelStrongClass}`}>
-                  {showAccount ? (
-                    <Link
-                      href={`/admin/cuentas/${contact.tenantId}`}
-                      className="underline-offset-2 hover:underline"
-                    >
-                      {contact.tradeName}
-                    </Link>
-                  ) : (
-                    monthTitle(charge.month)
-                  )}
-                </p>
-                <p className={`mt-0.5 break-words text-caption ${panelMutedClass}`}>
-                  {[showAccount ? monthTitle(charge.month) : null, ...detail]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </p>
-              </div>
-              <div className="flex items-baseline gap-5 max-sm:w-full max-sm:justify-between">
-                <span className={`text-body ${panelStrongClass}`}>
-                  <StatusDot tone={tone}>{label}</StatusDot>
-                </span>
-                <span
-                  className={`min-w-24 text-right text-heading font-medium tabular-nums ${
-                    charge.status === "voided" ? `line-through ${panelMutedClass}` : panelStrongClass
-                  }`}
-                >
-                  {formatCop(charge.amountCents)}
-                </span>
-              </div>
-              <div
-                className={`flex items-center gap-2 max-sm:w-full sm:justify-end ${showAccount ? "sm:w-[19.5rem]" : "sm:ml-auto"}`}
-              >
-                {owes ? (
-                  <>
-                    <button type="button" onClick={() => setDialog({ kind: "void", charge })} className={textBtn}>
-                      Anular
-                    </button>
-                    {number ? (
-                      <a
-                        href={`https://wa.me/${number}?text=${encodeURIComponent(reminderText(contact, charge, today))}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={() => void logWhatsappReminderAction(charge.id)}
-                        className={`${panelSecondaryBtnClass} gap-2 px-3.5 max-sm:flex-1`}
-                      >
-                        <WhatsAppIcon className="size-4" />
-                        Recordar
-                      </a>
-                    ) : (
-                      <Link
-                        href={`/admin/cuentas/${contact.tenantId}/editar`}
-                        className={`inline-flex min-h-11 items-center px-1 text-body ${panelLinkClass}`}
-                      >
-                        Agregar WhatsApp
-                      </Link>
-                    )}
-                    <button
-                      type="button"
-                      aria-haspopup="dialog"
-                      onClick={() => setDialog({ kind: "pay", charge })}
-                      className={`${panelPrimaryBtnClass} h-11 whitespace-nowrap !px-4 !text-[15px] max-sm:flex-1`}
-                    >
-                      Ya pagó
-                    </button>
-                  </>
-                ) : charge.status === "paid" ? (
-                  <button type="button" onClick={() => setDialog({ kind: "undo", charge })} className={textBtn}>
-                    Deshacer
-                  </button>
-                ) : null}
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-      {dialog?.kind === "pay" && dialogContact ? (
-        <PayModal
-          charge={dialog.charge}
-          contact={dialogContact}
-          today={today}
-          onClose={() => setDialog(null)}
-        />
-      ) : dialog ? (
-        <ConfirmModal dialog={dialog} onClose={() => setDialog(null)} />
+              <WhatsAppIcon className="size-4" />
+              Recordar
+            </a>
+          ) : (
+            <Link
+              href={`/admin/cuentas/${contact.tenantId}/editar`}
+              className={`inline-flex min-h-11 items-center whitespace-nowrap px-1 text-body ${panelLinkClass}`}
+            >
+              Agregar WhatsApp
+            </Link>
+          )}
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            onClick={() => setDialog({ kind: "pay", charge })}
+            className={`${panelPrimaryBtnClass} h-11 whitespace-nowrap !px-4 !text-[15px] max-md:flex-1`}
+          >
+            Ya pagó
+          </button>
+        </>
+      ) : charge.status === "paid" ? (
+        <button type="button" onClick={() => setDialog({ kind: "undo", charge })} className={textBtn}>
+          Deshacer
+        </button>
       ) : null}
-    </>
+      {dialog?.kind === "pay" ? (
+        <PayModal charge={charge} contact={contact} today={today} onClose={close} />
+      ) : dialog ? (
+        <ConfirmModal dialog={dialog} onClose={close} />
+      ) : null}
+    </div>
   );
 }

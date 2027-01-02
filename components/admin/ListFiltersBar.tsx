@@ -27,9 +27,9 @@ export function ListFiltersBar({
   placeholder,
 }: {
   initialQ: string;
-  estado: string;
-  /** El primero es el que no se escribe en la URL. */
-  options: { value: string; label: string }[];
+  estado?: string;
+  /** El primero es el que no se escribe en la URL. Sin opciones, solo se busca. */
+  options?: { value: string; label: string }[];
   placeholder: string;
 }) {
   const router = useRouter();
@@ -60,7 +60,13 @@ export function ListFiltersBar({
   }, [q, urlQ, pathname, router, searchParams]);
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_9.5rem] gap-3 md:grid-cols-[minmax(0,1fr)_14rem]">
+    <div
+      className={
+        options
+          ? "grid grid-cols-[minmax(0,1fr)_9.5rem] gap-3 md:grid-cols-[minmax(0,1fr)_14rem]"
+          : undefined
+      }
+    >
       <label className="min-w-0">
         <span className={panelLabelClass}>Buscar</span>
         <input
@@ -72,29 +78,31 @@ export function ListFiltersBar({
           autoComplete="off"
         />
       </label>
-      <label className="min-w-0">
-        <span className={panelLabelClass}>Estado</span>
-        <select
-          value={estado}
-          onChange={(e) =>
-            router.replace(
-              withParam(
-                pathname,
-                searchParams,
-                "estado",
-                e.target.value === options[0].value ? "" : e.target.value,
-              ),
-            )
-          }
-          className={panelInputClass}
-        >
-          {options.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      </label>
+      {options ? (
+        <label className="min-w-0">
+          <span className={panelLabelClass}>Estado</span>
+          <select
+            value={estado}
+            onChange={(e) =>
+              router.replace(
+                withParam(
+                  pathname,
+                  searchParams,
+                  "estado",
+                  e.target.value === options[0].value ? "" : e.target.value,
+                ),
+              )
+            }
+            className={panelInputClass}
+          >
+            {options.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
     </div>
   );
 }

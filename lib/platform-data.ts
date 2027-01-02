@@ -1,3 +1,7 @@
+import {
+  parseDisabledAccountModules,
+  type AccountModuleId,
+} from "@/lib/admin-account-modules";
 import { addCalendarDaysReport, todayYmdInReportStore } from "@/lib/admin-report-range";
 import { toOperatorAccountRow, type OperatorAccountRow } from "@/lib/operator-accounts";
 import {
@@ -20,6 +24,26 @@ export type PlatformAccount = OperatorAccountRow & {
   activeUsers: number;
   lastSignInAt: string | null;
   plan: PlatformPlan | null;
+  disabledModules: AccountModuleId[];
+};
+
+export type PlatformUser = {
+  id: string;
+  tenantId: string;
+  accountName: string;
+  name: string;
+  login: string;
+  jobRole: string;
+  active: boolean;
+  lastSignInAt: string | null;
+};
+
+export type PlatformEvent = {
+  id: string;
+  tenantId: string;
+  summary: string;
+  actor: string;
+  createdAt: string;
 };
 
 export type SupportPriority = "normal" | "high";
@@ -67,7 +91,7 @@ export async function fetchPlatformAccounts(
   const [tenants, plans, activity] = await Promise.all([
     service
       .from("tenants")
-      .select("id, slug, name, status, account_holder_name, account_holder_email, brand")
+      .select("id, slug, name, status, account_holder_name, account_holder_email, brand, disabled_modules")
       .eq("kind", "customer"),
     service.from("platform_plans").select("*"),
     service.rpc("platform_account_activity"),
@@ -114,6 +138,7 @@ export async function fetchPlatformAccounts(
         activeUsers: Number(use?.active_users ?? 0),
         lastSignInAt: use?.last_sign_in_at ?? null,
         plan: planByTenant.get(row.id) ?? null,
+        disabledModules: parseDisabledAccountModules(tenant.disabled_modules),
       };
     })
     .sort(
@@ -222,4 +247,84 @@ export async function fetchSupportTickets(
       }))
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
   }));
+}
+
+/** Personas de todas las cuentas, agrupadas por negocio. */
+export async function fetchPlatformUsers(service: PlatformService): Promise<PlatformUser[]> {
+  const [accounts, profiles, signIns] = await Promise.all([
+    fetchPlatformAccounts(service),
+    service
+      .from("profiles")
+      .select("id, tenant_id, display_name, login_username, public_email, job_role, is_active")
+      .eq("is_platform_operator", false)
+      .limit(2000),
+    service.auth.admin.listUsers({ perPage: 1000 }),
+  ]);
+  fail("usuarios", profiles.error);
+  // Sin esto solo falta la columna de último ingreso.
+  if (signIns.error) console.error("[plataforma] ingresos:", signIns.error.message);
+  const authById = new Map(
+    (signIns.data?.users ?? []).map((user) => [user.id, user] as const),
+  );
+  const nameById = new Map(accounts.map((account) => [account.id, account.tradeName]));
+  const orderById = new Map(accounts.map((account, index) => [account.id, index]));
+
+  return (profiles.data ?? [])
+    .filter((row) => nameById.has(String(row.tenant_id)))
+    .map((row) => {
+      const auth = authById.get(String(row.id));
+      return {
+        id: String(row.id),
+        tenantId: String(row.tenant_id),
+        accountName: nameById.get(String(row.tenant_id)) ?? "",
+        name: row.display_name?.trim() || row.login_username?.trim() || "Sin nombre",
+        login: auth?.email || row.public_email?.trim() || row.login_username?.trim() || "",
+        jobRole: String(row.job_role ?? ""),
+        active: row.is_active !== false,
+        lastSignInAt: auth?.last_sign_in_at ?? null,
+      };
+    })
+    .sort(
+      (a, b) =>
+        (orderById.get(a.tenantId) ?? 0) - (orderById.get(b.tenantId) ?? 0) ||
+        a.name.localeCompare(b.name, "es"),
+    );
+}
+
+export async function fetchPlatformEvents(service: PlatformService): Promise<PlatformEvent[]> {
+  const { data, error } = await service
+    .from("platform_events")
+    .select("id, tenant_id, summary, created_at, profiles(display_name)")
+    .order("created_at", { ascending: false })
+    .limit(300);
+  fail("historial", error);
+  return (data ?? []).map((row) => ({
+    id: String(row.id),
+    tenantId: String(row.tenant_id),
+    summary: String(row.summary),
+    actor:
+      (row.profiles as unknown as { display_name: string | null } | null)?.display_name?.trim() ||
+      "Berea",
+    createdAt: String(row.created_at),
+  }));
+}
+
+/** Números del menú: pagos vencidos y soportes sin resolver. */
+export async function fetchPlatformCounts(
+  service: PlatformService,
+  today: string,
+): Promise<{ overdue: number; tickets: number }> {
+  const [overdue, tickets] = await Promise.all([
+    service
+      .from("platform_charges")
+      .select("id", { count: "exact", head: true })
+      .is("paid_on", null)
+      .is("voided_at", null)
+      .lt("due_date", today),
+    service
+      .from("support_tickets")
+      .select("id", { count: "exact", head: true })
+      .neq("status", "done"),
+  ]);
+  return { overdue: overdue.count ?? 0, tickets: tickets.count ?? 0 };
 }

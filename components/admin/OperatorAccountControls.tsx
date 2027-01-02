@@ -52,12 +52,10 @@ function useSwitch(checked: boolean, save: (next: boolean) => Promise<{ ok: bool
 
 function SwitchItem({
   title,
-  hint,
   checked,
   save,
 }: {
   title: string;
-  hint?: string;
   checked: boolean;
   save: (next: boolean) => Promise<{ ok: boolean }>;
 }) {
@@ -68,7 +66,6 @@ function SwitchItem({
         <p className={`break-words text-body ${shown ? panelStrongClass : panelMutedClass}`}>
           {title}
         </p>
-        {hint ? <p className={`break-words text-caption ${panelMutedClass}`}>{hint}</p> : null}
         {failed ? (
           <p role="alert" className={`text-caption ${panelErrorTextClass}`}>
             No se guardó. Inténtalo otra vez.
@@ -80,46 +77,84 @@ function SwitchItem({
   );
 }
 
-export function AccountTeamSwitches({
+/** Enciende o apaga el acceso de una persona, dentro de una tabla. */
+export function UserAccessSwitch({
   tenantId,
-  people,
+  profileId,
+  name,
+  active,
 }: {
   tenantId: string;
-  people: { id: string; name: string; detail: string; active: boolean }[];
+  profileId: string;
+  name: string;
+  active: boolean;
 }) {
+  const { shown, pending, failed, toggle } = useSwitch(active, (next) =>
+    setTenantUserActiveAction(tenantId, profileId, next),
+  );
   return (
-    <ul role="list">
-      {people.map((person) => (
-        <SwitchItem
-          key={person.id}
-          title={person.name}
-          hint={person.detail}
-          checked={person.active}
-          save={(next) => setTenantUserActiveAction(tenantId, person.id, next)}
-        />
-      ))}
-    </ul>
+    <div className="flex items-center justify-end gap-3">
+      {failed ? (
+        <span role="alert" className={`text-caption ${panelErrorTextClass}`}>
+          No se guardó
+        </span>
+      ) : null}
+      <PanelSwitch
+        label={`Acceso de ${name}`}
+        checked={shown}
+        disabled={pending}
+        onToggle={() => void toggle()}
+      />
+    </div>
   );
 }
 
-export function AccountModuleSwitches({
+/** Módulos de una cuenta, en una ventana. */
+export function AccountModulesButton({
   tenantId,
+  tradeName,
   modules,
 }: {
   tenantId: string;
+  tradeName: string;
   modules: { id: string; label: string; enabled: boolean }[];
 }) {
+  const [open, setOpen] = useState(false);
   return (
-    <ul role="list" className="sm:grid sm:grid-cols-2 sm:gap-x-10">
-      {modules.map((mod) => (
-        <SwitchItem
-          key={mod.id}
-          title={mod.label}
-          checked={mod.enabled}
-          save={(next) => setTenantAccountModuleAction(tenantId, mod.id, next)}
-        />
-      ))}
-    </ul>
+    <>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-label={`Cambiar los módulos de ${tradeName}`}
+        onClick={() => setOpen(true)}
+        className={`${panelSecondaryBtnClass} px-4 max-md:w-full`}
+      >
+        Cambiar
+      </button>
+      {open ? (
+        <PanelModal
+          title={`Módulos de ${tradeName}`}
+          onClose={() => setOpen(false)}
+          description={
+            <p className={`mt-1 text-body ${panelMutedClass}`}>
+              Cada cambio se guarda al tocarlo. Los apagados se siguen viendo en su menú,
+              con la opción de adquirirlos.
+            </p>
+          }
+        >
+          <ul role="list">
+            {modules.map((mod) => (
+              <SwitchItem
+                key={mod.id}
+                title={mod.label}
+                checked={mod.enabled}
+                save={(next) => setTenantAccountModuleAction(tenantId, mod.id, next)}
+              />
+            ))}
+          </ul>
+        </PanelModal>
+      ) : null}
+    </>
   );
 }
 

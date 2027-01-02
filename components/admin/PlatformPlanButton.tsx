@@ -153,23 +153,25 @@ function PlanModal({ tenantId, tradeName, plan, currentMonth, onClose }: Props &
 }
 
 /** Valor mensual y día de pago de una cuenta. */
-export function PlatformPlanButton(props: Props) {
+export function PlatformPlanButton({ compact = false, ...props }: Props & { compact?: boolean }) {
   const [open, setOpen] = useState(false);
+  const label = props.plan
+    ? "Cambiar mensualidad"
+    : compact
+      ? "Configurar"
+      : "Configurar mensualidad";
   return (
-    <>
+    <div className={compact ? "flex md:justify-end" : undefined}>
       <button
         type="button"
         aria-haspopup="dialog"
+        aria-label={props.plan ? undefined : `Configurar la mensualidad de ${props.tradeName}`}
         onClick={() => setOpen(true)}
-        className={
-          props.plan
-            ? `${panelSecondaryBtnClass} w-full`
-            : `${panelPrimaryBtnClass} h-11 w-full`
-        }
+        className={`${panelSecondaryBtnClass} ${compact ? "px-4" : "w-full"}`}
       >
-        {props.plan ? "Cambiar mensualidad" : "Configurar mensualidad"}
+        {label}
       </button>
       {open ? <PlanModal {...props} onClose={() => setOpen(false)} /> : null}
-    </>
+    </div>
   );
 }
