@@ -4,10 +4,14 @@ import { useState } from "react";
 import { useFormStatus } from "react-dom";
 import { Loader2 } from "lucide-react";
 import { registerOrderCreditPaymentAction } from "@/app/actions/admin/order-credit";
+import { ProductMoneyInput } from "@/components/admin/product-form-primitives";
 import {
-  ProductMoneyInput,
-  productInputOnWhiteClass,
-} from "@/components/admin/product-form-primitives";
+  panelInputClass,
+  panelLabelClass,
+  panelMutedClass,
+  panelPrimaryBtnClass,
+  panelSecondaryBtnClass
+} from "@/lib/panel-styles";
 
 function AbonoSubmitButton() {
   const { pending } = useFormStatus();
@@ -15,7 +19,7 @@ function AbonoSubmitButton() {
     <button
       type="submit"
       disabled={pending}
-      className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg border border-[var(--admin-coral)] bg-[var(--admin-coral)] py-2.5 text-sm font-semibold text-white transition hover:border-[var(--admin-coral-hover)] hover:bg-[var(--admin-coral-hover)] disabled:pointer-events-none disabled:opacity-70"
+      className={`${panelPrimaryBtnClass} h-11 flex-1 gap-2 !text-[15px]`}
     >
       {pending ? (
         <>
@@ -36,7 +40,7 @@ function AbonoCloseButton({ onClose }: { onClose: () => void }) {
       type="button"
       disabled={pending}
       onClick={onClose}
-      className="rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-800 transition hover:bg-zinc-50 disabled:pointer-events-none disabled:opacity-70 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200"
+      className={`${panelSecondaryBtnClass} px-4`}
     >
       Cerrar
     </button>
@@ -63,19 +67,21 @@ export function OrderCreditAbonoForm({
           setOpen((v) => !v);
           setAmountCents(0);
         }}
-        className="inline-flex items-center justify-center rounded-lg border border-[var(--admin-coral)] bg-[var(--admin-coral)] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:border-[var(--admin-coral-hover)] hover:bg-[var(--admin-coral-hover)]"
+        className={`${panelPrimaryBtnClass} h-11 !text-[15px]`}
       >
         Registrar abono
       </button>
       {open ? (
-        <div className="absolute right-0 z-30 mt-2 w-[min(100vw-2rem,22rem)] rounded-xl border border-zinc-200 bg-white p-4 shadow-xl dark:border-zinc-700 dark:bg-zinc-900">
-          <form action={registerOrderCreditPaymentAction} className="space-y-3">
+        <div className="absolute right-0 z-30 mt-2 w-[min(100vw-2rem,22rem)] rounded-xl border border-zinc-200 bg-white p-5 shadow-lg shadow-zinc-900/10 dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-black/40">
+          <form action={registerOrderCreditPaymentAction} className="space-y-4">
             <input type="hidden" name="order_id" value={orderId} />
             <div>
-              <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
+              <label className={panelLabelClass}>
                 Monto (COP)
               </label>
               <ProductMoneyInput
+                panel
+                ariaLabel="Monto del abono"
                 name="amount_cents"
                 value={amountCents}
                 required
@@ -85,30 +91,30 @@ export function OrderCreditAbonoForm({
               />
             </div>
             <div>
-              <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
+              <label className={panelLabelClass}>
                 Método
               </label>
               <select
                 name="payment_method"
-                className={productInputOnWhiteClass}
+                className={panelInputClass}
                 defaultValue="cash"
               >
                 <option value="cash">Efectivo</option>
                 <option value="transfer">Transferencia</option>
               </select>
-              <p className="mt-1.5 text-[11px] leading-snug text-zinc-500 dark:text-zinc-400">
+              <p className={`mt-1.5 text-sm ${panelMutedClass}`}>
                 Efectivo: entra a la caja del día. Transferencia: no mueve
                 billetes.
               </p>
             </div>
             <div>
-              <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
+              <label className={panelLabelClass}>
                 Notas (opcional)
               </label>
               <input
                 name="notes"
                 type="text"
-                className={productInputOnWhiteClass}
+                className={panelInputClass}
                 placeholder="Referencia banco…"
               />
             </div>

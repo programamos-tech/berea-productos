@@ -1,12 +1,24 @@
 "use client";
 
+import { Printer } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { updateAdminOrderStatus } from "@/app/actions/admin/order-status";
 import { AdminPortalRoot } from "@/components/admin/AdminPortalRoot";
-import { productInputClass as inputClass } from "@/components/admin/product-form-primitives";
-import { adminButtonCancelClass } from "@/lib/admin-ui";
+import {
+  STATUS_DOT_CLASS,
+  type StatusDotTone,
+} from "@/components/admin/StatusDot";
+import {
+  panelErrorTextClass,
+  panelInputClass,
+  panelLabelClass,
+  panelMutedClass,
+  panelSecondaryBtnClass,
+  panelStrongClass,
+  panelTextareaClass
+} from "@/lib/panel-styles";
 import { ORDER_CANCELLATION_REASON_MIN_LENGTH } from "@/lib/orders-constants";
 
 const INVOICE_OPTIONS: { value: string; label: string }[] = [
@@ -17,52 +29,26 @@ const INVOICE_OPTIONS: { value: string; label: string }[] = [
   { value: "failed", label: "Fallida" },
 ];
 
-function selectClassForStatus(status: string): string {
-  const base =
-    "w-full min-w-[150px] rounded-lg border bg-white px-2.5 py-1.5 text-xs font-medium outline-none transition focus-visible:ring-2 focus-visible:ring-zinc-400 focus-visible:ring-offset-2 dark:bg-zinc-950 dark:focus-visible:ring-zinc-500 dark:focus-visible:ring-offset-zinc-900";
-  switch (status) {
-    case "paid":
-      return `${base} border-emerald-300 text-emerald-700 dark:border-emerald-700/70 dark:text-emerald-400`;
-    case "quotation":
-      return `${base} border-violet-300 text-violet-700 dark:border-violet-700/70 dark:text-violet-300`;
-    case "pending":
-      return `${base} border-amber-300 text-amber-700 dark:border-amber-700/70 dark:text-amber-300`;
-    case "cancelled":
-      return `${base} border-red-300 text-red-600 dark:border-red-800/70 dark:text-red-400`;
-    case "failed":
-      return `${base} border-zinc-300 text-zinc-500 dark:border-zinc-600 dark:text-zinc-400`;
-    default:
-      return `${base} border-zinc-300 text-zinc-800 dark:border-zinc-600 dark:text-zinc-100`;
-  }
-}
-
-function IconPrinter({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.65}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden
-    >
-      <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-      <path d="M6 9V3h12v6" />
-      <path d="M18 14v8H6v-8Z" />
-    </svg>
-  );
-}
+const STATUS_TONE: Record<string, StatusDotTone> = {
+  paid: "green",
+  pending: "amber",
+  cancelled: "red",
+  failed: "red",
+  quotation: "gray",
+};
 
 export function OrderInvoicePrintButton() {
   return (
     <button
       type="button"
       onClick={() => window.print()}
-      className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-800 transition hover:border-zinc-400 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:border-zinc-600 dark:hover:bg-zinc-800 print:hidden"
+      className={`${panelSecondaryBtnClass} gap-2 px-4 print:hidden`}
     >
-      <IconPrinter className="size-3.5 text-zinc-500 dark:text-zinc-400" />
+      <Printer
+        className={`size-[18px] ${panelMutedClass}`}
+        strokeWidth={1.65}
+        aria-hidden
+      />
       Imprimir
     </button>
   );
@@ -126,7 +112,7 @@ function CancelInvoiceModal({
         {/* Backdrop solo sobre el contenido (navbar + sidebar quedan nítidos). */}
         <button
           type="button"
-          className="fixed inset-x-0 bottom-0 top-14 z-[100] bg-zinc-950/40 backdrop-blur-sm dark:bg-black/50 sm:top-16 lg:left-64"
+          className="fixed inset-0 z-[100] bg-zinc-950/30 lg:left-64 dark:bg-black/50"
           aria-label="Cerrar"
           onClick={pending ? undefined : onClose}
         />
@@ -136,22 +122,23 @@ function CancelInvoiceModal({
             role="dialog"
             aria-modal="true"
             aria-labelledby="cancel-invoice-title"
-            className="pointer-events-auto relative w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-[0_24px_64px_-24px_rgba(0,0,0,0.6)]"
+            className="pointer-events-auto relative w-full max-w-md rounded-xl border border-zinc-200 bg-white p-6 shadow-lg shadow-zinc-900/10 dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-black/40"
           >
             <h2
               id="cancel-invoice-title"
-              className="text-lg font-semibold text-zinc-900 dark:text-zinc-100"
+              className={`text-xl font-medium ${panelStrongClass}`}
             >
               Anular factura #{invoiceRef}
             </h2>
-            <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
+            <p className={`mt-1.5 text-[15px] leading-relaxed ${panelMutedClass}`}>
               Cuéntanos el motivo de la anulación. Este dato queda registrado
               para auditoría.
             </p>
-            <label className="mt-4 block text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+            <label htmlFor="cancel-reason" className={`mt-5 ${panelLabelClass}`}>
               Motivo
             </label>
             <textarea
+              id="cancel-reason"
               value={reason}
               onChange={(e) => {
                 setReason(e.target.value);
@@ -160,10 +147,10 @@ function CancelInvoiceModal({
               rows={4}
               placeholder="Ej.: cliente pidió devolución, error en el cobro, duplicado…"
               disabled={pending}
-              className={`${inputClass} mt-2 min-h-[100px] resize-y`}
+              className={`${panelTextareaClass} min-h-[100px] resize-y`}
             />
             {localError ? (
-              <p className="mt-2 text-sm text-red-600 dark:text-red-400">
+              <p role="alert" className={`mt-2 text-[15px] ${panelErrorTextClass}`}>
                 {localError}
               </p>
             ) : null}
@@ -172,7 +159,7 @@ function CancelInvoiceModal({
                 type="button"
                 disabled={pending}
                 onClick={onClose}
-                className={adminButtonCancelClass}
+                className={`${panelSecondaryBtnClass} px-4`}
               >
                 Volver
               </button>
@@ -206,7 +193,7 @@ function CancelInvoiceModal({
                       );
                     } else if (res.error === "forbidden") {
                       setLocalError(
-                        "No tenés permiso para cambiar el estado de la factura.",
+                        "No tienes permiso para cambiar el estado de la factura.",
                       );
                     } else if (res.error === "stock_restore") {
                       setLocalError(
@@ -219,7 +206,7 @@ function CancelInvoiceModal({
                   }
                   onSucceeded();
                 }}
-                className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 disabled:opacity-50"
+                className="inline-flex h-11 items-center justify-center rounded-lg bg-[#b3434a] px-4 text-[15px] font-medium text-white transition-colors hover:bg-[#9c383f] disabled:opacity-50"
               >
                 {pending ? "Guardando…" : "Confirmar anulación"}
               </button>
@@ -259,6 +246,11 @@ export function OrderInvoiceStatusSelect({
 
   return (
     <>
+      <div className="relative">
+      <span
+        className={`pointer-events-none absolute left-3.5 top-1/2 size-[7px] -translate-y-1/2 rounded-full ${STATUS_DOT_CLASS[STATUS_TONE[value] ?? "gray"]}`}
+        aria-hidden
+      />
       <select
         aria-label="Estado de la factura"
         disabled={pending}
@@ -279,7 +271,7 @@ export function OrderInvoiceStatusSelect({
             router.refresh();
           });
         }}
-        className={`${selectClassForStatus(value)} disabled:opacity-60`}
+        className={`${panelInputClass} !pl-8`}
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -287,6 +279,7 @@ export function OrderInvoiceStatusSelect({
           </option>
         ))}
       </select>
+      </div>
 
       <CancelInvoiceModal
         open={cancelModalOpen}

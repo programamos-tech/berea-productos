@@ -1,22 +1,31 @@
 import Link from "next/link";
 import { OrderCreditAbonoForm } from "@/components/admin/OrderCreditAbonoForm";
 import { OrderCreditCancelButton } from "@/components/admin/OrderCreditCancelButton";
+import { StatusDot } from "@/components/admin/StatusDot";
 import { formatCop } from "@/lib/money";
 import {
   orderCreditPaymentMethodLabel,
   orderCreditPendingCents,
-  orderCreditPendingToneClass,
   orderCreditUiStatus,
   orderCreditUiStatusBadge,
   sumOrderCreditPaidCents,
   type OrderCreditPayment,
 } from "@/lib/order-credit";
+import {
+  panelErrorTextClass,
+  panelLinkClass,
+  panelMutedClass,
+  panelPrimaryBtnClass,
+  panelRowClass,
+  panelSectionTitleClass,
+  panelStrongClass
+} from "@/lib/panel-styles";
 import { formatStoreDateTime } from "@/lib/store-datetime-format";
 
 function creditErrorMessage(code: string | undefined): string | null {
   switch (code) {
     case "abono":
-      return "Revisá el monto y el método del abono.";
+      return "Revisa el monto y el método del abono.";
     case "overpay":
       return "El abono no puede ser mayor al saldo pendiente.";
     case "paid":
@@ -28,7 +37,7 @@ function creditErrorMessage(code: string | undefined): string | null {
     case "missing":
       return "No se encontró la factura.";
     case "db":
-      return "No se pudo guardar el abono. Intentá de nuevo.";
+      return "No se pudo guardar el abono. Intenta de nuevo.";
     default:
       return null;
   }
@@ -64,31 +73,36 @@ export function OrderCreditPanel({
   });
   const badge = orderCreditUiStatusBadge(uiStatus);
   const errorMessage = creditErrorMessage(errorCode ?? undefined);
-  const labelClass =
-    "text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500";
+  const figures = [
+    { label: "Total", cents: totalCents },
+    { label: "Pagado", cents: paidCents },
+    { label: "Pendiente", cents: pendingCents },
+  ];
 
   return (
-    <section className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-700/80 dark:bg-zinc-900">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className={labelClass}>Saldo</p>
-          <p className="mt-1 flex flex-wrap items-center gap-2">
-            <span
-              className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${badge.className}`}
+    <section className={`pt-7 ${panelRowClass}`} aria-label="Crédito">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <h2 className={panelSectionTitleClass}>Crédito</h2>
+          <span className={`text-[15px] ${panelStrongClass}`}>
+            <StatusDot
+              tone={
+                uiStatus === "paid" ? "green" : uiStatus === "cancelled" ? "red" : "amber"
+              }
             >
               {badge.label}
-            </span>
-          </p>
+            </StatusDot>
+          </span>
         </div>
         {variant === "summary" && canViewCredits ? (
           <Link
             href={`/admin/creditos/${orderId}`}
-            className="text-sm font-medium text-zinc-800 underline-offset-2 hover:underline dark:text-zinc-200"
+            className={`text-[15px] ${panelLinkClass}`}
           >
             Ver en Créditos
           </Link>
         ) : readOnly && pendingCents > 0 && uiStatus === "pending" ? (
-          <span className="inline-flex cursor-default items-center justify-center rounded-lg border border-[var(--admin-coral)] bg-[var(--admin-coral)] px-4 py-2.5 text-sm font-semibold text-white opacity-80 shadow-sm">
+          <span className={`${panelPrimaryBtnClass} h-11 cursor-default !text-[15px] opacity-80 hover:bg-[var(--admin-coral)]`}>
             Registrar abono
           </span>
         ) : canRegister && pendingCents > 0 && uiStatus === "pending" ? (
@@ -96,64 +110,50 @@ export function OrderCreditPanel({
         ) : null}
       </div>
 
-      <div className="mt-4 grid grid-cols-3 gap-3 border-t border-zinc-100 pt-4 dark:border-zinc-800">
-        <div>
-          <p className={labelClass}>Total</p>
-          <p className="mt-1 text-lg font-semibold tabular-nums tracking-tight text-zinc-900 dark:text-zinc-50 sm:text-xl">
-            {formatCop(totalCents)}
-          </p>
-        </div>
-        <div>
-          <p className={labelClass}>Pagado</p>
-          <p className="mt-1 text-lg font-semibold tabular-nums tracking-tight text-zinc-800 dark:text-zinc-200 sm:text-xl">
-            {formatCop(paidCents)}
-          </p>
-        </div>
-        <div>
-          <p className={labelClass}>Pendiente</p>
-          <p
-            className={`mt-1 text-xl tabular-nums tracking-tight sm:text-2xl ${orderCreditPendingToneClass(uiStatus)}`}
-          >
-            {formatCop(pendingCents)}
-          </p>
-        </div>
-      </div>
+      <dl className="mt-5 grid grid-cols-2 gap-x-8 gap-y-5 sm:max-w-2xl sm:grid-cols-3">
+        {figures.map((f) => (
+          <div key={f.label}>
+            <dt className={`text-[15px] ${panelMutedClass}`}>{f.label}</dt>
+            <dd className={`mt-1 text-[22px] font-medium leading-tight ${panelStrongClass}`}>
+              {formatCop(f.cents)}
+            </dd>
+          </div>
+        ))}
+      </dl>
 
       {errorMessage ? (
-        <p className="mt-3 text-sm text-red-700 dark:text-red-300" role="alert">
+        <p className={`mt-3 text-[15px] ${panelErrorTextClass}`} role="alert">
           {errorMessage}
         </p>
       ) : null}
 
-      <div className="mt-4">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
-          Abonos
-        </p>
+      <div className="mt-7">
+        <h3 className={`text-[15px] ${panelMutedClass}`}>Abonos</h3>
           {payments.length === 0 ? (
-            <p className="mt-2 text-sm text-zinc-500">Todavía no hay abonos.</p>
+            <p className={`mt-2 text-[15px] ${panelStrongClass}`}>Todavía no hay abonos.</p>
           ) : (
-            <ul className="mt-2 divide-y divide-zinc-100 dark:divide-zinc-800">
+            <ul className="mt-2">
               {payments.map((p) => (
                 <li
                   key={p.id}
-                  className="flex flex-wrap items-start justify-between gap-2 py-2 text-sm"
+                  className={`flex items-start justify-between gap-2 py-3 text-[15px] ${panelRowClass}`}
                 >
                   <div className="min-w-0">
                     <p
-                      className={`font-medium tabular-nums ${
+                      className={`font-medium ${
                         p.isCancelled
-                          ? "text-zinc-400 line-through dark:text-zinc-500"
-                          : "text-zinc-900 dark:text-zinc-100"
+                          ? `line-through ${panelMutedClass}`
+                          : panelStrongClass
                       }`}
                     >
                       {formatCop(p.amountCents)}
                       {p.isCancelled ? (
-                        <span className="ml-2 text-[11px] font-semibold uppercase tracking-wide text-red-700 no-underline dark:text-red-400">
+                        <span className={`ml-2 inline-block text-sm font-normal ${panelErrorTextClass}`}>
                           Anulado
                         </span>
                       ) : null}
                     </p>
-                    <p className="text-xs text-zinc-500">
+                    <p className={`text-sm ${panelMutedClass}`}>
                       {orderCreditPaymentMethodLabel(p.paymentMethod)}
                       {p.paidAt
                         ? ` · ${formatStoreDateTime(p.paidAt, {
@@ -165,10 +165,10 @@ export function OrderCreditPanel({
                         : null}
                     </p>
                     {p.notes ? (
-                      <p className="mt-0.5 text-xs text-zinc-500">{p.notes}</p>
+                      <p className={`mt-0.5 break-words text-sm ${panelMutedClass}`}>{p.notes}</p>
                     ) : null}
                     {p.isCancelled && p.cancellationReason ? (
-                      <p className="mt-0.5 text-xs text-red-700 dark:text-red-400">
+                      <p className={`mt-0.5 break-words text-sm ${panelErrorTextClass}`}>
                         Motivo: {p.cancellationReason}
                       </p>
                     ) : null}

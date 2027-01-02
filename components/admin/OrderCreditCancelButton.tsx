@@ -6,13 +6,19 @@ import { createPortal } from "react-dom";
 import { Trash2 } from "lucide-react";
 import { cancelOrderCreditPayment } from "@/app/actions/admin/order-credit";
 import { AdminPortalRoot } from "@/components/admin/AdminPortalRoot";
-import { productInputClass as inputClass } from "@/components/admin/product-form-primitives";
 import { CREDIT_PAYMENT_CANCELLATION_REASON_MIN_LENGTH } from "@/lib/order-credit";
-import { adminButtonCancelClass } from "@/lib/admin-ui";
+import {
+  panelErrorTextClass,
+  panelLabelClass,
+  panelMutedClass,
+  panelSecondaryBtnClass,
+  panelStrongClass,
+  panelTextareaClass
+} from "@/lib/panel-styles";
 import { formatCop } from "@/lib/money";
 
 const iconBtnClass =
-  "inline-flex size-8 items-center justify-center rounded-lg text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900 disabled:pointer-events-none disabled:opacity-40 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100";
+  "inline-flex size-10 items-center justify-center rounded-lg text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900 disabled:pointer-events-none disabled:opacity-40 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100";
 
 function CancelCreditPaymentModal({
   open,
@@ -71,7 +77,7 @@ function CancelCreditPaymentModal({
       <>
         <button
           type="button"
-          className="fixed inset-x-0 bottom-0 top-14 z-[100] bg-zinc-950/40 backdrop-blur-sm dark:bg-black/50 sm:top-16 lg:left-64"
+          className="fixed inset-0 z-[100] bg-zinc-950/30 lg:left-64 dark:bg-black/50"
           aria-label="Cerrar"
           onClick={pending ? undefined : onClose}
         />
@@ -80,15 +86,15 @@ function CancelCreditPaymentModal({
             role="dialog"
             aria-modal="true"
             aria-labelledby="cancel-credit-payment-title"
-            className="pointer-events-auto relative w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl dark:border-zinc-700 dark:bg-zinc-900"
+            className="pointer-events-auto relative w-full max-w-md rounded-xl border border-zinc-200 bg-white p-6 shadow-lg shadow-zinc-900/10 dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-black/40"
           >
             <h2
               id="cancel-credit-payment-title"
-              className="text-lg font-semibold text-zinc-900 dark:text-zinc-100"
+              className={`text-xl font-medium ${panelStrongClass}`}
             >
               Anular abono
             </h2>
-            <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
+            <p className={`mt-1.5 text-[15px] leading-relaxed ${panelMutedClass}`}>
               <span className="font-medium text-zinc-800 dark:text-zinc-200">
                 {amountLabel}
               </span>
@@ -97,10 +103,11 @@ function CancelCreditPaymentModal({
               en los reportes (cómo va la tienda y por periodo). El registro
               queda con el motivo.
             </p>
-            <label className="mt-4 block text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+            <label htmlFor="cancel-reason" className={`mt-5 ${panelLabelClass}`}>
               Motivo
             </label>
             <textarea
+              id="cancel-reason"
               value={reason}
               onChange={(e) => {
                 setReason(e.target.value);
@@ -109,10 +116,10 @@ function CancelCreditPaymentModal({
               rows={4}
               placeholder="Ej.: monto incorrecto, cobro duplicado, no se recibió el dinero…"
               disabled={pending}
-              className={`${inputClass} mt-2 min-h-[100px] resize-y`}
+              className={`${panelTextareaClass} min-h-[100px] resize-y`}
             />
             {localError ? (
-              <p className="mt-2 text-sm text-red-600 dark:text-red-400">
+              <p role="alert" className={`mt-2 text-[15px] ${panelErrorTextClass}`}>
                 {localError}
               </p>
             ) : null}
@@ -121,7 +128,7 @@ function CancelCreditPaymentModal({
                 type="button"
                 disabled={pending}
                 onClick={onClose}
-                className={adminButtonCancelClass}
+                className={`${panelSecondaryBtnClass} px-4`}
               >
                 Volver
               </button>
@@ -132,7 +139,7 @@ function CancelCreditPaymentModal({
                   const t = reason.trim();
                   if (t.length < minLen) {
                     setLocalError(
-                      `Escribí al menos ${minLen} caracteres explicando el motivo.`,
+                      `Escribe al menos ${minLen} caracteres explicando el motivo.`,
                     );
                     return;
                   }
@@ -148,17 +155,17 @@ function CancelCreditPaymentModal({
                     } else if (res.error === "already_cancelled") {
                       setLocalError("Este abono ya está anulado.");
                     } else if (res.error === "auth") {
-                      setLocalError("Sesión expirada. Volvé a iniciar sesión.");
+                      setLocalError("Sesión expirada. Vuelve a iniciar sesión.");
                     } else if (res.error === "forbidden") {
-                      setLocalError("No tenés permiso para anular abonos.");
+                      setLocalError("No tienes permiso para anular abonos.");
                     } else {
-                      setLocalError("No se pudo guardar. Intentá de nuevo.");
+                      setLocalError("No se pudo guardar. Intenta de nuevo.");
                     }
                     return;
                   }
                   onSucceeded();
                 }}
-                className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 disabled:opacity-50"
+                className="inline-flex h-11 items-center justify-center rounded-lg bg-[#b3434a] px-4 text-[15px] font-medium text-white transition-colors hover:bg-[#9c383f] disabled:opacity-50"
               >
                 {pending ? "Guardando…" : "Confirmar anulación"}
               </button>
@@ -194,7 +201,7 @@ export function OrderCreditCancelButton({
         title="Anular abono"
         aria-label="Anular abono"
       >
-        <Trash2 className="size-4" strokeWidth={2} aria-hidden />
+        <Trash2 className="size-[18px]" strokeWidth={1.65} aria-hidden />
       </button>
       <CancelCreditPaymentModal
         open={open}

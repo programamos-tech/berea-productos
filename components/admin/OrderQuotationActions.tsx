@@ -5,9 +5,17 @@ import { useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { convertQuotationToSaleAction } from "@/app/actions/admin/quotation";
 import { AdminPortalRoot } from "@/components/admin/AdminPortalRoot";
-import { productInputClass as inputClass } from "@/components/admin/product-form-primitives";
 import type { PosElectronicMethod } from "@/lib/pos-card-payment";
-import { adminButtonCancelClass } from "@/lib/admin-ui";
+import {
+  panelErrorTextClass,
+  panelInputClass as inputClass,
+  panelLabelClass,
+  panelMutedClass,
+  panelPrimaryBtnClass,
+  panelSecondaryBtnClass,
+  panelStrongClass,
+  panelWarnTextClass
+} from "@/lib/panel-styles";
 import { isDefaultPosCustomerName } from "@/lib/pos-default-customer";
 
 /** Acciones de cotización: facturar y descargar PDF membretado. */
@@ -75,55 +83,59 @@ export function OrderQuotationActions({
         a.remove();
         URL.revokeObjectURL(url);
       } catch {
-        setDownloadError("No se pudo descargar el PDF. Intentá de nuevo.");
+        setDownloadError("No se pudo descargar el PDF. Intenta de nuevo.");
       }
     });
   }
 
   return (
     <div className="space-y-2 print:hidden">
-      <Link
-        href={`/admin/ventas/nueva?quotation=${encodeURIComponent(orderId)}`}
-        className={`${adminButtonCancelClass} inline-flex w-full items-center justify-center px-4 py-2`}
-      >
-        Editar cotización
-      </Link>
       <button
         type="button"
         onClick={() => setFacturarOpen(true)}
-        className="inline-flex w-full items-center justify-center rounded-lg border border-[var(--admin-coral)] bg-[var(--admin-coral)] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:border-[var(--admin-coral-hover)] hover:bg-[var(--admin-coral-hover)]"
+        className={`${panelPrimaryBtnClass} h-[52px] w-full`}
       >
         Facturar cotización
       </button>
-      <button
-        type="button"
-        disabled={downloading}
-        onClick={downloadQuotationPdf}
-        className="inline-flex w-full items-center justify-center rounded-lg border border-zinc-200 bg-white px-4 py-2 text-sm font-semibold text-zinc-800 transition hover:bg-zinc-50 disabled:opacity-60 dark:border-zinc-600 dark:bg-zinc-950 dark:text-zinc-100 dark:hover:bg-zinc-800"
-      >
-        {downloading ? "Generando PDF…" : "Descargar PDF"}
-      </button>
+      <div className="grid grid-cols-2 gap-2">
+        <Link
+          href={`/admin/ventas/nueva?quotation=${encodeURIComponent(orderId)}`}
+          className={`${panelSecondaryBtnClass} w-full`}
+        >
+          Editar
+        </Link>
+        <button
+          type="button"
+          disabled={downloading}
+          onClick={downloadQuotationPdf}
+          className={`${panelSecondaryBtnClass} w-full`}
+        >
+          {downloading ? "Generando…" : "Descargar PDF"}
+        </button>
+      </div>
       {downloadError ? (
-        <p className="text-xs text-red-700 dark:text-red-300">{downloadError}</p>
+        <p role="alert" className={`text-sm ${panelErrorTextClass}`}>
+          {downloadError}
+        </p>
       ) : null}
 
       {facturarOpen
         ? createPortal(
         <AdminPortalRoot>
         <div
-          className="fixed inset-0 z-[90] flex items-end justify-center overflow-y-auto overscroll-contain bg-zinc-950/50 p-4 sm:items-center"
+          className="fixed inset-0 z-[90] flex items-end justify-center overflow-y-auto overscroll-contain bg-zinc-950/30 p-4 dark:bg-black/50 sm:items-center"
           role="dialog"
           aria-modal="true"
         >
-          <div className="my-auto max-h-[min(92dvh,40rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-5 shadow-xl dark:border-zinc-700 dark:bg-zinc-900">
-            <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
+          <div className="my-auto max-h-[min(92dvh,40rem)] w-full max-w-md overflow-y-auto rounded-xl border border-zinc-200 bg-white p-6 shadow-lg shadow-zinc-900/10 dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-black/40">
+            <h3 className={`text-xl font-medium ${panelStrongClass}`}>
               Facturar cotización #{invoiceRef}
             </h3>
-            <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">
+            <p className={`mt-1.5 text-[15px] leading-relaxed ${panelMutedClass}`}>
               Se descuenta stock (local primero, luego bodega) y queda como
               venta pagada. Si no alcanza, se actualiza con lo que hay y la
               factura igual se emite. Total{" "}
-              <span className="font-semibold tabular-nums">
+              <span className={`font-medium ${panelStrongClass}`}>
                 {new Intl.NumberFormat("es-CO", {
                   style: "currency",
                   currency: "COP",
@@ -132,10 +144,10 @@ export function OrderQuotationActions({
               </span>
               .
             </p>
-            <form action={convertQuotationToSaleAction} className="mt-4 space-y-3">
+            <form action={convertQuotationToSaleAction} className="mt-5 space-y-4">
               <input type="hidden" name="order_id" value={orderId} />
               <div>
-                <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
+                <label className={panelLabelClass}>
                   Método de pago
                 </label>
                 <select
@@ -165,7 +177,7 @@ export function OrderQuotationActions({
                   <div className="col-span-2">
                     <label
                       htmlFor="quotation-mixed-electronic"
-                      className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-zinc-500"
+                      className={panelLabelClass}
                     >
                       La otra parte entra por
                     </label>
@@ -183,7 +195,7 @@ export function OrderQuotationActions({
                     </select>
                   </div>
                   <div>
-                    <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
+                    <label className={panelLabelClass}>
                       Efectivo
                     </label>
                     <input
@@ -197,7 +209,7 @@ export function OrderQuotationActions({
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
+                    <label className={panelLabelClass}>
                       {mixedElectronic === "card" ? "Datáfono" : "Transferencia"}
                     </label>
                     <input
@@ -219,19 +231,19 @@ export function OrderQuotationActions({
               )}
               {payment === "credit" ? (
                 <div className="space-y-3">
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  <p className={`text-sm ${panelMutedClass}`}>
                     La venta cuenta hoy. Caja solo se mueve con el abono inicial.
                     El resto queda como deuda.
                   </p>
                   {creditCustomerBlocked ? (
-                    <p className="text-xs font-medium text-amber-700 dark:text-amber-300">
-                      Esta cotización está a nombre de Cliente Final. Elegí un
+                    <p className={`text-sm ${panelWarnTextClass}`}>
+                      Esta cotización está a nombre de Cliente Final. Elige un
                       cliente nominado antes de facturar a crédito.
                     </p>
                   ) : null}
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
+                      <label className={panelLabelClass}>
                         Abono efectivo
                       </label>
                       <input
@@ -245,7 +257,7 @@ export function OrderQuotationActions({
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
+                      <label className={panelLabelClass}>
                         Abono transferencia
                       </label>
                       <input
@@ -259,9 +271,9 @@ export function OrderQuotationActions({
                       />
                     </div>
                   </div>
-                  <p className="text-sm tabular-nums text-zinc-700 dark:text-zinc-300">
+                  <p className={`text-[15px] ${panelMutedClass}`}>
                     Pendiente:{" "}
-                    <span className="font-semibold">
+                    <span className={`font-medium ${panelStrongClass}`}>
                       {new Intl.NumberFormat("es-CO", {
                         style: "currency",
                         currency: "COP",
@@ -270,8 +282,8 @@ export function OrderQuotationActions({
                     </span>
                   </p>
                   {!creditDownOk && totalCents > 0 ? (
-                    <p className="text-xs font-medium text-amber-700 dark:text-amber-300">
-                      El abono tiene que ser menor al total. Si cubre todo, usá
+                    <p className={`text-sm ${panelWarnTextClass}`}>
+                      El abono debe ser menor al total. Si cubre todo, usa
                       Efectivo, Transferencia, Datáfono o Mixto.
                     </p>
                   ) : null}
@@ -289,14 +301,14 @@ export function OrderQuotationActions({
                     payment === "credit" &&
                     (creditCustomerBlocked || !creditDownOk)
                   }
-                  className="flex-1 rounded-lg border border-[var(--admin-coral)] bg-[var(--admin-coral)] py-2.5 text-sm font-semibold text-white transition hover:border-[var(--admin-coral-hover)] hover:bg-[var(--admin-coral-hover)] disabled:opacity-50"
+                  className={`${panelPrimaryBtnClass} h-11 flex-1 !text-[15px]`}
                 >
                   Confirmar factura
                 </button>
                 <button
                   type="button"
                   onClick={() => setFacturarOpen(false)}
-                  className={adminButtonCancelClass}
+                  className={`${panelSecondaryBtnClass} px-4`}
                 >
                   Cancelar
                 </button>
