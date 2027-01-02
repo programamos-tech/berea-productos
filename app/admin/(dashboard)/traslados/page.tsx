@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { RefreshCw } from "lucide-react";
+import { AdminPagination } from "@/components/admin/AdminPagination";
 import { InventorySubnav } from "@/components/admin/InventorySubnav";
 import { StockTransfersTable } from "@/components/admin/StockTransfersTable";
 import { StockTransfersFilters } from "@/components/admin/StockTransfersFilters";
@@ -7,6 +9,10 @@ import {
   requireAccountModule,
   requireAdminAnyPermission,
 } from "@/lib/require-admin-permission";
+import {
+  fetchStockTransfersPage,
+  STOCK_TRANSFERS_PAGE_SIZE,
+} from "@/lib/supabase/admin-stock-transfers-list";
 import {
   isStockTransferStatus,
   stockTransferCode,
@@ -27,7 +33,7 @@ export const dynamic = "force-dynamic";
 export default async function AdminTrasladosPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; q?: string }>;
+  searchParams: Promise<{ status?: string; q?: string; page?: string }>;
 }) {
   await requireAccountModule("traslados");
   const perm = await requireAdminAnyPermission([
@@ -37,58 +43,53 @@ export default async function AdminTrasladosPage({
   const sp = await searchParams;
   const status = isStockTransferStatus(sp.status) ? sp.status : null;
   const q = String(sp.q ?? "").trim();
-  const needle = q.toLowerCase();
+  const page = Math.max(1, Math.floor(Number(sp.page)) || 1);
+  const buildHref = (target: number) => {
+    const params = new URLSearchParams({
+      ...(q ? { q } : {}),
+      ...(status ? { status } : {}),
+      ...(target > 1 ? { page: String(target) } : {}),
+    }).toString();
+    return params ? `/admin/traslados?${params}` : "/admin/traslados";
+  };
   const supabase = await createSupabaseServerClient();
-  let query = supabase
-    .from("stock_transfers")
-    .select(
-      "id,from_branch_id,to_branch_id,from_branch_name,to_branch_name,status,sent_at,stock_transfer_items(quantity,received_quantity)",
-    )
-    .order("sent_at", { ascending: false })
-    .limit(200);
-  if (status) query = query.eq("status", status);
-  const { data, error } = await query;
+  const {
+    rows: data,
+    total,
+    error,
+  } = await fetchStockTransfersPage(supabase, { q, status, page });
+  const lastPage = Math.max(1, Math.ceil(total / STOCK_TRANSFERS_PAGE_SIZE));
+  if (!error && page > lastPage) redirect(buildHref(lastPage));
   const today = todayYmdInReportStore();
   const accessible = new Set(perm.branchContext.available.map((branch) => branch.id));
-  const rows = (data ?? [])
-    .map((row) => {
-      const rowStatus = isStockTransferStatus(row.status) ? row.status : "in_transit";
-      const items = Array.isArray(row.stock_transfer_items) ? row.stock_transfer_items : [];
-      const units = items.reduce(
-        (sum, item) => sum + Math.max(0, Number(item.quantity) || 0),
-        0,
-      );
-      const received = items.reduce(
-        (sum, item) => sum + Math.max(0, Number(item.received_quantity) || 0),
-        0,
-      );
-      return {
-        id: String(row.id),
-        code: stockTransferCode(String(row.id), String(row.sent_at)),
-        from: String(row.from_branch_name),
-        to: String(row.to_branch_name),
-        status: rowStatus,
-        ...stockTransferWhen(String(row.sent_at), today),
-        products: items.length,
-        units,
-        received: rowStatus === "received" ? received : null,
-        canReceive:
-          rowStatus === "in_transit" && accessible.has(String(row.to_branch_id)),
-      };
-    })
-    .filter((row) => {
-      if (!needle) return true;
-      return [row.code, row.from, row.to, row.id].join(" ").toLowerCase().includes(needle);
-    });
+  const rows = data.map((row) => {
+    const rowStatus = isStockTransferStatus(row.status) ? row.status : "in_transit";
+    const items = Array.isArray(row.stock_transfer_items) ? row.stock_transfer_items : [];
+    const units = items.reduce(
+      (sum, item) => sum + Math.max(0, Number(item.quantity) || 0),
+      0,
+    );
+    const received = items.reduce(
+      (sum, item) => sum + Math.max(0, Number(item.received_quantity) || 0),
+      0,
+    );
+    return {
+      id: String(row.id),
+      code: stockTransferCode(String(row.id), String(row.sent_at)),
+      from: String(row.from_branch_name),
+      to: String(row.to_branch_name),
+      status: rowStatus,
+      ...stockTransferWhen(String(row.sent_at), today),
+      products: items.length,
+      units,
+      received: rowStatus === "received" ? received : null,
+      canReceive:
+        rowStatus === "in_transit" && accessible.has(String(row.to_branch_id)),
+    };
+  });
   const canCreate =
     Boolean(perm.permissions.stock_transferir) &&
     perm.branchContext.available.length >= 2;
-  const refreshHref = status || q
-    ? `/admin/traslados?${new URLSearchParams({
-        ...(q ? { q } : {}),
-        ...(status ? { status } : {}),
-      }).toString()}`
-    : "/admin/traslados";
 
   return (
     <div className="flex w-full min-w-0 max-w-none flex-col gap-4">
@@ -100,7 +101,7 @@ export default async function AdminTrasladosPage({
         actions={
           <>
             <Link
-              href={refreshHref}
+              href={buildHref(page)}
               className={adminToolbarIconBtnClass}
               title="Actualizar"
               aria-label="Actualizar"
@@ -140,7 +141,15 @@ export default async function AdminTrasladosPage({
               : "Todavía no hay traslados."}
           </p>
         ) : (
-          <StockTransfersTable rows={rows} />
+          <>
+            <StockTransfersTable rows={rows} />
+            <AdminPagination
+              page={page}
+              pageSize={STOCK_TRANSFERS_PAGE_SIZE}
+              total={total}
+              buildHref={buildHref}
+            />
+          </>
         )}
       </section>
     </div>
