@@ -1,130 +1,215 @@
 "use client";
 
-import { useState } from "react";
-import { useFormStatus } from "react-dom";
-import { Loader2 } from "lucide-react";
+import { startTransition, useActionState, useEffect, useState } from "react";
 import { registerOrderCreditPaymentAction } from "@/app/actions/admin/order-credit";
+import { PanelModal } from "@/components/admin/PanelModal";
 import { ProductMoneyInput } from "@/components/admin/product-form-primitives";
+import { formatCop } from "@/lib/money";
+import type { OrderCreditPaymentMethod } from "@/lib/order-credit";
 import {
+  panelErrorTextClass,
   panelInputClass,
   panelLabelClass,
+  panelLinkClass,
   panelMutedClass,
   panelPrimaryBtnClass,
-  panelSecondaryBtnClass
+  panelRowClass,
+  panelSecondaryBtnClass,
+  panelStrongClass,
 } from "@/lib/panel-styles";
 
-function AbonoSubmitButton() {
-  const { pending } = useFormStatus();
+const METHODS: { id: OrderCreditPaymentMethod; title: string; hint: string }[] = [
+  { id: "cash", title: "Efectivo", hint: "Entra a la caja de hoy" },
+  { id: "transfer", title: "Transferencia", hint: "No entra a la caja" },
+];
+
+function AbonoModal({
+  orderId,
+  customerName,
+  pendingCents,
+  onClose,
+}: {
+  orderId: string;
+  customerName?: string;
+  pendingCents: number;
+  onClose: () => void;
+}) {
+  const [amount, setAmount] = useState(0);
+  const [method, setMethod] = useState<OrderCreditPaymentMethod>("cash");
+  const [state, dispatch, pending] = useActionState(
+    registerOrderCreditPaymentAction,
+    { error: null, saved: 0 },
+  );
+
+  useEffect(() => {
+    if (state.saved > 0) onClose();
+  }, [state.saved, onClose]);
+
+  const over = amount > pendingCents;
+  const left = Math.max(0, pendingCents - amount);
+  const canSubmit = amount > 0 && !over && !pending;
+
   return (
-    <button
-      type="submit"
-      disabled={pending}
-      className={`${panelPrimaryBtnClass} h-11 flex-1 gap-2 !text-[15px]`}
+    <PanelModal
+      title="Registrar abono"
+      onClose={pending ? () => {} : onClose}
+      description={
+        <p className={`mt-1 text-body ${panelMutedClass}`}>
+          {customerName ? `${customerName} debe ` : "Debe "}
+          <span className={panelStrongClass}>{formatCop(pendingCents)}</span>
+        </p>
+      }
     >
-      {pending ? (
-        <>
-          <Loader2 className="size-4 shrink-0 animate-spin" strokeWidth={2.25} aria-hidden />
-          Guardando…
-        </>
-      ) : (
-        "Guardar abono"
-      )}
-    </button>
+      <form
+        action={dispatch}
+        onSubmit={(event) => {
+          // Así el formulario no se vacía cuando el servidor devuelve un error.
+          event.preventDefault();
+          if (!canSubmit) return;
+          const data = new FormData(event.currentTarget);
+          startTransition(() => dispatch(data));
+        }}
+      >
+        <input type="hidden" name="order_id" value={orderId} />
+        <input type="hidden" name="payment_method" value={method} />
+
+        <div className="flex items-baseline justify-between gap-3">
+          <label htmlFor="abono-monto" className={panelLabelClass}>
+            ¿Cuánto abonó?
+          </label>
+          <button
+            type="button"
+            onClick={() => setAmount(pendingCents)}
+            className={`min-h-9 text-body ${panelLinkClass}`}
+          >
+            Pagó todo
+          </button>
+        </div>
+        <ProductMoneyInput
+          id="abono-monto"
+          name="amount_cents"
+          value={amount}
+          required
+          onChange={setAmount}
+        />
+        {over ? (
+          <p role="alert" className={`mt-1.5 text-caption ${panelErrorTextClass}`}>
+            Es más de lo que debe.
+          </p>
+        ) : null}
+
+        <div
+          className="mt-5 grid grid-cols-2 gap-2"
+          role="group"
+          aria-label="Cómo pagó"
+        >
+          {METHODS.map((option) => {
+            const active = option.id === method;
+            return (
+              <button
+                key={option.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setMethod(option.id)}
+                className={`rounded-lg border px-3 py-2.5 text-left transition-colors ${
+                  active
+                    ? "border-[var(--admin-coral)] bg-[var(--admin-coral-mist)] dark:bg-zinc-800"
+                    : "border-zinc-200 hover:border-zinc-300 dark:border-zinc-700 dark:hover:border-zinc-600"
+                }`}
+              >
+                <span className={`block text-body font-medium ${panelStrongClass}`}>
+                  {option.title}
+                </span>
+                <span className={`block text-caption ${panelMutedClass}`}>
+                  {option.hint}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="mt-5">
+          <label htmlFor="abono-nota" className={panelLabelClass}>
+            Nota (opcional)
+          </label>
+          <input
+            id="abono-nota"
+            name="notes"
+            type="text"
+            autoComplete="off"
+            placeholder="Ej. Nequi, comprobante 4821"
+            className={panelInputClass}
+          />
+        </div>
+
+        <p
+          aria-live="polite"
+          className={`mt-5 flex items-baseline justify-between gap-4 pt-4 text-body ${panelRowClass} ${panelMutedClass}`}
+        >
+          Queda debiendo
+          <span className={`text-title font-medium tabular-nums ${panelStrongClass}`}>
+            {over ? "—" : formatCop(left)}
+          </span>
+        </p>
+
+        {state.error ? (
+          <p role="alert" className={`mt-3 text-body ${panelErrorTextClass}`}>
+            {state.error}
+          </p>
+        ) : null}
+
+        <div className="mt-6 flex gap-2">
+          <button
+            type="button"
+            disabled={pending}
+            onClick={onClose}
+            className={`${panelSecondaryBtnClass} px-4`}
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            disabled={!canSubmit}
+            className={`${panelPrimaryBtnClass} h-11 flex-1`}
+          >
+            {pending ? "Guardando…" : "Guardar abono"}
+          </button>
+        </div>
+      </form>
+    </PanelModal>
   );
 }
 
-function AbonoCloseButton({ onClose }: { onClose: () => void }) {
-  const { pending } = useFormStatus();
-  return (
-    <button
-      type="button"
-      disabled={pending}
-      onClick={onClose}
-      className={`${panelSecondaryBtnClass} px-4`}
-    >
-      Cerrar
-    </button>
-  );
-}
-
+/** Botón «Registrar abono» con su ventana. */
 export function OrderCreditAbonoForm({
   orderId,
+  customerName,
   pendingCents,
 }: {
   orderId: string;
+  customerName?: string;
   pendingCents: number;
 }) {
   const [open, setOpen] = useState(false);
-  const [amountCents, setAmountCents] = useState(0);
-
   if (pendingCents <= 0) return null;
-
   return (
-    <div className="relative">
+    <>
       <button
         type="button"
-        onClick={() => {
-          setOpen((v) => !v);
-          setAmountCents(0);
-        }}
-        className={`${panelPrimaryBtnClass} h-11 !text-[15px]`}
+        onClick={() => setOpen(true)}
+        aria-haspopup="dialog"
+        className={`${panelPrimaryBtnClass} h-11`}
       >
         Registrar abono
       </button>
       {open ? (
-        <div className="absolute right-0 z-30 mt-2 w-[min(100vw-2rem,22rem)] rounded-xl border border-zinc-200 bg-white p-5 shadow-lg shadow-zinc-900/10 dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-black/40">
-          <form action={registerOrderCreditPaymentAction} className="space-y-4">
-            <input type="hidden" name="order_id" value={orderId} />
-            <div>
-              <label className={panelLabelClass}>
-                Monto (COP)
-              </label>
-              <ProductMoneyInput
-                panel
-                ariaLabel="Monto del abono"
-                name="amount_cents"
-                value={amountCents}
-                required
-                onChange={(n) =>
-                  setAmountCents(n > pendingCents ? pendingCents : n)
-                }
-              />
-            </div>
-            <div>
-              <label className={panelLabelClass}>
-                Método
-              </label>
-              <select
-                name="payment_method"
-                className={panelInputClass}
-                defaultValue="cash"
-              >
-                <option value="cash">Efectivo</option>
-                <option value="transfer">Transferencia</option>
-              </select>
-              <p className={`mt-1.5 text-sm ${panelMutedClass}`}>
-                Efectivo: entra a la caja del día. Transferencia: no mueve
-                billetes.
-              </p>
-            </div>
-            <div>
-              <label className={panelLabelClass}>
-                Notas (opcional)
-              </label>
-              <input
-                name="notes"
-                type="text"
-                className={panelInputClass}
-                placeholder="Referencia banco…"
-              />
-            </div>
-            <div className="flex gap-2 pt-1">
-              <AbonoSubmitButton />
-              <AbonoCloseButton onClose={() => setOpen(false)} />
-            </div>
-          </form>
-        </div>
+        <AbonoModal
+          orderId={orderId}
+          customerName={customerName}
+          pendingCents={pendingCents}
+          onClose={() => setOpen(false)}
+        />
       ) : null}
-    </div>
+    </>
   );
 }

@@ -303,17 +303,18 @@ export async function AdminOrderInvoiceScreen({
       )}
       canUseCredit={canUseCredit}
       creditPendingCents={creditPendingCents}
+      creditFirst={creditVariant === "full"}
       creditExtras={
         isCredit ? (
           <OrderCreditPanel
             orderId={orderId}
+            customerName={String(order.customer_name ?? "")}
             totalCents={Number(order.total_cents ?? 0)}
             orderStatus={String(order.status)}
             payments={payments}
             canRegister={canRegisterCredit}
             canViewCredits={canUseCredit}
             variant={creditVariant}
-            errorCode={errorCode}
           />
         ) : null
       }

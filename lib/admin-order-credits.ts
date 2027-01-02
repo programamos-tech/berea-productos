@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { ventaNumeroReferencia } from "@/lib/ventas-sales";
 import {
   POS_CREDIT_REF,
   mapOrderCreditPaymentRows,
@@ -18,10 +19,18 @@ export type CreditListRow = {
   totalCents: number;
   paidCents: number;
   pendingCents: number;
+  lastPaymentAt: string | null;
   createdAt: string | null;
   status: string;
   uiStatus: OrderCreditUiStatus;
 };
+
+function searchable(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
 
 export function parseCreditListFilter(
   raw: string | null | undefined,
@@ -80,10 +89,6 @@ export async function fetchAdminCreditsList(
     query = query.neq("status", "cancelled");
   }
 
-  const q = opts.q?.trim() ?? "";
-  if (q.length > 0) {
-    query = query.ilike("customer_name", `%${q}%`);
-  }
   const customerId = opts.customerId?.trim() ?? "";
   if (customerId) {
     query = query.eq("customer_id", customerId);
@@ -95,7 +100,14 @@ export async function fetchAdminCreditsList(
     return { rows: [], error: error.message };
   }
 
-  const orders = data ?? [];
+  // El número de factura sale del id, así que se busca aquí y no en la consulta.
+  const q = searchable((opts.q ?? "").trim().replace(/^#/, ""));
+  const orders = (data ?? []).filter(
+    (o) =>
+      !q ||
+      searchable(String(o.customer_name ?? "")).includes(q) ||
+      ventaNumeroReferencia(String(o.id)).includes(q),
+  );
   const paymentsMap = await fetchOrderCreditPaymentsMap(
     supabase,
     orders.map((o) => String(o.id)),
@@ -104,7 +116,8 @@ export async function fetchAdminCreditsList(
   const rows: CreditListRow[] = [];
   for (const o of orders) {
     const totalCents = Math.max(0, Math.floor(Number(o.total_cents ?? 0)));
-    const paidCents = sumOrderCreditPaidCents(paymentsMap.get(String(o.id)) ?? []);
+    const payments = paymentsMap.get(String(o.id)) ?? [];
+    const paidCents = sumOrderCreditPaidCents(payments);
     const pendingCents = orderCreditPendingCents(totalCents, paidCents);
     const status = String(o.status ?? "");
     const uiStatus = orderCreditUiStatus({
@@ -123,6 +136,8 @@ export async function fetchAdminCreditsList(
       totalCents,
       paidCents,
       pendingCents,
+      // Vienen del más reciente al más antiguo.
+      lastPaymentAt: payments.find((p) => !p.isCancelled)?.paidAt || null,
       createdAt: o.created_at != null ? String(o.created_at) : null,
       status,
       uiStatus,

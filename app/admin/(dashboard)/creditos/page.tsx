@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import Link from "next/link";
 import { AdminModuleHeader } from "@/components/admin/AdminModuleHeader";
 import {
   CreditosFiltersBar,
@@ -8,11 +8,26 @@ import { CreditosTable } from "@/components/admin/CreditosTable";
 import {
   fetchAdminCreditsList,
   parseCreditListFilter,
+  type CreditListFilter,
 } from "@/lib/admin-order-credits";
 import { loadAdminPermissions } from "@/lib/load-admin-permissions";
+import { formatCop } from "@/lib/money";
+import {
+  panelErrorTextClass,
+  panelLinkClass,
+  panelMutedClass,
+  panelStrongClass,
+} from "@/lib/panel-styles";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
+
+const EMPTY: Record<CreditListFilter, string> = {
+  pending: "Nadie te debe.",
+  paid: "Todavía no hay facturas a crédito pagadas.",
+  cancelled: "No hay facturas a crédito anuladas.",
+  all: "Todavía no has vendido a crédito.",
+};
 
 type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -39,36 +54,65 @@ export default async function AdminCreditosPage({ searchParams }: Props) {
     customerId: customerId || undefined,
   });
 
+  const owing = rows.filter((row) => row.uiStatus === "pending");
+  const owedCents = owing.reduce((sum, row) => sum + row.pendingCents, 0);
+
   return (
     <div className="flex w-full min-w-0 max-w-none flex-col gap-4">
       <AdminModuleHeader
         icon="creditos"
         title="Créditos"
         branchName={perm?.branchContext?.active.name}
-        subtitle="Facturas a crédito y abonos. El saldo baja con cada cobro."
+        subtitle="Lo que te deben y cada abono"
         actions={<CreditosRefreshButton />}
       />
 
-      <Suspense
-        fallback={
-          <div
-            role="status"
-            className="h-16 animate-pulse rounded-lg bg-zinc-100/80 dark:bg-zinc-800/60 motion-reduce:animate-none"
-          >
-            <span className="sr-only">Cargando filtros…</span>
-          </div>
-        }
-      >
-        <CreditosFiltersBar initialQ={qRaw} />
-      </Suspense>
+      <CreditosFiltersBar initialQ={qRaw} estado={filter} />
 
-      <section className="min-h-0 border-t border-zinc-200/70 pt-4 dark:border-zinc-800">
+      {customerId ? (
+        <p className={`text-body ${panelMutedClass}`}>
+          Solo las facturas de{" "}
+          <span className={panelStrongClass}>
+            {rows[0]?.customerName ?? "este cliente"}
+          </span>{" "}
+          ·{" "}
+          <Link href="/admin/creditos" className={panelLinkClass}>
+            Ver todas
+          </Link>
+        </p>
+      ) : null}
+
+      <section className="mt-3">
         {error ? (
-          <p className="text-sm text-[#8a5a00] dark:text-amber-300">
-            No se pudieron cargar los créditos. Revisa permisos y migraciones.
+          <p role="alert" className={`text-body ${panelErrorTextClass}`}>
+            No se pudieron cargar los créditos. Actualiza la página para
+            intentarlo otra vez.
+          </p>
+        ) : rows.length === 0 ? (
+          <p className={`py-16 text-center text-body ${panelMutedClass}`}>
+            {qRaw
+              ? `No hay créditos que coincidan con «${qRaw}».`
+              : EMPTY[filter]}
           </p>
         ) : (
-          <CreditosTable rows={rows} />
+          <>
+            {owedCents > 0 ? (
+              <div className="mb-7">
+                <p className={`text-body ${panelMutedClass}`}>Te deben</p>
+                <p
+                  className={`mt-0.5 text-title font-medium tabular-nums ${panelStrongClass}`}
+                >
+                  {formatCop(owedCents)}
+                </p>
+                <p className={`mt-0.5 text-caption ${panelMutedClass}`}>
+                  {owing.length === 1
+                    ? "En 1 factura"
+                    : `En ${owing.length} facturas`}
+                </p>
+              </div>
+            ) : null}
+            <CreditosTable rows={rows} showStatus={filter === "all"} />
+          </>
         )}
       </section>
     </div>

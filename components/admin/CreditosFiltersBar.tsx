@@ -2,126 +2,93 @@
 
 import { RefreshCw } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
-import {
-  adminFilterInputClass,
-  adminFilterLabelClass,
-  adminToolbarIconBtnClass,
-} from "@/lib/admin-ui";
+import { useEffect, useState } from "react";
+import { adminToolbarIconBtnClass } from "@/lib/admin-ui";
 import type { CreditListFilter } from "@/lib/admin-order-credits";
+import { panelInputClass, panelLabelClass } from "@/lib/panel-styles";
 
-function IconSearch() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className="pointer-events-none size-4 text-zinc-500 dark:text-zinc-500"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.8}
-      aria-hidden
-    >
-      <circle cx="11" cy="11" r="7" />
-      <path d="m20 20-3.2-3.2" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function buildQuery(
+function withParam(
   pathname: string,
-  next: { q?: string; estado?: CreditListFilter },
   current: URLSearchParams,
+  key: "q" | "estado",
+  value: string,
 ) {
   const p = new URLSearchParams(current.toString());
-  if (next.q !== undefined) {
-    if (next.q.trim()) p.set("q", next.q.trim());
-    else p.delete("q");
-  }
-  if (next.estado !== undefined) {
-    if (next.estado === "pending") p.delete("estado");
-    else p.set("estado", next.estado);
-  }
+  if (value) p.set(key, value);
+  else p.delete(key);
   const qs = p.toString();
   return qs ? `${pathname}?${qs}` : pathname;
 }
 
-type Props = {
+export function CreditosFiltersBar({
+  initialQ,
+  estado,
+}: {
   initialQ: string;
-};
-
-export function CreditosFiltersBar({ initialQ }: Props) {
+  estado: CreditListFilter;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-
+  const urlQ = searchParams.get("q") ?? "";
   const [q, setQ] = useState(initialQ);
-  const estado = (searchParams.get("estado") ?? "pending") as CreditListFilter;
-
-  /* eslint-disable react-hooks/set-state-in-effect -- sincronizar con la URL (atrás/adelante), mismo patrón que ventas */
-  useEffect(() => {
-    setQ(searchParams.get("q") ?? "");
-  }, [searchParams]);
-  /* eslint-enable react-hooks/set-state-in-effect */
-
-  const pushQuery = useCallback(
-    (patch: { q?: string; estado?: CreditListFilter }) => {
-      router.replace(buildQuery(pathname, patch, searchParams));
-    },
-    [pathname, router, searchParams],
-  );
+  const [sentQ, setSentQ] = useState(initialQ);
+  const [seenUrlQ, setSeenUrlQ] = useState(urlQ);
+  // La búsqueda cambió por fuera (atrás, adelante). Si es la que se envió desde
+  // aquí no se toca, para no borrar lo que se sigue escribiendo.
+  if (seenUrlQ !== urlQ) {
+    setSeenUrlQ(urlQ);
+    if (urlQ !== sentQ) {
+      setSentQ(urlQ);
+      setQ(urlQ);
+    }
+  }
 
   useEffect(() => {
+    const next = q.trim();
+    if (next === urlQ) return;
     const t = setTimeout(() => {
-      const urlQ = searchParams.get("q") ?? "";
-      if (q.trim() === urlQ.trim()) return;
-      pushQuery({ q });
+      setSentQ(next);
+      router.replace(withParam(pathname, searchParams, "q", next));
     }, 380);
     return () => clearTimeout(t);
-  }, [q, pushQuery, searchParams]);
-
-  const estadoValue: CreditListFilter =
-    estado === "paid" || estado === "cancelled" || estado === "all"
-      ? estado
-      : "pending";
+  }, [q, urlQ, pathname, router, searchParams]);
 
   return (
-    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-12 lg:items-end lg:gap-3">
-      <div className="relative min-w-0 sm:col-span-2 lg:col-span-8">
-        <label htmlFor="creditos-q" className={adminFilterLabelClass}>
-          Buscar
-        </label>
-        <div className="relative">
-          <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2">
-            <IconSearch />
-          </span>
-          <input
-            id="creditos-q"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Cliente, factura…"
-            className={`${adminFilterInputClass} pl-8`}
-            autoComplete="off"
-            aria-label="Buscar por cliente o factura"
-          />
-        </div>
-      </div>
-      <div className="min-w-0 sm:col-span-2 lg:col-span-4">
-        <label htmlFor="creditos-estado" className={adminFilterLabelClass}>
-          Estado
-        </label>
+    <div className="grid grid-cols-[minmax(0,1fr)_9.5rem] gap-3 md:grid-cols-[minmax(0,1fr)_14rem]">
+      <label className="min-w-0">
+        <span className={panelLabelClass}>Buscar</span>
+        <input
+          type="search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Cliente o factura"
+          className={panelInputClass}
+          autoComplete="off"
+        />
+      </label>
+      <label className="min-w-0">
+        <span className={panelLabelClass}>Estado</span>
         <select
-          id="creditos-estado"
-          value={estadoValue}
+          value={estado}
           onChange={(e) =>
-            pushQuery({ estado: e.target.value as CreditListFilter })
+            router.replace(
+              withParam(
+                pathname,
+                searchParams,
+                "estado",
+                e.target.value === "pending" ? "" : e.target.value,
+              ),
+            )
           }
-          className={adminFilterInputClass}
+          className={panelInputClass}
         >
           <option value="pending">Pendientes</option>
           <option value="paid">Pagadas</option>
           <option value="cancelled">Anuladas</option>
           <option value="all">Todas</option>
         </select>
-      </div>
+      </label>
     </div>
   );
 }

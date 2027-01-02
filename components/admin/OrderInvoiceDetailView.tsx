@@ -136,6 +136,8 @@ export type OrderInvoiceDetailViewProps = {
   listLabel?: string;
   /** Bloque extra (crédito: saldo, abonos). */
   creditExtras?: React.ReactNode;
+  /** En Créditos la deuda va antes que los productos. */
+  creditFirst?: boolean;
   /** Saldo pendiente de factura a crédito (para Estado del pago). */
   creditPendingCents?: number | null;
   /** Marca de tirilla/factura (tenant brand → env fallback). */
@@ -208,6 +210,7 @@ export function OrderInvoiceDetailView(props: OrderInvoiceDetailViewProps) {
     ventasListHref = "/admin/ventas",
     listLabel = "Ventas",
     creditExtras,
+    creditFirst = false,
     creditPendingCents = null,
     invoiceBrand,
     convertError = null,
@@ -335,7 +338,11 @@ export function OrderInvoiceDetailView(props: OrderInvoiceDetailViewProps) {
       <p className={labelClass}>{isQuotation ? "Total cotizado" : "Total"}</p>
       <p
         className={`mt-1 whitespace-nowrap font-medium leading-none tracking-[-0.02em] ${
-          totalCents >= 10_000_000 ? "text-[42px]" : "text-[52px]"
+          creditFirst
+            ? "text-title"
+            : totalCents >= 10_000_000
+              ? "text-[42px]"
+              : "text-[52px]"
         } ${
           status === "cancelled" ? `line-through ${panelMutedClass}` : panelStrongClass
         }`}
@@ -545,6 +552,10 @@ export function OrderInvoiceDetailView(props: OrderInvoiceDetailViewProps) {
           </div>
         </div>
       )}
+
+      {creditExtras && creditFirst ? (
+        <div className="mb-6 mt-2 print:hidden">{creditExtras}</div>
+      ) : null}
 
       {/* Pantalla (la impresión va en los bloques hidden print:block). */}
       <div className="print:hidden xl:grid xl:grid-cols-[minmax(0,1fr)_21rem] xl:items-start xl:gap-x-14">
@@ -770,7 +781,7 @@ export function OrderInvoiceDetailView(props: OrderInvoiceDetailViewProps) {
         </aside>
       </div>
 
-      {creditExtras ? (
+      {creditExtras && !creditFirst ? (
         <div className="print:hidden">{creditExtras}</div>
       ) : null}
 

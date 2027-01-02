@@ -21,14 +21,17 @@ import { ventaNumeroReferencia } from "@/lib/ventas-sales";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-function redirectCredit(orderId: string, error?: string): never {
-  if (error) {
-    redirect(`/admin/creditos/${orderId}?error=${encodeURIComponent(error)}`);
-  }
-  redirect(`/admin/creditos/${orderId}`);
-}
+export type CreditPaymentFormState = {
+  error: string | null;
+  /** Cuántos abonos se han guardado: la ventana se cierra cuando sube. */
+  saved: number;
+};
 
-export async function registerOrderCreditPaymentAction(formData: FormData) {
+export async function registerOrderCreditPaymentAction(
+  prev: CreditPaymentFormState,
+  formData: FormData,
+): Promise<CreditPaymentFormState> {
+  const fail = (error: string) => ({ error, saved: prev.saved });
   const { userId } = await requireAdminPermission("creditos_abonar");
   const supabase = await createSupabaseServerClient();
 
@@ -43,7 +46,8 @@ export async function registerOrderCreditPaymentAction(formData: FormData) {
   const notes = String(formData.get("notes") ?? "").trim() || null;
 
   if (!orderId) redirect("/admin/creditos");
-  if (amount <= 0 || !paymentMethod) redirectCredit(orderId, "abono");
+  if (amount <= 0) return fail("Escribe cuánto abonó.");
+  if (!paymentMethod) return fail("Elige cómo pagó.");
 
   await assertCashRegisterOpenForStaff();
 
@@ -55,28 +59,30 @@ export async function registerOrderCreditPaymentAction(formData: FormData) {
     .eq("id", orderId)
     .maybeSingle();
 
-  if (oErr || !order) redirectCredit(orderId, "missing");
+  if (oErr || !order) return fail("No se encontró la factura.");
   if (!isPosCreditSale(String(order.wompi_reference ?? ""))) {
-    redirectCredit(orderId, "not_credit");
+    return fail("Esta factura no es a crédito.");
   }
   if (String(order.status) === "cancelled") {
-    redirectCredit(orderId, "cancelled");
+    return fail("La factura está anulada y no recibe abonos.");
   }
   if (String(order.status) !== "paid") {
-    redirectCredit(orderId, "not_credit");
+    return fail("Esta factura no es a crédito.");
   }
 
   const { data: pays, error: pErr } = await supabase
     .from("order_payments")
     .select("amount_cents,is_cancelled")
     .eq("order_id", orderId);
-  if (pErr) redirectCredit(orderId, "db");
+  if (pErr) return fail("No se pudo guardar el abono. Inténtalo otra vez.");
 
   const totalCents = Math.max(0, Math.floor(Number(order.total_cents ?? 0)));
   const paidCents = sumOrderCreditPaidCents(pays ?? []);
   const pendingCents = orderCreditPendingCents(totalCents, paidCents);
-  if (pendingCents <= 0) redirectCredit(orderId, "paid");
-  if (amount > pendingCents) redirectCredit(orderId, "overpay");
+  if (pendingCents <= 0) return fail("Esta factura ya está pagada.");
+  if (amount > pendingCents) {
+    return fail(`El abono es mayor que la deuda. Hoy debe ${formatCop(pendingCents)}.`);
+  }
 
   const payResult = await insertOrderCreditPayments(supabase, {
     orderId,
@@ -84,7 +90,7 @@ export async function registerOrderCreditPaymentAction(formData: FormData) {
     payments: [{ amountCents: amount, paymentMethod, notes }],
     cashRegisterSessionId: actorSession?.id ?? null,
   });
-  if (payResult !== "ok") redirectCredit(orderId, "db");
+  if (payResult !== "ok") return fail("No se pudo guardar el abono. Inténtalo otra vez.");
 
   const remaining = orderCreditPendingCents(totalCents, paidCents + amount);
   const invoiceRef = ventaNumeroReferencia(orderId);
@@ -103,16 +109,11 @@ export async function registerOrderCreditPaymentAction(formData: FormData) {
     },
   });
 
-  revalidatePath("/admin/creditos");
-  revalidatePath(`/admin/creditos/${orderId}`);
-  revalidatePath(`/admin/orders/${orderId}`);
-  revalidatePath("/admin/ventas");
-  revalidatePath("/admin/caja");
   const customerId = String(
     (order as { customer_id?: string | null }).customer_id ?? "",
   ).trim();
-  if (customerId) revalidatePath(`/admin/customers/${customerId}`);
-  redirectCredit(orderId);
+  revalidateCreditSurfaces(orderId, customerId || undefined);
+  return { error: null, saved: prev.saved + 1 };
 }
 
 function revalidateCreditSurfaces(orderId: string, customerId?: string) {
